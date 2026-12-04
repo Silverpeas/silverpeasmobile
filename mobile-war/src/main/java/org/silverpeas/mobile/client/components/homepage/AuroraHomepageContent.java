@@ -28,6 +28,7 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.AnchorElement;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.NodeList;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.http.client.Request;
 import com.google.gwt.http.client.RequestBuilder;
@@ -142,12 +143,32 @@ public class AuroraHomepageContent extends FlowPanel {
 
     // Only the dedicated Aurora endpoint supplies these server-sanitized fragments.
     HTML fragment = new HTML(widget.get("html").isString().stringValue());
-    fragment.addClickHandler(event -> openLink(event, fragment));
+    boolean rss = type != null && "rss".equals(type.stringValue());
+    if (rss) {
+      NodeList<Element> links = fragment.getElement().getElementsByTagName("a");
+      for (int i = 0; i < links.getLength(); i++) {
+        AnchorElement link = AnchorElement.as(links.getItem(i));
+        if (isExternalWebLink(link.getHref())) {
+          link.setTarget("_blank");
+          link.setAttribute("rel", "noopener");
+        }
+      }
+    }
+    fragment.addClickHandler(event -> openLink(event, fragment, rss));
     card.add(fragment);
     return card;
   }
 
-  private void openLink(ClickEvent event, HTML fragment) {
+  private static String pageOrigin() {
+    return Window.Location.getProtocol() + "//" + Window.Location.getHost();
+  }
+
+  private static boolean isExternalWebLink(String url) {
+    return (url.startsWith("https://") || url.startsWith("http://"))
+        && !url.startsWith(pageOrigin() + "/");
+  }
+
+  private void openLink(ClickEvent event, HTML fragment, boolean rss) {
     Element target = Element.as(event.getNativeEvent().getEventTarget());
     while (target != null && target != fragment.getElement()) {
       if ("a".equalsIgnoreCase(target.getTagName())) {
@@ -158,7 +179,10 @@ public class AuroraHomepageContent extends FlowPanel {
           return;
         }
         String url = AnchorElement.as(target).getHref();
-        String origin = Window.Location.getProtocol() + "//" + Window.Location.getHost();
+        if (rss && isExternalWebLink(url)) {
+          return;
+        }
+        String origin = pageOrigin();
         boolean sameOrigin = url.startsWith(origin + "/");
         event.preventDefault();
         HyperLinkDTO link = new HyperLinkDTO();
