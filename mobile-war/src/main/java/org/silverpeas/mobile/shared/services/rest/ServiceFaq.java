@@ -51,6 +51,11 @@ public class ServiceFaq extends AbstractService {
         );
     }
 
+    public void getQuestion(String appId, String questionId, RestCallback<QuestionDTO> callback) {
+        String url = PATH + "/" + encode(appId) + "/question/" + encode(questionId);
+        get(url, result -> QuestionDTO.fromJSON((JsPropertyMap<Object>) result), callback);
+    }
+
     public void getAllCategories(String appId, RestCallback<List<CategoryDTO>> callback) {
         String url = PATH + "/" + encode(appId) + "/category/all";
         get(

@@ -129,6 +129,10 @@ public class AuroraHomepageContent extends FlowPanel {
   private FlowPanel renderWidget(JSONObject widget) {
     FlowPanel card = new FlowPanel();
     card.setStyleName("aurora-mobile-widget");
+    JSONString type = widget.get("type") == null ? null : widget.get("type").isString();
+    if (type != null) {
+      card.getElement().setAttribute("data-widget-type", type.stringValue());
+    }
     JSONString title = widget.get("title").isString();
     if (title != null && !title.stringValue().trim().isEmpty()) {
       Element heading = Document.get().createElement("h2");

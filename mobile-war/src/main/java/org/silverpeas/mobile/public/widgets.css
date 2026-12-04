@@ -1,0 +1,223 @@
+/*
+ * Copyright (C) 2000 - 2025 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* Aurora widgets share the page with the native space and application navigation. */
+.has-aurora-homepage > :not(.aurora-mobile-homepage):not(#spaces) {
+  display: none;
+}
+
+.has-aurora-homepage > .aurora-mobile-homepage {
+  order: -1;
+}
+
+.aurora-mobile-homepage {
+  --widget-accent: #385e19;
+  --widget-tint: #f0f6e8;
+  --widget-divider: #dce5d5;
+  color: var(--main-font-color);
+  text-shadow: none;
+}
+
+.aurora-mobile-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.aurora-mobile-zone {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.aurora-mobile-widget {
+  margin-bottom: 1rem;
+  padding: clamp(.875rem, 3vw, 1.25rem);
+  border: 1px solid var(--widget-divider);
+  background: var(--white);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+.aurora-mobile-widget > h2 {
+  margin: 0 0 .75rem;
+  padding-inline-start: .625rem;
+  border-inline-start: .25rem solid var(--main-color);
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.aurora-mobile-widget img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.aurora-mobile-widget > .gwt-HTML > :first-child {
+  margin-block-start: 0;
+}
+
+.aurora-mobile-widget > .gwt-HTML > :last-child {
+  margin-block-end: 0;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li + li {
+  border-block-start: 1px solid var(--widget-divider);
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li > a {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .5rem .125rem;
+  color: var(--widget-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li > a:hover {
+  text-decoration: underline;
+}
+
+.aurora-mobile-widget a:focus-visible {
+  outline: 2px solid var(--widget-accent);
+  outline-offset: -2px;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] li > a > img {
+  flex: none;
+  width: min(45%, 12rem);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 16rem);
+  gap: .75rem;
+  padding-block-end: .5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul > li {
+  border: 0;
+  scroll-snap-align: start;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul:has(> li:only-child) {
+  grid-auto-columns: min(100%, 16rem);
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul > li > a {
+  display: block;
+  padding: 0 0 .25rem;
+  font-size: .875rem;
+  font-weight: normal;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] li > a > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-block-end: .25rem;
+  object-fit: contain;
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget:is([data-widget-type="news"], [data-widget-type="medias"],
+    [data-widget-type="shortcuts"]) li > a > img + br {
+  display: none;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .5rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul > li {
+  display: flex;
+  border: 0;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul > li > a {
+  flex: 1;
+  padding: .625rem;
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] li > a > img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.aurora-mobile-widget[data-widget-type="users"] > .gwt-HTML > ul > li {
+  display: flow-root;
+  padding: .625rem 0;
+}
+
+.aurora-mobile-widget[data-widget-type="users"] li > img {
+  float: inline-start;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline-end: .75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget[data-widget-type="users"] li > img + br {
+  display: none;
+}
+
+.aurora-mobile-widget[data-widget-type="events"] > .gwt-HTML > p,
+.aurora-mobile-widget[data-widget-type="ephemeris"] > .gwt-HTML > p:first-child {
+  margin-block-end: .25rem;
+  color: var(--widget-accent);
+  font-weight: 700;
+}
+
+.aurora-mobile-widget[data-widget-type="ephemeris"] {
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="ephemeris"] > .gwt-HTML > p + p {
+  margin-block-start: 0;
+}
+
+@media (max-width: 640px) {
+  .aurora-mobile-row {
+    display: block;
+  }
+}

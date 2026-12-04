@@ -30,6 +30,7 @@ import org.silverpeas.mobile.client.apps.faq.events.app.*;
 import org.silverpeas.mobile.client.apps.faq.events.pages.FaqAttachmentsLoadedEvent;
 import org.silverpeas.mobile.client.apps.faq.events.pages.FaqCategoriesLoadedEvent;
 import org.silverpeas.mobile.client.apps.faq.pages.FaqPage;
+import org.silverpeas.mobile.client.apps.faq.pages.RepliesPage;
 import org.silverpeas.mobile.client.apps.faq.resources.FaqMessages;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.AbstractNavigationEvent;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
@@ -41,6 +42,7 @@ import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.Snackbar;
+import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.documents.DocumentType;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 import org.silverpeas.mobile.shared.dto.faq.CategoryDTO;
@@ -101,9 +103,31 @@ public class FaqApp extends App implements NavigationEventHandler, FaqAppEventHa
   @Override
   public void showContent(final NavigationShowContentEvent event) {
     if (event.getContent().getInstanceId() == null || !event.getContent().getInstanceId().startsWith(Apps.questionReply.name())) return;
-    if (event.getContent().getType().equals("Component")) {
+    if (ContentsTypes.Component.name().equals(event.getContent().getType())) {
       super.showContent(event);
+    } else if (ContentsTypes.FaqQuestion.name().equals(event.getContent().getType())) {
+      showQuestion(event.getContent().getInstanceId(), event.getContent().getId());
     }
+  }
+
+  private void showQuestion(String componentId, String questionId) {
+    RestMethodCallbackOnlineOnly<QuestionDTO> action = new RestMethodCallbackOnlineOnly<QuestionDTO>() {
+      @Override
+      public void attempt() {
+        super.attempt();
+        ServicesLocator.getServiceFaq().getQuestion(componentId, questionId, this);
+      }
+
+      @Override
+      public void onSuccess(RestMethod method, QuestionDTO question) {
+        super.onSuccess(method, question);
+        RepliesPage page = new RepliesPage();
+        page.setPageTitle(question.getTitle());
+        page.setData(question, componentId);
+        page.show();
+      }
+    };
+    action.attempt();
   }
 
   @Override
@@ -132,7 +156,7 @@ public class FaqApp extends App implements NavigationEventHandler, FaqAppEventHa
       @Override
       public void attempt() {
         super.attempt();
-        ServicesLocator.getRestServiceDocuments().getDocumentsByType(getApplicationInstance().getId(), event.getContentId(),
+        ServicesLocator.getRestServiceDocuments().getDocumentsByType(event.getComponentId(), event.getContentId(),
             DocumentType.attachment.name(), SpMobil.getUser().getLanguage(), this);
       }
 
