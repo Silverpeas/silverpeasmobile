@@ -312,4 +312,7 @@ public interface ApplicationMessages extends Messages {
 
   @DefaultMessage("Dans le menu du navigateur, cherchez Installer l’application ou Ajouter à l’écran d’accueil. Si ces options sont absentes, essayez Chrome ou Edge. Le navigateur peut proposer un raccourci plutôt qu’une installation complète.")
   String installationBrowserMenu();
+
+  @DefaultMessage("Ville")
+  String weatherCity();
 }

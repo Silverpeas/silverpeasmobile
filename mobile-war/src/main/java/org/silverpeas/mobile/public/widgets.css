@@ -221,3 +221,51 @@
     display: block;
   }
 }
+
+.aurora-mobile-weather {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.aurora-mobile-weather select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  justify-self: start;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #b5c5b0;
+  border-radius: 0;
+  background: #fff;
+  color: #242424;
+  font: inherit;
+}
+
+.aurora-mobile-weather [role="status"]:empty,
+.aurora-mobile-weather-days:empty {
+  display: none;
+}
+
+.aurora-mobile-weather-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.aurora-mobile-weather-day {
+  padding: 0.65rem 0.5rem;
+  border: 1px solid #d6e0d1;
+  background: #f4f7f3;
+  color: #263723;
+  text-align: center;
+}
+
+.aurora-mobile-widget .aurora-mobile-weather-day img {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  margin: 0.25rem auto;
+  object-fit: contain;
+}
+
+.aurora-mobile-weather-temperatures {
+  font-weight: 700;
+}

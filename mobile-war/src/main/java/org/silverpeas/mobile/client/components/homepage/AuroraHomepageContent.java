@@ -141,6 +141,13 @@ public class AuroraHomepageContent extends FlowPanel {
       card.getElement().appendChild(heading);
     }
 
+    if (type != null && "weather".equals(type.stringValue())) {
+      if (widget.get("weather") != null && widget.get("weather").isObject() != null) {
+        card.add(new AuroraWeather(SERVICE_PATH + "weather", widget.get("weather").isObject()));
+      }
+      return card;
+    }
+
     // Only the dedicated Aurora endpoint supplies these server-sanitized fragments.
     HTML fragment = new HTML(widget.get("html").isString().stringValue());
     boolean rss = type != null && "rss".equals(type.stringValue());
