@@ -159,6 +159,8 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
     }
     if (event.getContent().getType().equals("Component")) {
       super.showContent(event);
+    } else if (event.getContent().getType().equals(ContentsTypes.CalendarEventOccurrence.name())) {
+      openOccurrence(event.getContent().getId());
     } else if (event.getContent().getType().equals(ContentsTypes.Event.name())) {
       final String contributionId = event.getContent().getContributionId();
       RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
@@ -181,6 +183,53 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
       };
       action.attempt();
     }
+  }
+
+  private void openOccurrence(String permalink) {
+    new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
+      @Override
+      public void attempt() {
+        ServicesLocator.getServiceNavigation()
+            .getApp(null, permalink, ContentsTypes.CalendarEventOccurrence.name(), this);
+      }
+
+      @Override
+      public void onSuccess(RestMethod method, ApplicationInstanceDTO app) {
+        super.onSuccess(method, app);
+        loadOccurrence(app);
+      }
+    }.attempt();
+  }
+
+  private void loadOccurrence(ApplicationInstanceDTO app) {
+    new RestMethodCallbackOnlineOnly<List<CalendarDTO>>() {
+      @Override
+      public void attempt() {
+        ServicesLocator.getServiceAlmanach().getCalendars(app.getId(), this);
+      }
+
+      @Override
+      public void onSuccess(RestMethod method, List<CalendarDTO> appCalendars) {
+        super.onSuccess(method, appCalendars);
+        ServicesLocator.getServiceAlmanach().getOccurrence(app.getExtraId(),
+            new RestMethodCallbackOnlineOnly<CalendarEventDTO>() {
+              @Override
+              public void onSuccess(RestMethod method, CalendarEventDTO occurrence) {
+                super.onSuccess(method, occurrence);
+                for (CalendarDTO calendar : appCalendars) {
+                  if (calendar.getId().equals(occurrence.getCalendarId())) {
+                    setApplicationInstance(app);
+                    calendars = appCalendars;
+                    EventPage page = new EventPage();
+                    page.setData(app, occurrence, calendar);
+                    page.show();
+                    break;
+                  }
+                }
+              }
+            });
+      }
+    }.attempt();
   }
 
   @Override

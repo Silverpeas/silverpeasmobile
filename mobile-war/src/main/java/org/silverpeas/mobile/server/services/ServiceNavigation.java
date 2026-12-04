@@ -33,6 +33,8 @@ import org.silverpeas.components.gallery.model.Media;
 import org.silverpeas.components.gallery.model.MediaPK;
 import org.silverpeas.components.gallery.service.MediaServiceProvider;
 import org.silverpeas.components.quickinfo.model.News;
+import org.silverpeas.core.calendar.CalendarEventOccurrence;
+import org.silverpeas.core.webapi.calendar.CalendarResourceURIs;
 import org.silverpeas.core.admin.component.model.ComponentInst;
 import org.silverpeas.core.admin.component.model.ComponentInstLight;
 import org.silverpeas.core.admin.component.model.SilverpeasComponentInstance;
@@ -80,6 +82,7 @@ import org.silverpeas.mobile.shared.dto.documents.PublicationDTO;
 import org.silverpeas.mobile.shared.dto.navigation.*;
 import org.silverpeas.mobile.shared.dto.navigation.aurora.AuroraSpaceHomePageConfig;
 
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.function.Predicate;
@@ -755,6 +758,23 @@ public class ServiceNavigation extends AbstractRestWebService {
                 Media media = MediaServiceProvider.getMediaService().getMedia(new MediaPK(contentId));
                 if (media == null) throw new NotFoundException();
                 instanceId = media.getInstanceId();
+            } else if (contentType.equals(ContentsTypes.CalendarEventOccurrence.name())) {
+                ContributionIdentifier identifier;
+                try {
+                    identifier = ContributionIdentifier.decode(
+                            new String(StringUtil.fromBase64(contentId), StandardCharsets.UTF_8));
+                } catch (IllegalArgumentException e) {
+                    throw new NotFoundException();
+                }
+                if (!CalendarEventOccurrence.TYPE.equals(identifier.getType())) {
+                    throw new NotFoundException();
+                }
+                instanceId = identifier.getComponentInstanceId();
+                CalendarEventOccurrence occurrence = CalendarEventOccurrence.getById(identifier.getLocalId())
+                        .filter(o -> o.getIdentifier().getComponentInstanceId().equals(identifier.getComponentInstanceId()))
+                        .filter(o -> o.canBeAccessedBy(getUser()))
+                        .orElseThrow(NotFoundException::new);
+                localId = CalendarResourceURIs.get().ofOccurrence(occurrence).getRawPath();
             } else if (contentType.equals(ContentsTypes.Event.name())) {
                 ContributionIdentifier contributionId =
                         ContributionIdentifier.decode(new String(StringUtil.fromBase64(contentId)));
