@@ -756,7 +756,9 @@ public class ServiceNavigation extends AbstractRestWebService {
                 instanceId = pub.getInstanceId();
             } else if (contentType.equals(ContentsTypes.Media.name())) {
                 Media media = MediaServiceProvider.getMediaService().getMedia(new MediaPK(contentId));
-                if (media == null) throw new NotFoundException();
+                if (media == null || !media.canBeAccessedBy(getUser())) {
+                    throw new NotFoundException();
+                }
                 instanceId = media.getInstanceId();
             } else if (contentType.equals(ContentsTypes.CalendarEventOccurrence.name())) {
                 ContributionIdentifier identifier;

@@ -87,23 +87,15 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
 
   private void displayContent(ContentDTO contentSource) {
 
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<MediaDTO>() {
-
-      @Override
-      public void attempt() {
-        ServicesLocator.getServiceMedia().getMedia(contentSource.getInstanceId(), contentSource.getId(), this);
-      }
-
-      @Override
-      public void onSuccess(final RestMethod method, final MediaDTO media) {
-        super.onSuccess(method, media);
-        RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
+    RestMethodCallbackOnlineOnly<ApplicationInstanceDTO> action =
+        new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
           @Override
           public void attempt() {
-            super.attempt();
             ServicesLocator.getServiceNavigation()
-                    .getApp(media.getInstance(), media.getId(), contentSource.getType(), this);
+                .getApp(contentSource.getInstanceId(), contentSource.getId(),
+                    contentSource.getType(), this);
           }
+
           @Override
           public void onFailure(final RestMethod method, final Throwable t) {
             super.onFailure(method, t);
@@ -115,15 +107,28 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
           }
 
           @Override
-          public void onSuccess(final RestMethod method,
-                                final ApplicationInstanceDTO app) {
+          public void onSuccess(final RestMethod method, final ApplicationInstanceDTO app) {
             super.onSuccess(method, app);
-            commentable = app.getCommentable();
-            notifiable = app.getNotifiable();
-            displayContent(media);
+            loadLinkedMedia(app, contentSource.getId());
           }
         };
-        action.attempt();
+    action.attempt();
+  }
+
+  private void loadLinkedMedia(ApplicationInstanceDTO app, String mediaId) {
+    RestMethodCallbackOnlineOnly<MediaDTO> action = new RestMethodCallbackOnlineOnly<MediaDTO>() {
+      @Override
+      public void attempt() {
+        ServicesLocator.getServiceMedia().getMedia(app.getId(), mediaId, this);
+      }
+
+      @Override
+      public void onSuccess(final RestMethod method, final MediaDTO media) {
+        super.onSuccess(method, media);
+        setApplicationInstance(app);
+        commentable = app.getCommentable();
+        notifiable = app.getNotifiable();
+        displayContent(media);
       }
     };
     action.attempt();
@@ -224,7 +229,17 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
 
   @Override
   public void showContent(final NavigationShowContentEvent event) {
-    if (event.getContent().getInstanceId() == null || !event.getContent().getInstanceId().startsWith(Apps.gallery.name())) return;
+    String instanceId = event.getContent().getInstanceId();
+    if (instanceId == null) {
+      // A /Media/ permalink contains only the media ID.
+      if (ContentsTypes.Media.name().equals(event.getContent().getType())) {
+        startWithContent(event.getContent());
+      }
+      return;
+    }
+    if (!instanceId.startsWith(Apps.gallery.name())) {
+      return;
+    }
     if (event.getContent().getType().equals("Component")) {
       loadAppInstance(event.getContent());
     } else if (event.getContent().getType().equals(ContentsTypes.Media.name()) ||
