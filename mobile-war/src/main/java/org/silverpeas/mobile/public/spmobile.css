@@ -3813,3 +3813,47 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 
 #page-login.two-factor-screen .two-factor-error {color:#a31515;margin:.75rem 0;line-height:1.4;font-weight:600}
 #page-login.two-factor-screen .two-factor-error:empty {display:none}
+
+
+/* Aurora widgets share the page with the native space and application navigation. */
+.has-aurora-homepage > :not(.aurora-mobile-homepage):not(#spaces) {
+  display: none;
+}
+
+.has-aurora-homepage > .aurora-mobile-homepage {
+  order: -1;
+}
+
+.aurora-mobile-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.aurora-mobile-zone {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.aurora-mobile-widget {
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: .5rem;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+.aurora-mobile-widget h2 {
+  margin-top: 0;
+}
+
+.aurora-mobile-widget img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 640px) {
+  .aurora-mobile-row {
+    display: block;
+  }
+}

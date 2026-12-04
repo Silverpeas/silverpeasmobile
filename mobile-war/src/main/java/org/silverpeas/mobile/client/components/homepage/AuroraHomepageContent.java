@@ -1,0 +1,170 @@
+/*
+ * Copyright (C) 2000 - 2026 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package org.silverpeas.mobile.client.components.homepage;
+
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.AnchorElement;
+import com.google.gwt.dom.client.Document;
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.http.client.Request;
+import com.google.gwt.http.client.RequestBuilder;
+import com.google.gwt.http.client.RequestCallback;
+import com.google.gwt.http.client.RequestException;
+import com.google.gwt.http.client.Response;
+import com.google.gwt.json.client.JSONArray;
+import com.google.gwt.json.client.JSONObject;
+import com.google.gwt.json.client.JSONParser;
+import com.google.gwt.json.client.JSONString;
+import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.ui.FlowPanel;
+import com.google.gwt.user.client.ui.HTML;
+import org.silverpeas.mobile.client.common.navigation.LinksManager;
+import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
+import org.silverpeas.mobile.shared.dto.hyperlink.HyperLinkDTO;
+
+/** Displays the published Aurora fragments returned for the authenticated user. */
+public class AuroraHomepageContent extends FlowPanel {
+
+  private static final String SERVICE_PATH = "/silverpeas/services/aurora/homepages/";
+  private Request request;
+
+  public AuroraHomepageContent() {
+    setStyleName("aurora-mobile-homepage");
+  }
+
+  void load(String path, Runnable onLoaded) {
+    cancelLoad();
+    if (!path.matches("(skins/[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}|spaces/(WA)?[0-9]+)")) {
+      return;
+    }
+    try {
+      RequestBuilder builder = new SpMobileRequestBuilder(RequestBuilder.GET, SERVICE_PATH + path);
+      builder.setHeader("Accept", "application/json");
+      request = builder.sendRequest(null, new RequestCallback() {
+        @Override
+        public void onResponseReceived(Request completed, Response response) {
+          request = null;
+          if (response.getStatusCode() == Response.SC_OK) {
+            try {
+              render(JSONParser.parseStrict(response.getText()).isObject().get("rows").isArray());
+              setVisible(getWidgetCount() > 0);
+              onLoaded.run();
+            } catch (RuntimeException e) {
+              clear();
+              GWT.log("Invalid Aurora homepage response", e);
+            }
+          } else if (response.getStatusCode() != Response.SC_NOT_FOUND) {
+            GWT.log("Aurora homepage request returned HTTP " + response.getStatusCode());
+          }
+        }
+
+        @Override
+        public void onError(Request failed, Throwable error) {
+          request = null;
+          GWT.log("Could not load the Aurora homepage", error);
+        }
+      });
+    } catch (RequestException e) {
+      GWT.log("Could not request the Aurora homepage", e);
+    }
+  }
+
+  void cancelLoad() {
+    if (request != null) {
+      request.cancel();
+      request = null;
+    }
+  }
+
+  private void render(JSONArray rows) {
+    clear();
+    for (int i = 0; i < rows.size(); i++) {
+      JSONArray zones = rows.get(i).isObject().get("zones").isArray();
+      FlowPanel row = new FlowPanel();
+      row.setStyleName("aurora-mobile-row");
+      for (int j = 0; j < zones.size(); j++) {
+        JSONObject zone = zones.get(j).isObject();
+        JSONArray widgets = zone.get("widgets").isArray();
+        if (widgets.size() == 0) {
+          continue;
+        }
+        FlowPanel column = new FlowPanel();
+        column.setStyleName("aurora-mobile-zone");
+        double width = zone.get("width").isNumber().doubleValue();
+        column.getElement().getStyle().setProperty("flexGrow", Double.toString(Math.max(1, width)));
+        for (int k = 0; k < widgets.size(); k++) {
+          column.add(renderWidget(widgets.get(k).isObject()));
+        }
+        row.add(column);
+      }
+      if (row.getWidgetCount() > 0) {
+        add(row);
+      }
+    }
+  }
+
+  private FlowPanel renderWidget(JSONObject widget) {
+    FlowPanel card = new FlowPanel();
+    card.setStyleName("aurora-mobile-widget");
+    JSONString title = widget.get("title").isString();
+    if (title != null && !title.stringValue().trim().isEmpty()) {
+      Element heading = Document.get().createElement("h2");
+      heading.setInnerText(title.stringValue());
+      card.getElement().appendChild(heading);
+    }
+
+    // Only the dedicated Aurora endpoint supplies these server-sanitized fragments.
+    HTML fragment = new HTML(widget.get("html").isString().stringValue());
+    fragment.addClickHandler(event -> openLink(event, fragment));
+    card.add(fragment);
+    return card;
+  }
+
+  private void openLink(ClickEvent event, HTML fragment) {
+    Element target = Element.as(event.getNativeEvent().getEventTarget());
+    while (target != null && target != fragment.getElement()) {
+      if ("a".equalsIgnoreCase(target.getTagName())) {
+        String href = target.getAttribute("href");
+        if (href.isEmpty() || href.startsWith("#") || href.startsWith("mailto:") ||
+            event.isControlKeyDown() || event.isMetaKeyDown() || event.isShiftKeyDown() ||
+            event.isAltKeyDown()) {
+          return;
+        }
+        String url = AnchorElement.as(target).getHref();
+        String origin = Window.Location.getProtocol() + "//" + Window.Location.getHost();
+        boolean sameOrigin = url.startsWith(origin + "/");
+        event.preventDefault();
+        HyperLinkDTO link = new HyperLinkDTO();
+        link.setUrl(sameOrigin ? url.substring(origin.length()) : url);
+        link.setInternalLink(sameOrigin);
+        link.setOpenNewWindow(!sameOrigin);
+        LinksManager.processLink(link);
+        return;
+      }
+      target = target.getParentElement();
+    }
+  }
+}

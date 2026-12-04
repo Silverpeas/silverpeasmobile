@@ -205,6 +205,9 @@ public class ServiceNavigation extends AbstractRestWebService {
                                 PublicationTemplate pubTemplate = FormXMLHelper.getXMLTemplate(request, instance.getId());
                                 RecordSet recordSet = pubTemplate.getRecordSet();
                                 DataRecord data = recordSet.getRecord("0");
+                                if (data == null) {
+                                    continue;
+                                }
                                 AuroraSpaceHomePageConfig config = new AuroraSpaceHomePageConfig();
                                 config.setIntroduction(getWysiwygFieldContent(data.getField("intro").getValue(), instance.getId()));
                                 config.setPicture(getImageFieldURL(data.getField("picture").getValue(), instance.getId()));
@@ -315,6 +318,10 @@ public class ServiceNavigation extends AbstractRestWebService {
             // Navigation (spaces & apps)
             if (spaceId == null) {
                 data.setId("root");
+                if (settings.getString("loginHomepage", "").endsWith("/look/jsp/Main.jsp")) {
+                    String bundle = settings.getBaseBundleName();
+                    data.setAuroraHomepagePath("skins/" + bundle.substring(bundle.lastIndexOf('.') + 1));
+                }
             } else {
                 data.setId(spaceId);
             }
@@ -329,6 +336,9 @@ public class ServiceNavigation extends AbstractRestWebService {
                     }
                 }
                 data.setSpaceName(space.getName(getUser().getUserPreferences().getLanguage()));
+                if (hasAuroraSpaceHomepage(space, settings)) {
+                    data.setAuroraHomepagePath("spaces/" + spaceId);
+                }
             }
             data.setSpacesAndApps(getSpacesAndApps(spaceId));
 
@@ -640,6 +650,12 @@ public class ServiceNavigation extends AbstractRestWebService {
         }
     }
 
+    private boolean hasAuroraSpaceHomepage(SpaceInst space, SettingBundle settings) {
+        return space.getFirstPageType() == HomePages.SILVERPEAS.getValue() &&
+                space.getId().matches("(?:WA)?[0-9]+") &&
+                settings.getString("spaceHomepage", "").endsWith("/look/jsp/spaceHomePage.jsp");
+    }
+
     //TODO : remove appType
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -659,6 +675,8 @@ public class ServiceNavigation extends AbstractRestWebService {
             if (rootSpaceId != null && !allowedSpaces.allows(rootSpaceId, parents)) {
                 return results;
             }
+            SettingBundle lookSettings = GraphicElementFactory.getLookSettings(
+                    getMainSessionController().getFavoriteLook());
             if (rootSpaceId == null) {
                 List<String> spaceIds = !allowedSpaces.hasAllowedRoots()
                     ? Arrays.asList(Administration.get().getAllRootSpaceIds(getUser().getId()))
@@ -668,7 +686,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                     SpaceInst space = getNavigationSpace(spaceId, spaces);
                     if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
                         if (allowedSpaces.hasAllowedRoots() || space.getLevel() == 0) {
-                            if (containApp(space)) {
+                            if (hasAuroraSpaceHomepage(space, lookSettings) || containApp(space)) {
                                 results.add(populate(space));
                             }
                         }
@@ -683,7 +701,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                     if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
                         if (("WA" + space.getDomainFatherId()).equals(rootSpaceId) ||
                                 space.getDomainFatherId().equals(rootSpaceId)) {
-                            if (containApp(space)) {
+                            if (hasAuroraSpaceHomepage(space, lookSettings) || containApp(space)) {
                                 results.add(populate(space));
                             }
                         }
