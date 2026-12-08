@@ -112,7 +112,8 @@
   outline-offset: -2px;
 }
 
-.aurora-mobile-widget[data-widget-type="news"] li > a > img {
+.aurora-mobile-widget:is([data-widget-type="news"], [data-widget-type="subscriptions"])
+    li > a > img {
   flex: none;
   width: min(45%, 12rem);
   aspect-ratio: 4 / 3;
@@ -155,7 +156,7 @@
 }
 
 .aurora-mobile-widget:is([data-widget-type="news"], [data-widget-type="medias"],
-    [data-widget-type="shortcuts"]) li > a > img + br {
+    [data-widget-type="shortcuts"], [data-widget-type="subscriptions"]) li > a > img + br {
   display: none;
 }
 
