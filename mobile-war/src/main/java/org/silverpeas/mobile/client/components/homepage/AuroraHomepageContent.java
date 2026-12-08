@@ -29,6 +29,7 @@ import com.google.gwt.dom.client.AnchorElement;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.NodeList;
+import com.google.gwt.dom.client.Touch;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.http.client.Request;
@@ -174,7 +175,72 @@ public class AuroraHomepageContent extends FlowPanel {
     }
     fragment.addClickHandler(event -> openLink(event, fragment, rss));
     card.add(fragment);
+    if (type != null && "news".equals(type.stringValue())) {
+      Element list = fragment.getElement().getFirstChildElement();
+      if (list != null && list.hasClassName("homepage-news-slider") && list.getChildCount() > 1) {
+        card.add(newsSliderControls(fragment, list));
+      }
+    }
     return card;
+  }
+
+  private static FlowPanel newsSliderControls(HTML fragment, Element list) {
+    int count = list.getChildCount();
+    Button previous = new Button("‹");
+    previous.getElement().setAttribute("aria-label", list.getAttribute("data-previous"));
+    Button next = new Button("›");
+    next.getElement().setAttribute("aria-label", list.getAttribute("data-next"));
+    Element position = Document.get().createSpanElement();
+    position.setAttribute("aria-live", "polite");
+
+    FlowPanel controls = new FlowPanel();
+    controls.setStyleName("aurora-mobile-news-controls");
+    controls.add(previous);
+    controls.getElement().appendChild(position);
+    controls.add(next);
+
+    list.setAttribute("data-active", "0");
+    list.getChild(0).<Element>cast().addClassName("is-active");
+    position.setInnerText("1 / " + count);
+    previous.addClickHandler(event -> showNewsSlide(list, position, -1));
+    next.addClickHandler(event -> showNewsSlide(list, position, 1));
+    bindNewsSwipe(fragment, list, position);
+    return controls;
+  }
+
+  private static void bindNewsSwipe(HTML fragment, Element list, Element position) {
+    final Touch[] start = {null};
+    fragment.addTouchStartHandler(event ->
+        start[0] = event.getTouches().length() == 1 ? event.getTouches().get(0) : null);
+    fragment.addTouchCancelHandler(event -> start[0] = null);
+    fragment.addTouchEndHandler(event -> {
+      Touch first = start[0];
+      start[0] = null;
+      if (first == null || event.getTouches().length() != 0
+          || event.getChangedTouches().length() != 1) {
+        return;
+      }
+      Touch last = event.getChangedTouches().get(0);
+      if (last.getIdentifier() != first.getIdentifier()) {
+        return;
+      }
+      int horizontal = last.getClientX() - first.getClientX();
+      int vertical = last.getClientY() - first.getClientY();
+      if (Math.abs(horizontal) >= 48 && Math.abs(horizontal) > Math.abs(vertical) * 1.5) {
+        event.preventDefault();
+        showNewsSlide(list, position, horizontal < 0 ? 1 : -1);
+      }
+    });
+  }
+
+  private static void showNewsSlide(Element list, Element position, int step) {
+    int current = Integer.parseInt(list.getAttribute("data-active"));
+    int count = list.getChildCount();
+    int next = (current + step + count) % count;
+    list.getChild(current).<Element>cast().removeClassName("is-active");
+    list.getChild(next).<Element>cast().addClassName("is-active");
+    list.setAttribute("data-active", Integer.toString(next));
+    position.setInnerText((next + 1) + " / " + count);
   }
 
   private static FlowPanel searchControls(String spaceId) {
