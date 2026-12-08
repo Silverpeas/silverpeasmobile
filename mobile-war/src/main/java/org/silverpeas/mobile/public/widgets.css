@@ -434,6 +434,20 @@
   box-sizing: border-box;
 }
 
+.aurora-mobile-search-filters {
+  display: grid;
+  flex: 1 0 100%;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  min-width: 0;
+}
+
+.aurora-mobile-search-filters select {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  width: 100%;
+}
+
 .aurora-mobile-search button {
   min-height: 2.75rem;
   padding: .5rem .75rem;

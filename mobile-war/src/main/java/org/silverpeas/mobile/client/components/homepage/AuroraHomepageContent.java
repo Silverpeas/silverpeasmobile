@@ -37,20 +37,28 @@ import com.google.gwt.http.client.RequestBuilder;
 import com.google.gwt.http.client.RequestCallback;
 import com.google.gwt.http.client.RequestException;
 import com.google.gwt.http.client.Response;
+import com.google.gwt.http.client.URL;
 import com.google.gwt.json.client.JSONArray;
+import com.google.gwt.json.client.JSONBoolean;
+import com.google.gwt.json.client.JSONNumber;
 import com.google.gwt.json.client.JSONObject;
 import com.google.gwt.json.client.JSONParser;
 import com.google.gwt.json.client.JSONString;
+import com.google.gwt.json.client.JSONValue;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HTML;
+import com.google.gwt.user.client.ui.ListBox;
 import com.google.gwt.user.client.ui.TextBox;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.common.navigation.LinksManager;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.hyperlink.HyperLinkDTO;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Displays the published Aurora fragments returned for the authenticated user. */
 public class AuroraHomepageContent extends FlowPanel {
@@ -149,7 +157,7 @@ public class AuroraHomepageContent extends FlowPanel {
     }
 
     if (type != null && "search".equals(type.stringValue())) {
-      card.add(searchControls(spaceId));
+      card.add(searchControls(spaceId, JSONBoolean.getInstance(true).equals(widget.get("taxonomy"))));
       return card;
     }
 
@@ -243,16 +251,24 @@ public class AuroraHomepageContent extends FlowPanel {
     position.setInnerText((next + 1) + " / " + count);
   }
 
-  private static FlowPanel searchControls(String spaceId) {
+  private static FlowPanel searchControls(String spaceId, boolean taxonomy) {
     ApplicationMessages messages = GWT.create(ApplicationMessages.class);
     String label = messages.search();
     TextBox input = new TextBox();
     input.getElement().setAttribute("type", "search");
     input.getElement().setAttribute("aria-label", label);
+    List<ListBox> axes = new ArrayList<>();
     Runnable search = () -> {
       String query = input.getText().trim();
-      if (!query.isEmpty()) {
-        SpMobil.search(query, spaceId);
+      List<String> selected = new ArrayList<>();
+      for (ListBox axis : axes) {
+        String value = axis.getSelectedValue();
+        if (value != null && !value.isEmpty()) {
+          selected.add(value);
+        }
+      }
+      if (!query.isEmpty() || !selected.isEmpty()) {
+        SpMobil.search(query, spaceId, String.join(",", selected));
       }
     };
     input.addKeyDownHandler(event -> {
@@ -268,8 +284,85 @@ public class AuroraHomepageContent extends FlowPanel {
     FlowPanel controls = new FlowPanel();
     controls.setStyleName("aurora-mobile-search");
     controls.add(input);
+    if (taxonomy) {
+      FlowPanel filters = new FlowPanel();
+      filters.setStyleName("aurora-mobile-search-filters");
+      filters.setVisible(false);
+      controls.add(filters);
+      loadSearchAxes(spaceId, filters, axes);
+    }
     controls.add(submit);
     return controls;
+  }
+
+  private static void loadSearchAxes(String spaceId, FlowPanel filters, List<ListBox> axes) {
+    String url = "/silverpeas/services/pdc/filter/used";
+    if (!spaceId.isEmpty()) {
+      url += "?workspaceId=" + URL.encodeQueryString(spaceId);
+    }
+    try {
+      RequestBuilder builder = new SpMobileRequestBuilder(RequestBuilder.GET, url);
+      builder.setHeader("Accept", "application/json");
+      builder.sendRequest(null, new RequestCallback() {
+        @Override
+        public void onResponseReceived(Request request, Response response) {
+          if (response.getStatusCode() == Response.SC_OK) {
+            try {
+              JSONArray data = JSONParser.parseStrict(response.getText()).isObject().get("axis").isArray();
+              renderSearchAxes(data, filters, axes);
+            } catch (RuntimeException e) {
+              axes.clear();
+              filters.clear();
+              filters.setVisible(false);
+              GWT.log("Invalid PdC search filters", e);
+            }
+          }
+        }
+
+        @Override
+        public void onError(Request request, Throwable error) {
+          GWT.log("Could not load PdC search filters", error);
+        }
+      });
+    } catch (RequestException e) {
+      GWT.log("Could not request PdC search filters", e);
+    }
+  }
+
+  private static void renderSearchAxes(JSONArray data, FlowPanel filters, List<ListBox> axes) {
+    for (int i = 0; i < data.size(); i++) {
+      JSONObject axis = data.get(i).isObject();
+      String name = axis.get("name").isString().stringValue();
+      ListBox select = new ListBox();
+      select.getElement().setAttribute("aria-label", name);
+      select.addItem(name, "");
+      JSONArray values = axis.get("values").isArray();
+      for (int j = 0; j < values.size(); j++) {
+        JSONObject value = values.get(j).isObject();
+        String id = value.get("id").isString().stringValue();
+        JSONBoolean ascendant = value.get("ascendant") == null ? null : value.get("ascendant").isBoolean();
+        if (!"/0/".equals(id) && !JSONBoolean.getInstance(true).equals(ascendant)) {
+          String term = value.get("term").isString().stringValue();
+          int level = (int) value.get("level").isNumber().doubleValue();
+          StringBuilder caption = new StringBuilder();
+          for (int depth = 1; depth < level; depth++) {
+            caption.append("\u00a0\u00a0");
+          }
+          caption.append(term);
+          JSONValue countValue = value.get("classifiedContentsCount");
+          JSONNumber count = countValue == null ? null : countValue.isNumber();
+          if (count != null) {
+            caption.append(" (").append((int) count.doubleValue()).append(')');
+          }
+          select.addItem(caption.toString(), axis.get("id") + ":" + id);
+        }
+      }
+      if (select.getItemCount() > 1) {
+        axes.add(select);
+        filters.add(select);
+      }
+    }
+    filters.setVisible(!axes.isEmpty());
   }
 
   private static String pageOrigin() {

@@ -34,10 +34,9 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.annotation.WebService;
-import org.silverpeas.core.index.search.PlainSearchResult;
-import org.silverpeas.core.index.search.SearchEngineProvider;
-import org.silverpeas.core.index.search.model.MatchingIndexEntry;
 import org.silverpeas.core.index.search.model.QueryDescription;
+import org.silverpeas.core.index.search.model.SearchResult;
+import org.silverpeas.core.search.SearchService;
 import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
@@ -62,25 +61,36 @@ public class ServiceSearch extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   @Path("{query}")
   public List<ResultDTO> search(@PathParam("query") String query) throws Exception {
-    return search(query, null);
+    return search(query, null, null);
   }
 
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   public List<ResultDTO> search(@QueryParam("query") String query,
-      @QueryParam("spaceId") String spaceId) throws Exception {
-    if (query == null || query.isBlank()) {
+      @QueryParam("spaceId") String spaceId, @QueryParam("axisValues") String axisValues)
+      throws Exception {
+    boolean filtered = axisValues != null && !axisValues.isBlank();
+    if (filtered && (axisValues.length() > 4096 ||
+        !axisValues.matches("[0-9]{1,9}:(?:/[0-9]+)+/(?:,[0-9]{1,9}:(?:/[0-9]+)+/)*"))) {
+      throw new BadRequestException();
+    }
+    if ((query == null || query.isBlank()) && !filtered) {
       return List.of();
     }
-    List<ResultDTO> results = new ArrayList<ResultDTO>();
+    List<ResultDTO> results = new ArrayList<>();
 
     QueryDescription q = new QueryDescription(query);
+    if (filtered) {
+      q.setTaxonomyPosition(axisValues);
+    }
     q.setSearchingUser(getUser().getId());
     q.setRequestedLanguage(getUser().getUserPreferences().getLanguage());
     q.setAdminScope(getUser().isAccessAdmin());
     if (spaceId == null || spaceId.isEmpty()) {
-      q.addComponent("Spaces");
-      q.addComponent("Components");
+      if (!filtered) {
+        q.addComponent("Spaces");
+        q.addComponent("Components");
+      }
       buildSpaceComponentAvailableForUser(q, ALL_SPACES, ALL_COMPONENTS);
     } else {
       if (!spaceId.matches("(?:WA)?[0-9]+")) {
@@ -91,49 +101,48 @@ public class ServiceSearch extends AbstractRestWebService {
         throw new ForbiddenException();
       }
       buildSpaceComponentAvailableForUser(q, scope, ALL_COMPONENTS);
-      if (q.getWhereToSearch().isEmpty()) {
-        return List.of();
-      }
     }
-    PlainSearchResult r = SearchEngineProvider.getSearchEngine().search(q);
-    for (MatchingIndexEntry result : r.getEntries()) {
+    if (q.getWhereToSearch().isEmpty()) {
+      return List.of();
+    }
+    for (SearchResult result : SearchService.get().search(q)) {
 
-      if (result.getObjectType().equals(ContentsTypes.Photo.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Sound.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Video.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Streaming.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Publication.toString()) ||
-          result.getObjectType().contains(ContentsTypes.Attachment.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Classified.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Node.toString()) ||
-          result.getObjectType().equals(ContentsTypes.QuestionContainer.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Component.toString()) ||
-          result.getObjectType().equals(ContentsTypes.Space.toString())) {
-        String title = result.getTitle(getUser().getUserPreferences().getLanguage());
+      if (result.getType().equals(ContentsTypes.Photo.toString()) ||
+          result.getType().equals(ContentsTypes.Sound.toString()) ||
+          result.getType().equals(ContentsTypes.Video.toString()) ||
+          result.getType().equals(ContentsTypes.Streaming.toString()) ||
+          result.getType().equals(ContentsTypes.Publication.toString()) ||
+          result.getType().contains(ContentsTypes.Attachment.toString()) ||
+          result.getType().equals(ContentsTypes.Classified.toString()) ||
+          result.getType().equals(ContentsTypes.Node.toString()) ||
+          result.getType().equals(ContentsTypes.QuestionContainer.toString()) ||
+          result.getType().equals(ContentsTypes.Component.toString()) ||
+          result.getType().equals(ContentsTypes.Space.toString())) {
+        String title = result.getName(getUser().getUserPreferences().getLanguage());
         if (title != null && title.contains("wysiwyg") == false) {
           ResultDTO entry = new ResultDTO();
 
-          if (result.getObjectType().contains(ContentsTypes.Attachment.toString())) {
+          if (result.getType().contains(ContentsTypes.Attachment.toString())) {
             entry.setType(ContentsTypes.Attachment.toString());
-            String attachmentId = result.getObjectType().replace("Attachment", "");
+            String attachmentId = result.getType().replace("Attachment", "");
             attachmentId =
                 attachmentId.replace("_" + getUser().getUserPreferences().getLanguage(), "");
             entry.setAttachmentId(attachmentId);
-          } else if (result.getObjectType().equals(ContentsTypes.Node.toString())) {
-            if (result.getComponent().startsWith(Apps.kmelia.toString())) {
+          } else if (result.getType().equals(ContentsTypes.Node.toString())) {
+            if (result.getInstanceId().startsWith(Apps.kmelia.toString())) {
               entry.setType(ContentsTypes.Folder.name());
-            } else if (result.getComponent().startsWith(Apps.gallery.toString())) {
+            } else if (result.getInstanceId().startsWith(Apps.gallery.toString())) {
               entry.setType(ContentsTypes.Album.name());
             }
           } else {
-            entry.setType(result.getObjectType());
+            entry.setType(result.getType());
           }
-          entry.setId(result.getObjectId());
+          entry.setId(result.getId());
           entry.setTitle(title);
-          if (result.getObjectType().equals(ContentsTypes.Component.name())) {
-            entry.setComponentId(result.getObjectId());
+          if (result.getType().equals(ContentsTypes.Component.name())) {
+            entry.setComponentId(result.getId());
           } else {
-            entry.setComponentId(result.getComponent());
+            entry.setComponentId(result.getInstanceId());
           }
           results.add(entry);
         }
