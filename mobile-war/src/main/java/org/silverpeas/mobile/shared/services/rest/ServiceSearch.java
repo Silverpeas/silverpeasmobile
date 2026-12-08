@@ -34,10 +34,12 @@ public class ServiceSearch extends AbstractService {
 
   public final static String PATH = "/silverpeas/services/mobile/search";
 
-  public void search(String query, RestCallback<List<ResultDTO>> callback) {
-    get(PATH + "/" + query,
-            this::mapResults,
-            callback);
+  public void search(String query, String spaceId, RestCallback<List<ResultDTO>> callback) {
+    String url = PATH + "?query=" + encode(query);
+    if (!spaceId.isEmpty()) {
+      url += "&spaceId=" + encode(spaceId);
+    }
+    get(url, this::mapResults, callback);
   }
 
   private List<ResultDTO> mapResults(Object result) {

@@ -573,12 +573,16 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
   }
 
   public static void search(final String query) {
+    search(query, "");
+  }
+
+  public static void search(final String query, final String spaceId) {
     Notification.activityStart();
     RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
       @Override
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceSearch().search(query, this);
+        ServicesLocator.getServiceSearch().search(query, spaceId, this);
       }
 
       @Override

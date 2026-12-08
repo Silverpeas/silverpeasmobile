@@ -30,6 +30,7 @@ import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.NodeList;
 import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.http.client.Request;
 import com.google.gwt.http.client.RequestBuilder;
 import com.google.gwt.http.client.RequestCallback;
@@ -40,10 +41,14 @@ import com.google.gwt.json.client.JSONObject;
 import com.google.gwt.json.client.JSONParser;
 import com.google.gwt.json.client.JSONString;
 import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HTML;
+import com.google.gwt.user.client.ui.TextBox;
+import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.common.navigation.LinksManager;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
+import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.hyperlink.HyperLinkDTO;
 
 /** Displays the published Aurora fragments returned for the authenticated user. */
@@ -61,6 +66,7 @@ public class AuroraHomepageContent extends FlowPanel {
     if (!path.matches("(skins/[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}|spaces/(WA)?[0-9]+)")) {
       return;
     }
+    String spaceId = path.startsWith("spaces/") ? path.substring("spaces/".length()) : "";
     try {
       RequestBuilder builder = new SpMobileRequestBuilder(RequestBuilder.GET, SERVICE_PATH + path);
       builder.setHeader("Accept", "application/json");
@@ -70,7 +76,7 @@ public class AuroraHomepageContent extends FlowPanel {
           request = null;
           if (response.getStatusCode() == Response.SC_OK) {
             try {
-              render(JSONParser.parseStrict(response.getText()).isObject().get("rows").isArray());
+              render(JSONParser.parseStrict(response.getText()).isObject().get("rows").isArray(), spaceId);
               setVisible(getWidgetCount() > 0);
               onLoaded.run();
             } catch (RuntimeException e) {
@@ -100,7 +106,7 @@ public class AuroraHomepageContent extends FlowPanel {
     }
   }
 
-  private void render(JSONArray rows) {
+  private void render(JSONArray rows, String spaceId) {
     clear();
     for (int i = 0; i < rows.size(); i++) {
       JSONArray zones = rows.get(i).isObject().get("zones").isArray();
@@ -117,7 +123,7 @@ public class AuroraHomepageContent extends FlowPanel {
         double width = zone.get("width").isNumber().doubleValue();
         column.getElement().getStyle().setProperty("flexGrow", Double.toString(Math.max(1, width)));
         for (int k = 0; k < widgets.size(); k++) {
-          column.add(renderWidget(widgets.get(k).isObject()));
+          column.add(renderWidget(widgets.get(k).isObject(), spaceId));
         }
         row.add(column);
       }
@@ -127,7 +133,7 @@ public class AuroraHomepageContent extends FlowPanel {
     }
   }
 
-  private FlowPanel renderWidget(JSONObject widget) {
+  private FlowPanel renderWidget(JSONObject widget, String spaceId) {
     FlowPanel card = new FlowPanel();
     card.setStyleName("aurora-mobile-widget");
     JSONString type = widget.get("type") == null ? null : widget.get("type").isString();
@@ -139,6 +145,11 @@ public class AuroraHomepageContent extends FlowPanel {
       Element heading = Document.get().createElement("h2");
       heading.setInnerText(title.stringValue());
       card.getElement().appendChild(heading);
+    }
+
+    if (type != null && "search".equals(type.stringValue())) {
+      card.add(searchControls(spaceId));
+      return card;
     }
 
     if (type != null && "weather".equals(type.stringValue())) {
@@ -164,6 +175,35 @@ public class AuroraHomepageContent extends FlowPanel {
     fragment.addClickHandler(event -> openLink(event, fragment, rss));
     card.add(fragment);
     return card;
+  }
+
+  private static FlowPanel searchControls(String spaceId) {
+    ApplicationMessages messages = GWT.create(ApplicationMessages.class);
+    String label = messages.search();
+    TextBox input = new TextBox();
+    input.getElement().setAttribute("type", "search");
+    input.getElement().setAttribute("aria-label", label);
+    Runnable search = () -> {
+      String query = input.getText().trim();
+      if (!query.isEmpty()) {
+        SpMobil.search(query, spaceId);
+      }
+    };
+    input.addKeyDownHandler(event -> {
+      if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
+        event.preventDefault();
+        search.run();
+      }
+    });
+    Button submit = new Button();
+    submit.setText(label);
+    submit.addClickHandler(event -> search.run());
+
+    FlowPanel controls = new FlowPanel();
+    controls.setStyleName("aurora-mobile-search");
+    controls.add(input);
+    controls.add(submit);
+    return controls;
   }
 
   private static String pageOrigin() {

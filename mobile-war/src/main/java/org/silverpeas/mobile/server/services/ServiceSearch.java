@@ -24,10 +24,13 @@
 
 package org.silverpeas.mobile.server.services;
 
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.annotation.WebService;
@@ -59,15 +62,39 @@ public class ServiceSearch extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   @Path("{query}")
   public List<ResultDTO> search(@PathParam("query") String query) throws Exception {
+    return search(query, null);
+  }
+
+  @GET
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<ResultDTO> search(@QueryParam("query") String query,
+      @QueryParam("spaceId") String spaceId) throws Exception {
+    if (query == null || query.isBlank()) {
+      return List.of();
+    }
     List<ResultDTO> results = new ArrayList<ResultDTO>();
 
     QueryDescription q = new QueryDescription(query);
     q.setSearchingUser(getUser().getId());
     q.setRequestedLanguage(getUser().getUserPreferences().getLanguage());
     q.setAdminScope(getUser().isAccessAdmin());
-    q.addComponent("Spaces");
-    q.addComponent("Components");
-    buildSpaceComponentAvailableForUser(q, ALL_SPACES, ALL_COMPONENTS);
+    if (spaceId == null || spaceId.isEmpty()) {
+      q.addComponent("Spaces");
+      q.addComponent("Components");
+      buildSpaceComponentAvailableForUser(q, ALL_SPACES, ALL_COMPONENTS);
+    } else {
+      if (!spaceId.matches("(?:WA)?[0-9]+")) {
+        throw new BadRequestException();
+      }
+      String scope = spaceId.startsWith("WA") ? spaceId : "WA" + spaceId;
+      if (!getAdministration().isSpaceAvailable(getUser().getId(), scope)) {
+        throw new ForbiddenException();
+      }
+      buildSpaceComponentAvailableForUser(q, scope, ALL_COMPONENTS);
+      if (q.getWhereToSearch().isEmpty()) {
+        return List.of();
+      }
+    }
     PlainSearchResult r = SearchEngineProvider.getSearchEngine().search(q);
     for (MatchingIndexEntry result : r.getEntries()) {
 
