@@ -73,6 +73,63 @@
   vertical-align: middle;
 }
 
+.homepage-image-frame {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.homepage-image-frame.image-width-full { width: 100%; }
+.homepage-image-frame.image-width-wide { width: 75%; }
+.homepage-image-frame.image-width-half { width: 50%; }
+.homepage-image-frame.image-align-center { margin-inline: auto; }
+.homepage-image-frame.image-align-right { margin-left: auto; }
+
+.homepage-image-frame > a,
+.homepage-image-frame img {
+  display: block;
+  max-width: 100%;
+}
+
+.homepage-image-frame img {
+  height: auto;
+  object-fit: contain;
+}
+
+.homepage-image-frame:not(.image-width-original) img,
+.homepage-image-frame:not(.image-ratio-original) img { width: 100%; }
+.homepage-image-frame.image-ratio-landscape img { aspect-ratio: 16 / 9; }
+.homepage-image-frame.image-ratio-square img { aspect-ratio: 1; }
+.homepage-image-frame.image-ratio-portrait img { aspect-ratio: 3 / 4; }
+.homepage-image-frame.image-fit-cover img { object-fit: cover; }
+
+.homepage-image-frame.image-pixel-width {
+  width: calc(var(--image-pixel-width) * 1px);
+}
+
+.homepage-image-frame.image-pixel-width img { width: 100%; }
+
+.homepage-image-frame.image-pixel-height:not(.image-pixel-width) img {
+  height: calc(var(--image-pixel-height) * 1px);
+}
+
+.homepage-image-frame.image-width-original.image-pixel-height:not(.image-pixel-width) img {
+  width: auto;
+}
+
+.homepage-image-frame.image-pixel-width.image-pixel-height img {
+  aspect-ratio: var(--image-pixel-width) / var(--image-pixel-height);
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) {
+  overflow: hidden;
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) img {
+  object-position: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  transform-origin: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  scale: var(--image-crop-zoom, 100%);
+}
+
 .aurora-mobile-widget > .gwt-HTML > :first-child {
   margin-block-start: 0;
 }
@@ -182,6 +239,88 @@
   width: 2rem;
   height: 2rem;
   object-fit: contain;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML >
+    :is(.homepage-shortcuts-icons, .homepage-shortcuts-cards) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-icons img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-buttons a {
+  justify-content: center;
+  border: 1px solid currentColor;
+  font-weight: 600;
+  text-align: center;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] :is(.homepage-shortcuts-tiles, .homepage-shortcuts-cards) a {
+  flex-direction: column;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-tiles a {
+  justify-content: center;
+  text-align: center;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-cards a {
+  align-items: stretch;
+  border: 1px solid var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-cards img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > .homepage-shortcuts-launcher {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr));
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-launcher li > a {
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-launcher a:not(:has(img))::before {
+  content: "↗";
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.25rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > .homepage-shortcuts-banners {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: .25rem .75rem;
+  overflow-wrap: anywhere;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners a:has(img) {
+  grid-template-columns: min(30%, 6rem) minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners li > a > img {
+  grid-row: span 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
 }
 
 .aurora-mobile-widget:is([data-widget-type="users"], [data-widget-type="selectedUsers"], [data-widget-type="spaceAdmins"]) > .gwt-HTML > ul > li {
