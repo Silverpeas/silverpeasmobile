@@ -62,6 +62,7 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
 
   private static AgendaPageUiBinder uiBinder = GWT.create(AgendaPageUiBinder.class);
   private List<CalendarDTO> calendars = null;
+  private String requestedEvent;
   private TimeRange currentTimeRange = TimeRange.weeks;
   private List<GroupItem> groups = new ArrayList<>();
 
@@ -120,6 +121,10 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
       }
     });
     buttonCreate.setId("create-event");
+  }
+
+  public void setRequestedEvent(String requestedEvent) {
+    this.requestedEvent = requestedEvent;
   }
 
   public void setCalendars(final List<CalendarDTO> cals) {
@@ -251,6 +256,20 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
       }
     } else {
       addActionShortcut(buttonCreate);
+    }
+    // A permalink belongs to this page only. Later calendar refreshes must not reopen it.
+    if (requestedEvent != null && isVisible() && event.getInstance().getId().equals(getApp().getApplicationInstance().getId())) {
+      String id = requestedEvent;
+      requestedEvent = null;
+      for (CalendarEventDTO item : event.getEvents()) {
+        CalendarDTO calendar = getCalendar(item.getCalendarId());
+        if (calendar != null && item.getEventId().endsWith(id)) {
+          EventPage page = new EventPage();
+          page.setData(event.getInstance(), item, calendar);
+          page.show();
+          break;
+        }
+      }
     }
   }
 

@@ -28,7 +28,7 @@
   <g:HTMLPanel ui:field="container" styleName="content comments">
     <h2 ui:field="title" class="publiName"></h2>
 
-    <div id="add-comment">
+    <div ui:field="composer">
       <div id="champs-comment">
         <div class="ouverture-bulle"></div>
         <g:TextArea ui:field="newComment" styleName="ui-input-text  ui-body-inherit"></g:TextArea>

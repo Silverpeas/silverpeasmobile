@@ -69,6 +69,13 @@ public class CommentsPage extends PageContent implements View, CommentsPagesEven
   @UiField SpanElement addCommentTitle;
   @UiField Anchor addComment;
   @UiField TextArea newComment;
+  @UiField com.google.gwt.dom.client.DivElement composer;
+  private boolean readOnly;
+
+  public void setReadOnly(boolean readOnly) {
+    this.readOnly = readOnly;
+    composer.getStyle().setProperty("display", readOnly ? "none" : "");
+  }
 
   private DeleteButton buttonDelete = new DeleteButton();
   private EditButton buttonEdit = new EditButton();
@@ -82,6 +89,8 @@ public class CommentsPage extends PageContent implements View, CommentsPagesEven
   public CommentsPage() {
     msg = GWT.create(CommentsMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
+    composer.setId("add-comment");
+    newComment.getElement().setAttribute("maxlength", "2000");
     EventBus.getInstance().addHandler(AbstractCommentsPagesEvent.TYPE, this);
     container.getElement().setId("publication");
     buttonDelete.setId("delete-comment");
@@ -188,13 +197,14 @@ public class CommentsPage extends PageContent implements View, CommentsPagesEven
 
   @UiHandler("addComment")
   void addComment(ClickEvent event) {
-    if (!addComment.getElement().hasClassName("inactif")) {
+    if (!readOnly && !addComment.getElement().hasClassName("inactif")) {
       EventBus.getInstance().fireEvent(new AddCommentEvent(contentId, applicationInstance.getId(), contentType, newComment.getText()));
     }
   }
 
   @Override
   public void setSelectionMode(boolean selectionMode) {
+    if (readOnly && selectionMode) return;
     super.setSelectionMode(selectionMode);
     if (selectionMode) {
       clearActions();

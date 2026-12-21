@@ -12,7 +12,6 @@ if (firebaseConfig != null) {
               Notification.requestPermission().then(function(permission) {
                 if (permission === "granted") {
                   messaging.getToken().then(token => {
-                    console.log("Token Is : " + token);
                     storeToken(token);
                   });
                 } else {
@@ -28,9 +27,16 @@ if (firebaseConfig != null) {
       data : payload.data
     };
 
-    navigator.serviceWorker.getRegistration('/silverpeas/spmobile/').then(registration => {
-            registration.showNotification(payload.data["subject"], notificationOptions)
-    });
+    const show = () => navigator.serviceWorker.getRegistration('/silverpeas/spmobile/')
+        .then(registration => registration.showNotification(payload.data.subject, notificationOptions));
+    const target = new URL(payload.data.permalink, location.origin);
+    if (window.checkDiscussionPush && target.pathname === '/silverpeas/spmobile/spmobil.jsp' &&
+        target.searchParams.get('shortcutContentType') === 'DiscussionMessage') {
+      window.checkDiscussionPush(target.searchParams.get('shortcutAppId'),
+          target.searchParams.get('shortcutContentId'), show);
+    } else {
+      show();
+    }
   });
 } else {
   navigator.serviceWorker.register('/silverpeas/spmobile/app-sw.js')

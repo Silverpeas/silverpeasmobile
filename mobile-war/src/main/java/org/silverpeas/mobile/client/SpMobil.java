@@ -43,6 +43,8 @@ import org.silverpeas.mobile.client.apps.contacts.ContactsApp;
 import org.silverpeas.mobile.client.apps.documents.DocumentsApp;
 import org.silverpeas.mobile.client.apps.faq.FaqApp;
 import org.silverpeas.mobile.client.apps.favorites.FavoritesApp;
+import org.silverpeas.mobile.client.apps.discussion.DiscussionApp;
+import org.silverpeas.mobile.client.apps.suggestionbox.SuggestionBoxApp;
 import org.silverpeas.mobile.client.apps.formsonline.FormsOnlineApp;
 import org.silverpeas.mobile.client.apps.hyperlink.HyperLinkApp;
 import org.silverpeas.mobile.client.apps.media.MediaApp;
@@ -226,6 +228,8 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     apps.add(new HyperLinkApp());
     apps.add(new AgendaApp());
     apps.add(new FormsOnlineApp());
+    apps.add(new DiscussionApp());
+    apps.add(new SuggestionBoxApp());
     apps.add(new ContactsApp());
     apps.add(new ClassifiedsApp());
     apps.add(new SurveyApp());

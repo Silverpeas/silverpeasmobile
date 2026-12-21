@@ -78,24 +78,25 @@ public class SurveyApp extends App implements SurveyAppEventHandler, NavigationE
     if (event.getInstance().getType().equals(Apps.survey.name()) ||
         event.getInstance().getType().equalsIgnoreCase(Apps.pollingStation.name())) {
       setApplicationInstance(event.getInstance());
-      SurveysPage page = new SurveysPage();
-      page.setPageTitle(event.getInstance().getLabel());
+      SurveysPage page = new SurveysPage(event.getInstance().getId());
+      String label = event.getInstance().getLabel();
+      if (label != null && !label.isEmpty()) page.setPageTitle(label);
       page.show();
     }
   }
 
   @Override
   public void showContent(final NavigationShowContentEvent event) {
-    if (event.getContent().getType().equals(ContentsTypes.QuestionContainer.toString()) &&
-        event.getContent().getInstanceId().startsWith(Apps.survey.name()) ||
-        event.getContent().getType().startsWith(Apps.pollingStation.name())) {
-      startWithContent(event.getContent());
-    } else if (event.getContent().getType().equals(ContentsTypes.Component.toString()) &&
-        event.getContent().getInstanceId().startsWith(Apps.survey.name()) ||
-        event.getContent().getType().startsWith(Apps.pollingStation.name())) {
+    ContentDTO content = event.getContent();
+    String instance = content.getInstanceId();
+    if (instance == null || !instance.matches("(survey|pollingStation)[0-9]+")) return;
+    if (ContentsTypes.QuestionContainer.name().equals(content.getType())) {
+      startWithContent(content);
+    } else if (ContentsTypes.Component.name().equals(content.getType())) {
       ApplicationInstanceDTO appDTO = new ApplicationInstanceDTO();
-      appDTO.setId(event.getContent().getInstanceId());
-      appDTO.setType(Apps.survey.name());
+      appDTO.setId(instance);
+      appDTO.setType(instance.startsWith(Apps.pollingStation.name()) ?
+          Apps.pollingStation.name() : Apps.survey.name());
       NavigationAppInstanceChangedEvent navEvent = new NavigationAppInstanceChangedEvent(appDTO);
       appInstanceChanged(navEvent);
     }
@@ -108,6 +109,7 @@ public class SurveyApp extends App implements SurveyAppEventHandler, NavigationE
     setApplicationInstance(appDTO);
     if (content.getType().equals(ContentsTypes.QuestionContainer.toString())) {
       SurveyPage page = new SurveyPage();
+      if (content.getInstanceId().startsWith(Apps.pollingStation.name())) page.setPageTitle(msg.voteTitle());
       page.setData(content.getId());
       page.show();
     }
@@ -115,20 +117,21 @@ public class SurveyApp extends App implements SurveyAppEventHandler, NavigationE
 
   @Override
   public void loadSurveys(final SurveysLoadEvent event) {
+    String instance = getApplicationInstance().getId();
 
     RestMethodCallbackOnlineOnly action =
         new RestMethodCallbackOnlineOnly<List<SurveyDTO>>() {
           @Override
           public void attempt() {
             super.attempt();
-            ServicesLocator.getServiceSurvey().getSurveys(getApplicationInstance().getId(), this);
+            ServicesLocator.getServiceSurvey().getSurveys(instance, this);
           }
 
           @Override
           public void onSuccess(final RestMethod method, final List<SurveyDTO> result) {
             super.onSuccess(method, result);
             EventBus.getInstance()
-                .fireEvent(new SurveysLoadedEvent(result, getApplicationInstance().getId()));
+                .fireEvent(new SurveysLoadedEvent(result, instance));
           }
         };
     action.attempt();

@@ -77,6 +77,7 @@ public class ServiceSurvey extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Path("")
   public void saveSurvey(final SurveyDetailDTO data) {
+    requireOpenVote(data.getId());
 
     try {
       QuestionContainerPK pk = new QuestionContainerPK(data.getId(), null, null);
@@ -102,6 +103,7 @@ public class ServiceSurvey extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   @Path("{id}/")
   public SurveyDetailDTO getSurvey(@PathParam("id") final String id) {
+    requireOpenVote(id);
     QuestionContainerPK pk = new QuestionContainerPK(id, null, null);
     int nbParticipations = QuestionContainerService.get()
         .getUserNbParticipationsByFatherId(pk, getUser().getId());
@@ -109,6 +111,16 @@ public class ServiceSurvey extends AbstractRestWebService {
     QuestionContainerDetail questions =
         QuestionContainerService.get().getQuestionContainer(pk, getUser().getId());
     return populate(questions, getComponentId(), nbParticipations);
+  }
+
+  // A direct discussion link must have the same scope as the mobile vote list.
+  private void requireOpenVote(String id) {
+    if (!getComponentId().startsWith("pollingStation")) return;
+    QuestionContainerPK instance = new QuestionContainerPK(null, null, getComponentId());
+    if (QuestionContainerService.get().getOpenedQuestionContainers(instance).stream()
+        .noneMatch(vote -> vote.getId().equals(id))) {
+      throw new NotFoundException();
+    }
   }
 
   private boolean isMultipleParticipant(String componentId) {

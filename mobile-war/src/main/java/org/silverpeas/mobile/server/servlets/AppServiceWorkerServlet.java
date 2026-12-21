@@ -54,6 +54,7 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       ServletContext context = getServletContext();
       PrintWriter out = response.getWriter();
       String jsonFireBaseConfig = getSettings().getString("push.notification.clientConfig","null");
+      if (jsonFireBaseConfig.isBlank()) jsonFireBaseConfig = "null";
       out.println("var firebaseConfig = " + jsonFireBaseConfig + ";");
       String version = request.getServletContext().getInitParameter("SILVERPEAS_VERSION");
       out.println("const OFFLINE_VERSION = '" + version + "';");
