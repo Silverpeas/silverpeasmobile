@@ -764,7 +764,7 @@ class MessagesPage extends DiscussionPage {
     }
     if (excerpt.isEmpty()) return;
     excerpt = shorten(excerpt);
-    String url = DomGlobal.location.origin + "/silverpeas/Rdiscussion/" + instance
+    String url = "/silverpeas/Rdiscussion/" + instance
         + "/messages/" + com.google.gwt.http.client.URL.encodePathSegment(message.id);
     quotedText = "> [" + plainMarkdown(author) + "](" + url + ")\n>\n> "
         + plainMarkdown(excerpt).replace("\n", "\n> ") + "\n\n";

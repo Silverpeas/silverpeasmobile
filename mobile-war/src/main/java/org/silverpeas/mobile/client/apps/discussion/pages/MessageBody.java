@@ -48,6 +48,8 @@ final class MessageBody extends FlowPanel {
   private static Promise<Void> loading;
   private final MessagesPage page;
   private boolean quoteStart;
+  private final boolean meetingInvitation;
+  private final boolean contributionAnnouncement;
   private Node placeholder;
 
   static void prepare(Runnable ready) {
@@ -89,6 +91,8 @@ final class MessageBody extends FlowPanel {
   MessageBody(String text, MessagesPage page) {
     this.msg = page.msg;
     this.page = page;
+    meetingInvitation = text.startsWith("📹 [");
+    contributionAnnouncement = text.startsWith("📅 ") || text.startsWith("💡 ");
     quoteStart = RegExp.compile("^\\s*>\\s*\\[").test(text);
     setStyleName("discussion-text");
     Node fragment = render(text);
@@ -161,11 +165,16 @@ final class MessageBody extends FlowPanel {
     appendText(text.substring(start));
   }
 
+  private static boolean isInstanceOrigin(String origin) {
+    return origin.equals(ResourcesManager.getParam("localServerUrl"))
+        || origin.equals(ResourcesManager.getParam("serverUrl"));
+  }
+
   static URL resolveUrl(String href) {
     URL url = new URL(href, DomGlobal.location.origin);
     // Only remap local contribution links from this instance.
     if (url.username.isEmpty() && url.password.isEmpty()
-        && ResourcesManager.getParam("localServerUrl").equals(url.origin) && !url.origin.equals(DomGlobal.location.origin)
+        && isInstanceOrigin(url.origin) && !url.origin.equals(DomGlobal.location.origin)
         && url.pathname.matches("/silverpeas/(visio|Contribution|Publication|Rdiscussion|"
             + "RpollingStation|Rkmelia|Rtoolbox|Rkmax)/.+")) {
       url = new URL(url.pathname + url.search + url.hash, DomGlobal.location.origin);
@@ -188,7 +197,9 @@ final class MessageBody extends FlowPanel {
     }
     if (quoteStart) {
       quoteStart = false;
-      if (title != null && url.origin.equals(DomGlobal.location.origin)) {
+      // Resolve an old quote by its message id in the current instance, regardless of
+      // the address used to compose it. The channel REST service checks access.
+      if (title != null) {
         MatchResult quote = RegExp.compile(
             "^/silverpeas/Rdiscussion/(discussion[0-9]+)/(?:channels/([a-zA-Z0-9-]+)/)?messages/([a-zA-Z0-9-]+)$")
             .exec(url.pathname);
@@ -235,11 +246,23 @@ final class MessageBody extends FlowPanel {
   }
 
   private void appendLink(URL url, String title) {
+    String path = url.pathname;
     if (!url.origin.equals(DomGlobal.location.origin)) {
+      // Legacy announcements can carry an obsolete address. Only resolve known
+      // contribution identifiers, never treat the old host as a trusted origin.
+      if (contributionAnnouncement && title == null && contributionLink(path, null)) return;
+      if (meetingInvitation && path.matches("/silverpeas/visio/discussion-"
+          + "[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}")) {
+        externalLink(new URL(path, DomGlobal.location.origin), title == null ? msg.visio() : title);
+        return;
+      }
       externalLink(url, title == null ? url.host : title + " (" + url.host + ")");
       return;
     }
-    String path = url.pathname;
+    if (path.startsWith("/silverpeas/visio/")) {
+      externalLink(url, title == null ? msg.visio() : title);
+      return;
+    }
     String publicationId = null;
     if (path.matches("/silverpeas/Publication/[0-9]+")) {
       publicationId = path.substring(path.lastIndexOf('/') + 1);
@@ -267,6 +290,13 @@ final class MessageBody extends FlowPanel {
       }
       return;
     }
+    if (contributionLink(path, title)) return;
+    externalLink(url, title == null
+        ? (path.startsWith("/silverpeas/Contribution/") ? msg.viewContribution() : msg.openLink())
+        : title);
+  }
+
+  private boolean contributionLink(String path, String title) {
     String prefix = "/silverpeas/Contribution/";
     if (path.startsWith(prefix)) {
       try {
@@ -276,21 +306,19 @@ final class MessageBody extends FlowPanel {
           mobileLink(title == null ? msg.viewIdea() : title,
               () -> ShortCutRouter.route(SpMobil.getUser(), id.substring(0, id.indexOf(':')),
                   "Suggestion", id.substring(id.lastIndexOf(':') + 1), null, null));
-          return;
+          return true;
         }
         if (id.matches("almanach[0-9]+:CalendarEvent:[a-zA-Z0-9-]+")) {
           mobileLink(title == null ? msg.viewEvent() : title,
               () -> ShortCutRouter.route(SpMobil.getUser(), id.substring(0, id.indexOf(':')),
                   ContentsTypes.Event.name(), null, encoded, null));
-          return;
+          return true;
         }
       } catch (RuntimeException ignored) {
         // Other contribution formats still have a usable permalink.
       }
-      externalLink(url, title == null ? msg.viewContribution() : title);
-      return;
     }
-    externalLink(url, title == null ? msg.openLink() : title);
+    return false;
   }
 
   private void mobileLink(String label, Runnable navigate) {
@@ -305,7 +333,7 @@ final class MessageBody extends FlowPanel {
   private void externalLink(URL url, String label) {
     Anchor link = new Anchor(label, url.href, "_blank");
     link.getElement().setAttribute("rel", "noopener noreferrer");
-    link.setTitle(url.href);
+    if (!url.origin.equals(DomGlobal.location.origin)) link.setTitle(url.href);
     appendAnchor(link);
   }
 }

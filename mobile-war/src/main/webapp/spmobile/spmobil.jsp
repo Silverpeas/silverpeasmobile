@@ -132,6 +132,7 @@
         ((Map<?, ?>) values).forEach((key, value) -> mapConfig.put(key.toString(), value.toString()));
       }
     }
+    mapConfig.put("serverUrl", URLUtil.getServerURL(request));
     mapConfig.put("localServerUrl", URLUtil.getLocalServerURL(request));
     mapConfig.put("applicationPath", appUrl);
     // Resolve the version shipped by Core, including deployments in an unexploded WAR.
