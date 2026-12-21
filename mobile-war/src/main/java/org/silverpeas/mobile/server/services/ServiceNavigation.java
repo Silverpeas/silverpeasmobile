@@ -330,7 +330,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                 }
                 data.setSpaceName(space.getName(getUser().getUserPreferences().getLanguage()));
             }
-            data.setSpacesAndApps(getSpacesAndApps(spaceId));
+            data.setSpacesAndApps(getSpacesAndApps(spaceId, data));
 
             AuroraSpaceHomePageConfig pageConfig = getAuroraSpaceHomePageConfig(spaceId);
             if (pageConfig != null) {
@@ -560,7 +560,7 @@ public class ServiceNavigation extends AbstractRestWebService {
         return Administration.get().isComponentAvailableToUser(componentId, getUser().getId());
     }
 
-    private boolean isSupportedApp(ComponentInstLight app) {
+    static boolean isSupportedApp(ComponentInstLight app) {
         String[] appsExcluded = getSettings().getList("apps.exclude.intances", ",");
         if (EnumUtils.isValidEnum(Apps.class, app.getName())) {
             String[] supportedApps = getSettings().getList("apps.supported", ",");
@@ -582,7 +582,7 @@ public class ServiceNavigation extends AbstractRestWebService {
         return false;
     }
 
-    private boolean isWorkflowApp(ComponentInstLight app) {
+    private static boolean isWorkflowApp(ComponentInstLight app) {
         try {
             return app.isWorkflow();
         } catch (Throwable t) {
@@ -631,7 +631,7 @@ public class ServiceNavigation extends AbstractRestWebService {
         try {
             SpaceInst space = Administration.get().getSpaceInstById(spaceId);
             SpaceDTO dto = new SpaceDTO();
-            dto.setHomePageType(space.getFirstPageType());
+            dto.setHomePageType(space.isCommunitySpace() ? HomePages.SILVERPEAS.getValue() : space.getFirstPageType());
             dto.setHomePageParameter(space.getFirstPageExtraParam());
             return dto;
         } catch (AdminException e) {
@@ -645,6 +645,10 @@ public class ServiceNavigation extends AbstractRestWebService {
     @Produces(MediaType.APPLICATION_JSON)
     @Path("spacesAndApps/{rootSpaceId}/")
     public List<SilverpeasObjectDTO> getSpacesAndApps(@PathParam("rootSpaceId") String rootSpaceId) {
+        return getSpacesAndApps(rootSpaceId, null);
+    }
+
+    private List<SilverpeasObjectDTO> getSpacesAndApps(String rootSpaceId, HomePageDTO home) {
         ArrayList<SilverpeasObjectDTO> results = new ArrayList<>();
         if (rootSpaceId != null && rootSpaceId.equals("null")) rootSpaceId = null;
         try {
@@ -695,7 +699,10 @@ public class ServiceNavigation extends AbstractRestWebService {
                 for (String appId : appsIds) {
                     ComponentInstLight app = Administration.get().getComponentInstLight(appId);
                     if (isSupportedApp(app) && app.getDomainFatherId().equals(rootSpaceId)) {
-                        if (!app.isHidden()) {
+                        if (Apps.community.name().equals(app.getName())) {
+                            // Community is the space entrance, not a second item in the list.
+                            if (home != null) home.setCommunityId(appId);
+                        } else if (!app.isHidden()) {
                             SpaceInst space = Administration.get().getSpaceInstById(app.getDomainFatherId());
                             partialResults.add(populate(app, space.isPersonalSpace()));
                         }
@@ -786,7 +793,9 @@ public class ServiceNavigation extends AbstractRestWebService {
         dto.setPersonal(space.isPersonalSpace());
         dto.setOrderNum(space.getOrderNum());
 
-        if (space.getFirstPageType() == HomePages.APP.getValue()) {
+        if (space.isCommunitySpace()) {
+            dto.setHomePageType(HomePages.SILVERPEAS.getValue());
+        } else if (space.getFirstPageType() == HomePages.APP.getValue()) {
             List<ComponentInst> apps = space.getAllComponentsInst();
             int nbHiddenApps = 0;
             String appNotHidden = "";

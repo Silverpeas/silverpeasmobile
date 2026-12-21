@@ -3813,3 +3813,40 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 
 #page-login.two-factor-screen .two-factor-error {color:#a31515;margin:.75rem 0;line-height:1.4;font-weight:600}
 #page-login.two-factor-screen .two-factor-error:empty {display:none}
+
+.community-panel {
+  margin: 1rem;
+  padding: 1rem;
+  line-height: 1.5;
+  background: var(--white);
+  color: var(--main-font-color);
+  border-radius: .6rem;
+  overflow-wrap: anywhere;
+}
+.community-panel img { max-width: 100%; height: auto; }
+.community-panel > * { display: block; margin-bottom: .65rem; }
+.community-panel > :last-child { margin-bottom: 0; }
+.community-panel > button,
+.community-panel > select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  font-family: inherit;
+}
+.community-panel > select { padding: .5em; }
+.community-panel > .gwt-CheckBox {
+  display: flex;
+  gap: .5em;
+  align-items: center;
+  min-height: 44px;
+}
+.community-panel > .gwt-CheckBox input {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin: 0;
+  accent-color: #6fa800;
+}
+.community-panel > .gwt-CheckBox label { margin: 0; }
+.community-panel button:disabled { opacity: .55; }

@@ -312,4 +312,30 @@ public interface ApplicationMessages extends Messages {
 
   @DefaultMessage("Dans le menu du navigateur, cherchez Installer l’application ou Ajouter à l’écran d’accueil. Si ces options sont absentes, essayez Chrome ou Edge. Le navigateur peut proposer un raccourci plutôt qu’une installation complète.")
   String installationBrowserMenu();
+  @DefaultMessage("Chargement…")
+  String communityLoading();
+  @DefaultMessage("Impossible de vérifier votre adhésion.")
+  String communityError();
+  @DefaultMessage("Actualiser")
+  String communityReload();
+  @DefaultMessage("Consulter la charte")
+  String communityCharter();
+  @DefaultMessage("Vous êtes membre")
+  String communityMember();
+  @DefaultMessage("Quitter la communauté")
+  String communityLeave();
+  @DefaultMessage("Demande en attente de validation")
+  String communityPending();
+  @DefaultMessage("J’accepte la charte")
+  String communityAccept();
+  @DefaultMessage("Rejoindre la communauté")
+  String communityJoin();
+  @DefaultMessage("Motif du départ")
+  String communityReason();
+  @DefaultMessage("Message facultatif")
+  String communityMessage();
+  @DefaultMessage("J’accepte d’être recontacté")
+  String communityContact();
+  @DefaultMessage("Confirmer mon départ")
+  String communityConfirm();
 }

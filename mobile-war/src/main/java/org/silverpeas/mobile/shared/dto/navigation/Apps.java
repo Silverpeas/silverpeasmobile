@@ -25,5 +25,5 @@
 package org.silverpeas.mobile.shared.dto.navigation;
 
 public enum Apps {
-	gallery, kmelia, quickinfo, webPages, blog, hyperlink, almanach, userCalendar, formsOnline, classifieds, survey, questionReply, pollingStation, resourcesManager, orgchartGroup;
+	gallery, kmelia, quickinfo, webPages, blog, hyperlink, almanach, userCalendar, formsOnline, classifieds, survey, questionReply, pollingStation, resourcesManager, orgchartGroup, community;
 }

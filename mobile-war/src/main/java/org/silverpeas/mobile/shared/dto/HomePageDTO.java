@@ -44,6 +44,15 @@ public class HomePageDTO extends BaseDTO implements Serializable {
     private static final long serialVersionUID = 5388415881024885835L;
 
     private String spaceName;
+    private String communityId;
+
+    public String getCommunityId() {
+        return communityId;
+    }
+
+    public void setCommunityId(String communityId) {
+        this.communityId = communityId;
+    }
 
     private AuroraSpaceHomePageConfig auroraConfig;
 
@@ -165,6 +174,7 @@ public class HomePageDTO extends BaseDTO implements Serializable {
             return dto;
         }
         try {
+            dto.setCommunityId((String) json.get("communityId"));
             dto.setSpaceName(json.get("spaceName") != null ? json.get("spaceName").toString() : "");
 
             dto.setHtmlFreeZone(json.get("htmlFreeZone") != null ? json.get("htmlFreeZone").toString() : "");

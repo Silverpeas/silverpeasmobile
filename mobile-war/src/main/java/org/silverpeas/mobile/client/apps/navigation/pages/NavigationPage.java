@@ -61,6 +61,9 @@ public class NavigationPage extends PageContent implements NavigationPagesEventH
   @UiField
   HomePageContent content;
 
+  @UiField
+  com.google.gwt.user.client.ui.FlowPanel community;
+
   interface NavigationPageUiBinder extends UiBinder<Widget, NavigationPage> {}
 
   public NavigationPage() {
@@ -79,15 +82,27 @@ public class NavigationPage extends PageContent implements NavigationPagesEventH
   public void homePageLoaded(HomePageLoadedEvent event) {
     if (isVisible() && dataLoaded == false) {
       // Silverpeas Home
+      community.clear();
+      if (event.getData().getCommunityId() != null) {
+        community.add(new CommunityPanel(event.getData().getCommunityId(), this::refreshSpace));
+      }
+      content.setVisible(true);
       content.setData(event.getData());
       setPageTitle(event.getData().getSpaceName());
 
       dataLoaded = true;
 
-      addActionMenu(favorite);
+      if (!favorite.isAttached()) addActionMenu(favorite);
       favorite.init(null, event.getData().getId(), ContentsTypes.Space.name(), getPageTitle());
     }
     Notification.activityStop();
+  }
+
+  private void refreshSpace() {
+    if (!isVisible()) return;
+    dataLoaded = false;
+    content.setVisible(false);
+    setRootSpaceId(rootSpaceId);
   }
 
   public void setRootSpaceId(String rootSpaceId) {

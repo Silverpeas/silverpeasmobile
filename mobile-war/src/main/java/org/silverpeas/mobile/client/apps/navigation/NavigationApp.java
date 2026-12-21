@@ -44,6 +44,8 @@ import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnline
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.HomePageDTO;
+import org.silverpeas.mobile.shared.services.rest.ServiceCommunity;
+import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.shared.dto.navigation.HomePages;
 import org.silverpeas.mobile.shared.dto.navigation.SpaceDTO;
 
@@ -104,7 +106,26 @@ public class NavigationApp extends App implements NavigationAppEventHandler,Navi
 
   @Override
   public void showContent(final NavigationShowContentEvent event) {
-      if (event.getContent().getType().equals(ContentsTypes.Space.name())) {
+      String instance = event.getContent().getInstanceId();
+    if ("Component".equals(event.getContent().getType()) && instance != null &&
+        instance.startsWith("community")) {
+      new RestMethodCallbackOnlineOnly<JsPropertyMap<Object>>() {
+        @Override
+        public void attempt() {
+          new ServiceCommunity(instance).details(this);
+        }
+
+        @Override
+        public void onSuccess(RestMethod method, JsPropertyMap<Object> data) {
+          super.onSuccess(method, data);
+          NavigationPage page = new NavigationPage();
+          page.setRootSpaceId((String) data.get("spaceId"));
+          page.show();
+        }
+      }.attempt();
+      return;
+    }
+    if (event.getContent().getType().equals(ContentsTypes.Space.name())) {
           final String id;
           if (event.getContent().getInstanceId() == null || event.getContent().getInstanceId().isEmpty()) {
               id = event.getContent().getId();
