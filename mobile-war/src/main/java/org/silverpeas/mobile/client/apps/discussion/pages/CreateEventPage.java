@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
@@ -66,7 +67,7 @@ final class CreateEventPage extends DiscussionPage {
     form.setStyleName("discussion-preferences discussion-event-form");
     form.add(new Label((threadId == null ? "# " : msg.thread() + " · # ") + name(channel)));
     field(msg.calendar(), calendar);
-    subject.setMaxLength(160);
+    subject.setMaxLength(DiscussionConfig.TITLE);
     field(msg.eventTitle(), subject);
     field(msg.eventStart(), start);
     field(msg.eventEnd(), end);
@@ -77,7 +78,7 @@ final class CreateEventPage extends DiscussionPage {
     to.addEventListener("input", e -> endEdited = true);
     form.add(zone);
     description.setVisibleLines(3);
-    description.getElement().setAttribute("maxlength", "2000");
+    description.getElement().setAttribute("maxlength", String.valueOf(DiscussionConfig.DESCRIPTION));
     field(msg.eventDescription(), description);
     form.add(invitees);
     form.add(create);

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.suggestionbox;
 
+import org.silverpeas.mobile.client.common.resources.UiConstants;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.i18n.client.NumberFormat;
 import com.google.gwt.user.client.ui.*;
@@ -94,18 +95,18 @@ final class IdeaFeedback extends FlowPanel {
     int total = data.numberOfRaterRatings;
     String average = NumberFormat.getFormat("0.#").format(data.ratingAverage);
     rating.add(new Label(total == 0 ? msg.unrated() :
-        msg.average() + " " + average + " / 5 (" + total + ")"));
+        msg.average() + " " + average + " / " + UiConstants.RATING_STARS + " (" + total + ")"));
     if (!writable) return;
     FlowPanel stars = new FlowPanel();
     stars.setStyleName("idea-stars");
     stars.getElement().setAttribute("role", "group");
     stars.getElement().setAttribute("aria-label", msg.myRating());
     stars.add(new Label(msg.myRating()));
-    for (int i = 1; i <= 5; i++) {
+    for (int i = 1; i <= UiConstants.RATING_STARS; i++) {
       final int value = i;
       Button star = new Button();
       star.setText(i <= data.raterRatingValue ? "★" : "☆");
-      star.getElement().setAttribute("aria-label", i + " / 5");
+      star.getElement().setAttribute("aria-label", i + " / " + UiConstants.RATING_STARS);
       star.getElement().setAttribute("aria-pressed", String.valueOf(i == data.raterRatingValue));
       star.addClickHandler(e -> rate(value));
       stars.add(star);

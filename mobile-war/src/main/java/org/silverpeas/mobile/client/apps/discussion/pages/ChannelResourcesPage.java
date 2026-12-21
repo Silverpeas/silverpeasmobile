@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.*;
 import elemental2.dom.DomGlobal;
@@ -42,7 +43,7 @@ final class ChannelResourcesPage extends DiscussionPage {
   private final FlowPanel list = new FlowPanel();
   private final Timer presence = new Timer() {
     @Override public void run() {
-      if (DomGlobal.document.hidden) schedule(15000);
+      if (DomGlobal.document.hidden) schedule(DiscussionConfig.PRESENCE_MS);
       else participants();
     }
   };
@@ -119,7 +120,7 @@ final class ChannelResourcesPage extends DiscussionPage {
         list.add(row);
       }
       status.setText(people.isEmpty() ? msg.noParticipants() : "");
-    }, () -> presence.schedule(15000));
+    }, () -> presence.schedule(DiscussionConfig.PRESENCE_MS));
   }
 
   static Image avatar(String path) {

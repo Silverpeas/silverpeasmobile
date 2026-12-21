@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.suggestionbox;
 
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.common.navigation.PageHistory;
@@ -60,9 +61,9 @@ public final class CreateIdeaPage extends PageContent {
     if (choices.size() > 1) form.add(target);
     else form.add(new Label(choices.get(0).label));
     if (channel != null) form.add(new Label(msg.scope()));
-    title.setMaxLength(160);
+    title.setMaxLength(DiscussionConfig.TITLE);
     description.setVisibleLines(7);
-    description.getElement().setAttribute("maxlength", "2000");
+    description.getElement().setAttribute("maxlength", String.valueOf(DiscussionConfig.DESCRIPTION));
     field(form, title, msg.name());
     field(form, description, msg.description());
     status.getElement().setAttribute("role", "alert");

@@ -24,6 +24,9 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import com.google.gwt.event.dom.client.KeyCodes;
+import org.silverpeas.mobile.client.common.resources.UiConstants;
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.user.client.Timer;
@@ -248,7 +251,7 @@ class MessagesPage extends DiscussionPage {
     attachmentMenu.add(video);
     showAttachments(false);
     composer.addDomHandler(event -> {
-      if (event.getNativeKeyCode() == 27 && attachmentMenu.isVisible()) {
+      if (event.getNativeKeyCode() == KeyCodes.KEY_ESCAPE && attachmentMenu.isVisible()) {
         showAttachments(false);
         attach.setFocus(true);
       }
@@ -473,14 +476,14 @@ class MessagesPage extends DiscussionPage {
         last = (long) page.lastSequence;
         cursor = (long) page.syncSequence;
         composer.setVisible(!channel.archived);
-        visibilityMs = page.readVisibilityMs > 0 ? (int) page.readVisibilityMs : 1000;
+        visibilityMs = page.readVisibilityMs > 0 ? (int) page.readVisibilityMs : DiscussionConfig.READ_VISIBILITY_MS;
         DomGlobal.document.addEventListener("visibilitychange", resetVisibility);
         DomGlobal.window.addEventListener("blur", resetVisibility);
-        scan.scheduleRepeating(Math.min(250, visibilityMs));
+        scan.scheduleRepeating(Math.min(UiConstants.VISIBILITY_CHECK_MS, visibilityMs));
         live.scope(channel.id, threadId, channel.archived);
         if (targetId == null) {
           live.open();
-          timer.scheduleRepeating(15000);
+          timer.scheduleRepeating(DiscussionConfig.REFRESH_MS);
         }
       }
       merge(page, initial, !initial);
@@ -505,7 +508,7 @@ class MessagesPage extends DiscussionPage {
     List<String> ids = new ArrayList<>();
     if (root != null) ids.add(root.message.id);
     for (Widget row : stream) {
-      if (ids.size() == 100) break;
+      if (ids.size() == DiscussionConfig.MESSAGE_IDS) break;
       String id = row.getElement().getAttribute("data-message-id");
       if (visible(row.getElement(), false) && !ids.contains(id)) ids.add(id);
     }
@@ -524,7 +527,7 @@ class MessagesPage extends DiscussionPage {
     manager = page.manager;
     int height = stream.getElement().getScrollHeight();
     int top = stream.getElement().getScrollTop();
-    boolean atEnd = height - top - stream.getElement().getClientHeight() < 50;
+    boolean atEnd = height - top - stream.getElement().getClientHeight() < UiConstants.SCROLL_END_MARGIN_PX;
     for (Entry entry : page.messages) {
       if (root != null && root.message.id.equals(entry.message.id)) root = entry;
       else entries.put((long) entry.message.sequence, entry);
@@ -717,10 +720,11 @@ class MessagesPage extends DiscussionPage {
       x = e.clientX;
       y = e.clientY;
       card.setPointerCapture(e.pointerId);
-      timer = $wnd.setTimeout(open, 400);
+      timer = $wnd.setTimeout(open, @org.silverpeas.mobile.client.common.resources.UiConstants::LONG_PRESS_MS);
     });
     card.addEventListener('pointermove', function(e) {
-      if (timer && (Math.abs(e.clientX - x) > 10 || Math.abs(e.clientY - y) > 10)) cancel();
+      var tolerance = @org.silverpeas.mobile.client.common.resources.UiConstants::TOUCH_SLOP_PX;
+      if (timer && (Math.abs(e.clientX - x) > tolerance || Math.abs(e.clientY - y) > tolerance)) cancel();
     });
     card.addEventListener('pointerup', function() {
       if (timer && card.classList.contains('selected')) clear();
@@ -772,7 +776,8 @@ class MessagesPage extends DiscussionPage {
 
   private static native String shorten(String text) /*-{
     var chars = $wnd.Array.from(text);
-    return chars.length > 300 ? chars.slice(0, 300).join('') + '…' : text;
+    var limit = @org.silverpeas.mobile.client.common.resources.DiscussionConfig::QUOTE_LENGTH;
+    return chars.length > limit ? chars.slice(0, limit).join('') + '…' : text;
   }-*/;
 
   private static native String plainMarkdown(String text) /*-{
@@ -872,7 +877,8 @@ class MessagesPage extends DiscussionPage {
     var bottom = Math.min($wnd.innerHeight, stream.bottom);
     var height = Math.min(box.bottom, bottom) - Math.max(box.top, top);
     return box.width > 0 && box.right > 0 && box.left < $wnd.innerWidth && height > 0 &&
-        (!reading || height >= Math.min(box.height, 120, (bottom - top) * 0.6));
+        (!reading || height >= Math.min(box.height, @org.silverpeas.mobile.client.common.resources.UiConstants::READ_VISIBLE_PX,
+            (bottom - top) * @org.silverpeas.mobile.client.common.resources.UiConstants::READ_VISIBLE_RATIO));
   }-*/;
 
   private void reportVisible() {
@@ -889,7 +895,7 @@ class MessagesPage extends DiscussionPage {
       String id = row.getElement().getAttribute("data-message-id");
       long start = visibleSince.getOrDefault(id, now);
       current.put(id, start);
-      if (now - start >= visibilityMs && batch.size() < 100) batch.add(id);
+      if (now - start >= visibilityMs && batch.size() < DiscussionConfig.MESSAGE_IDS) batch.add(id);
     }
     visibleSince.clear();
     visibleSince.putAll(current);
@@ -908,7 +914,7 @@ class MessagesPage extends DiscussionPage {
       }
     }, () -> {
       reporting = false;
-      retryAt = System.currentTimeMillis() + 2000;
+      retryAt = System.currentTimeMillis() + DiscussionConfig.READ_RETRY_MS;
     });
   }
 }

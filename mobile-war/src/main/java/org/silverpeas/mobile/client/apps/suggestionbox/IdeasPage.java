@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.suggestionbox;
 
+import org.silverpeas.mobile.client.common.resources.UiConstants;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.i18n.client.NumberFormat;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
@@ -146,7 +147,7 @@ final class IdeasPage extends PageContent {
     for (Idea idea : list.items) {
       Button row = new Button();
       String average = idea.ratingAverage > 0
-          ? NumberFormat.getFormat("0.#").format(idea.ratingAverage) + " / 5" : msg.unrated();
+          ? NumberFormat.getFormat("0.#").format(idea.ratingAverage) + " / " + UiConstants.RATING_STARS : msg.unrated();
       SafeHtmlBuilder html = new SafeHtmlBuilder();
       html.appendHtmlConstant("<span class='idea-title'>").appendEscaped(idea.title)
           .appendHtmlConstant("</span><span class='idea-meta'><span class='idea-author'>")

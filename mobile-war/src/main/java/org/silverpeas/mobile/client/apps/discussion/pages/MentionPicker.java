@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.core.client.JavaScriptObject;
 import elemental2.dom.HTMLTextAreaElement;
 import jsinterop.base.Js;
@@ -63,8 +64,8 @@ final class MentionPicker {
     field.addClickHandler(event -> update());
     field.addKeyUpHandler(event -> {
       int key = event.getNativeKeyCode();
-      if (key == 27) dismiss();
-      else if (key >= 35 && key <= 40) update();
+      if (key == KeyCodes.KEY_ESCAPE) dismiss();
+      else if (key >= KeyCodes.KEY_END && key <= KeyCodes.KEY_DOWN) update();
     });
     field.addBlurHandler(event -> dismiss());
   }

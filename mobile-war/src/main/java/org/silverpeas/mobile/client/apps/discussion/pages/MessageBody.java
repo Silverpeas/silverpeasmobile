@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Node;
 import com.google.gwt.dom.client.Element;
@@ -50,7 +51,8 @@ final class MessageBody extends FlowPanel {
   private Node placeholder;
 
   static void prepare(Runnable ready) {
-    if (loading == null) loading = loadRenderer();
+    if (loading == null) loading = loadRenderer(ResourcesManager.getParam("applicationPath", "/silverpeas"),
+        ResourcesManager.getParam("markdownScript"));
     loading.then(ignored -> {
       ready.run();
       return null;
@@ -58,23 +60,24 @@ final class MessageBody extends FlowPanel {
   }
 
   // Load the same restricted Markdown dialect as the desktop editor, once per session.
-  private static native Promise<Void> loadRenderer() /*-{
-    var base = '/silverpeas/util/javaScript/richEditor/';
+  private static native Promise<Void> loadRenderer(String context, String markdownScript) /*-{
+    var base = context + '/util/javaScript/richEditor/';
     function load(file) {
       return new $wnd.Promise(function(resolve, reject) {
         var script = $doc.createElement('script');
         script.onload = function() { resolve(); };
         script.onerror = reject;
-        script.src = base + file;
+        script.src = file;
         $doc.head.appendChild(script);
       });
     }
 
-    var parser = $wnd.markdownit ? $wnd.Promise.resolve() : load('vendor/markdown-it-15.0.3.min.js');
+    var parser = $wnd.markdownit ? $wnd.Promise.resolve()
+        : (markdownScript ? load(markdownScript) : $wnd.Promise.reject());
     return parser.then(function() {
-      if (!$wnd.SilverpeasMarkdown) return load('silverpeas-markdown.js');
+      if (!$wnd.SilverpeasMarkdown) return load(base + 'silverpeas-markdown.js');
     }).then(function() {
-      if (!$wnd.SilverpeasRichContent) return load('silverpeas-rich-content.js');
+      if (!$wnd.SilverpeasRichContent) return load(base + 'silverpeas-rich-content.js');
     })
         .then(null, function() {});
   }-*/;
@@ -103,7 +106,7 @@ final class MessageBody extends FlowPanel {
     for (Node node = parent.getFirstChild(); node != null; node = next) {
       next = node.getNextSibling();
       if (node.getNodeType() == Node.TEXT_NODE) {
-        if (!node.getNodeValue().contains("://") && !node.getNodeValue().contains("/silverpeas/R")) continue;
+        if (!node.getNodeValue().contains("://") && !node.getNodeValue().contains("/silverpeas/")) continue;
         placeholder = node;
         appendLinks(node.getNodeValue());
         parent.removeChild(node);
@@ -160,9 +163,9 @@ final class MessageBody extends FlowPanel {
 
   static URL resolveUrl(String href) {
     URL url = new URL(href, DomGlobal.location.origin);
-    // Local demo messages may have been posted from the server's own browser.
+    // Only remap local contribution links from this instance.
     if (url.username.isEmpty() && url.password.isEmpty()
-        && "http://localhost:8000".equals(url.origin) && !url.origin.equals(DomGlobal.location.origin)
+        && ResourcesManager.getParam("localServerUrl").equals(url.origin) && !url.origin.equals(DomGlobal.location.origin)
         && url.pathname.matches("/silverpeas/(visio|Contribution|Publication|Rdiscussion|"
             + "RpollingStation|Rkmelia|Rtoolbox|Rkmax)/.+")) {
       url = new URL(url.pathname + url.search + url.hash, DomGlobal.location.origin);

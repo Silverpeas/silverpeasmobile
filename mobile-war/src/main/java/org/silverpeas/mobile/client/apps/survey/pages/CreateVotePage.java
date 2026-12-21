@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.survey.pages;
 
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.*;
 import java.util.ArrayList;
@@ -74,12 +75,11 @@ public final class CreateVotePage extends PageContent {
     if (choices.size() > 1) form.add(target);
     else form.add(new Label(choices.get(0).label));
     if (channel != null) form.add(new Label(msg.voteScope()));
-    question.setMaxLength(160);
+    question.setMaxLength(DiscussionConfig.TITLE);
     hint(question, msg.voteQuestion());
     form.add(question);
     form.add(rows);
-    addAnswer();
-    addAnswer();
+    for (int i = 0; i < DiscussionConfig.VOTE_MIN; i++) addAnswer();
     add.addClickHandler(event -> addAnswer().setFocus(true));
     form.add(add);
     form.add(multiple);
@@ -109,7 +109,7 @@ public final class CreateVotePage extends PageContent {
     FlowPanel row = new FlowPanel();
     row.setStyleName("vote-answer");
     TextBox input = new TextBox();
-    input.setMaxLength(200);
+    input.setMaxLength(DiscussionConfig.VOTE_ANSWER);
     answers.add(input);
     row.add(input);
     Button remove = new Button("×");
@@ -129,9 +129,9 @@ public final class CreateVotePage extends PageContent {
       hint(answers.get(i), msg.voteAnswer() + " " + (i + 1));
       Widget remove = ((FlowPanel) rows.getWidget(i)).getWidget(1);
       remove.getElement().setAttribute("aria-label", msg.removeAnswer() + " " + (i + 1));
-      remove.setVisible(answers.size() > 2);
+      remove.setVisible(answers.size() > DiscussionConfig.VOTE_MIN);
     }
-    add.setVisible(answers.size() < 10);
+    add.setVisible(answers.size() < DiscussionConfig.VOTE_MAX);
   }
 
   private void save() {

@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import org.silverpeas.mobile.client.common.resources.UiConstants;
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Label;
 import elemental2.dom.DomGlobal;
@@ -61,7 +63,7 @@ final class DiscussionLive {
   };
   private final Timer changed = new Timer() {
     public void run() {
-      if (active && !DomGlobal.document.hidden && !refresh.getAsBoolean()) schedule(300);
+      if (active && !DomGlobal.document.hidden && !refresh.getAsBoolean()) schedule(UiConstants.BUSY_RETRY_MS);
     }
   };
   private final Timer idle = new Timer() {
@@ -95,7 +97,7 @@ final class DiscussionLive {
   void open() {
     active = true;
     if (channel != null) listenForPush();
-    delay = 1000;
+    delay = DiscussionConfig.LIVE_INITIAL_MS;
     DomGlobal.document.addEventListener("visibilitychange", visibility);
     connect();
   }
@@ -161,7 +163,7 @@ final class DiscussionLive {
     disconnect();
     if (active && !DomGlobal.document.hidden) {
       retry.schedule(delay);
-      delay = Math.min(delay * 2, 30000);
+      delay = Math.min(delay * 2, DiscussionConfig.LIVE_MAX_MS);
     }
   }
 
@@ -180,8 +182,8 @@ final class DiscussionLive {
               com.google.gwt.http.client.URL.encodePathSegment(token) + "/sse/common");
           socket.addEventListener("open", event -> {
             if (generation == current) {
-              delay = 1000;
-              changed.schedule(100);
+              delay = DiscussionConfig.LIVE_INITIAL_MS;
+              changed.schedule(UiConstants.UPDATE_COALESCE_MS);
             }
           });
           socket.addEventListener("close", event -> {
@@ -213,7 +215,7 @@ final class DiscussionLive {
   }-*/;
 
   private void invalidate() {
-    if (!changed.isRunning()) changed.schedule(100);
+    if (!changed.isRunning()) changed.schedule(UiConstants.UPDATE_COALESCE_MS);
   }
 
   private void typing(String id, String name, double revision, double ttl) {
@@ -221,14 +223,14 @@ final class DiscussionLive {
         id.equals(SpMobil.getUser().getId()) || revisions.getOrDefault(id, -1d) >= revision) return;
     revisions.put(id, revision);
     names.put(id, name);
-    expires.put(id, System.currentTimeMillis() + Math.min(ttl, 8000));
+    expires.put(id, System.currentTimeMillis() + Math.min(ttl, DiscussionConfig.TYPING_TTL_MS));
     render();
   }
 
   private void render() {
     expiry.cancel();
     long now = System.currentTimeMillis();
-    int next = 8000;
+    int next = DiscussionConfig.TYPING_TTL_MS;
     StringBuilder shown = new StringBuilder();
     for (String id : expires.keySet()) {
       int remaining = (int)(expires.get(id) - now);
@@ -253,11 +255,11 @@ final class DiscussionLive {
       lastSent = 0;
     } else if (active && !archived && !DomGlobal.document.hidden) {
       long now = System.currentTimeMillis();
-      if (now - lastSent >= 2500) {
+      if (now - lastSent >= DiscussionConfig.TYPING_INTERVAL_MS) {
         lastSent = now;
         signal(true);
       }
-      idle.schedule(5000);
+      idle.schedule(DiscussionConfig.TYPING_IDLE_MS);
     }
   }
 

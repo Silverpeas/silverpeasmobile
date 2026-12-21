@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import com.google.gwt.event.dom.client.KeyCodes;
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
@@ -50,11 +52,11 @@ final class MeetingPage extends DiscussionPage {
     FlowPanel form = new FlowPanel();
     form.setStyleName("discussion-preferences discussion-meeting");
     form.add(new Label((threadId == null ? "# " : msg.thread() + " · # ") + name(channel)));
-    meetingTitle.setMaxLength(160);
+    meetingTitle.setMaxLength(DiscussionConfig.TITLE);
     meetingTitle.getElement().setAttribute("placeholder", msg.meetingTitle());
     meetingTitle.getElement().setAttribute("aria-label", msg.meetingTitle());
     meetingTitle.addKeyDownHandler(event -> {
-      if (event.getNativeKeyCode() == 13) submit();
+      if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) submit();
     });
     form.add(meetingTitle);
     form.add(new Label(msg.invitees(Integer.toString(invitees))));

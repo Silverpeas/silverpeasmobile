@@ -117,9 +117,9 @@ public class SurveysPage extends PageContent implements SurveyPagesEventHandler 
     SurveyItem itemEntete = new SurveyItem();
     SurveyDTO entete = new SurveyDTO();
     entete.setId("0");
-    entete.setName("Nom");
-    entete.setNbVotes("Nombre de participants");
-    entete.setEndDate("Date de clôture");
+    entete.setName(msg.nameColumn());
+    entete.setNbVotes(msg.participantsColumn());
+    entete.setEndDate(msg.closingDateColumn());
     itemEntete.setData(entete);
     surveys.add(itemEntete);
     for (SurveyDTO survey : data) {

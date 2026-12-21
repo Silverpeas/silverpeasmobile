@@ -65,6 +65,7 @@ public class CommentEditPage extends PageContent implements View {
   public CommentEditPage() {
     msg = GWT.create(CommentsMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
+    newComment.getElement().setAttribute("maxlength", String.valueOf(CommentDTO.MAX_TEXT_LENGTH));
     container.getElement().setId("publication");
   }
 

@@ -24,6 +24,9 @@
 
 package org.silverpeas.mobile.client.apps.discussion.pages;
 
+import com.google.gwt.event.dom.client.KeyCodes;
+import org.silverpeas.mobile.client.common.resources.UiConstants;
+import org.silverpeas.mobile.client.common.resources.DiscussionConfig;
 import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.user.client.Timer;
 import java.util.Date;
@@ -96,10 +99,10 @@ public class ChannelsPage extends DiscussionPage {
     searchBox.getElement().setAttribute("aria-label", msg.searchChannels());
     searchBox.getElement().setAttribute("type", "search");
     elemental2.dom.HTMLInputElement input = jsinterop.base.Js.uncheckedCast(searchBox.getElement());
-    searchBox.setMaxLength(200);
+    searchBox.setMaxLength(DiscussionConfig.SEARCH);
     input.addEventListener("input", event -> queryChanged());
     searchBox.addKeyDownHandler(event -> {
-      if (event.getNativeKeyCode() == 13) {
+      if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
         searchBox.setFocus(false);
         if (debounce.isRunning()) {
           debounce.cancel();
@@ -132,7 +135,7 @@ public class ChannelsPage extends DiscussionPage {
       return;
     }
     live.open();
-    refresh.scheduleRepeating(15000);
+    refresh.scheduleRepeating(DiscussionConfig.REFRESH_MS);
     fetchChannels();
   }
 
@@ -193,7 +196,7 @@ public class ChannelsPage extends DiscussionPage {
       render();
     } else {
       status.setText(msg.loading());
-      debounce.schedule(350);
+      debounce.schedule(UiConstants.SEARCH_DEBOUNCE_MS);
     }
   }
 
@@ -239,8 +242,9 @@ public class ChannelsPage extends DiscussionPage {
         .replace(/\s+/g, " ").trim() || "🔗";
 
     var index = text.toLowerCase().indexOf(query.toLowerCase());
-    var start = Math.max(0, index - 60);
-    var end = start + Math.max(180, query.length + 80);
+    var start = Math.max(0, index - @org.silverpeas.mobile.client.common.resources.UiConstants::SEARCH_CONTEXT_BEFORE);
+    var end = start + Math.max(@org.silverpeas.mobile.client.common.resources.UiConstants::SEARCH_PREVIEW_LENGTH,
+        query.length + @org.silverpeas.mobile.client.common.resources.UiConstants::SEARCH_CONTEXT_LENGTH);
     return (start ? "…" : "") + text.slice(start, end) + (text.length > end ? "…" : "");
   }-*/;
 

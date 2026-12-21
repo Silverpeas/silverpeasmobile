@@ -1,5 +1,6 @@
 package org.silverpeas.mobile.client.components.base.widgets;
 
+import org.silverpeas.mobile.client.common.resources.UiConstants;
 import com.google.gwt.event.dom.client.TouchEndEvent;
 import com.google.gwt.event.dom.client.TouchMoveEvent;
 import com.google.gwt.event.dom.client.TouchStartEvent;
@@ -54,7 +55,7 @@ public class SelectableItem extends Composite {
                     parent.changeSelectionNumber(1);
                 }
             };
-            timerSelection.schedule(400);
+            timerSelection.schedule(UiConstants.LONG_PRESS_MS);
         } else if (isInSelectionMode() && selectable) {
             timerScroll = new Timer() {
                 @Override
@@ -75,7 +76,7 @@ public class SelectableItem extends Composite {
                     }
                 }
             };
-            timerScroll.schedule(100);
+            timerScroll.schedule(UiConstants.SCROLL_SETTLE_MS);
         }
     }
 

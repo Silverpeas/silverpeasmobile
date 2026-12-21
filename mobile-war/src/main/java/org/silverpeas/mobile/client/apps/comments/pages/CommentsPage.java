@@ -89,8 +89,8 @@ public class CommentsPage extends PageContent implements View, CommentsPagesEven
   public CommentsPage() {
     msg = GWT.create(CommentsMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
+    newComment.getElement().setAttribute("maxlength", String.valueOf(CommentDTO.MAX_TEXT_LENGTH));
     composer.setId("add-comment");
-    newComment.getElement().setAttribute("maxlength", "2000");
     EventBus.getInstance().addHandler(AbstractCommentsPagesEvent.TYPE, this);
     container.getElement().setId("publication");
     buttonDelete.setId("delete-comment");
