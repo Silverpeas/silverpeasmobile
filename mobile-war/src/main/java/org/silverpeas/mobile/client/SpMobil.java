@@ -241,14 +241,19 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
   private static void checkBiometrics() {
     boolean biometricsAuthEnable = Boolean.parseBoolean(ResourcesManager.getParam("authentification.biometrics", "false"));
     if (biometricsAuthEnable) {
+      boolean registered = BiometricAuthHelper.isRegistered();
+      if (!registered && BiometricAuthHelper.hasIpHost()) {
+        // The API can be exposed on HTTPS IP addresses even though enrollment will fail.
+        return;
+      }
       if (!BiometricAuthHelper.isSupported()) {
         // Keep an existing local biometric lock; do not bypass it on an unsupported browser.
-        setBiometricLocked(BiometricAuthHelper.isRegistered());
+        setBiometricLocked(registered);
         BiometricMessages biometricMessages = GWT.create(BiometricMessages.class);
         Window.alert(biometricMessages.unavailable());
         return;
       }
-      if (BiometricAuthHelper.isRegistered()) {
+      if (registered) {
         setBiometricLocked(true);
         BiometricAuthHelper.loginLocal(success -> {
           if (!success) {

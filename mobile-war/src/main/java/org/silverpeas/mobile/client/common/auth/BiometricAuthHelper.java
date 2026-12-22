@@ -30,9 +30,18 @@ public class BiometricAuthHelper {
 
     private static final BiometricMessages MESSAGES = GWT.create(BiometricMessages.class);
 
+    /** URL.hostname normalizes IPv4 and encloses IPv6 literals in brackets.
+     * WebAuthn requires a domain for the relying party, even over HTTPS.
+     */
+    public static native boolean hasIpHost() /*-{
+        var host = $wnd.location.hostname;
+        return host.charAt(0) === "[" || /^(?:[0-9]+\.){3}[0-9]+$/.test(host);
+    }-*/;
+
     /** WebAuthn must be available before requesting local biometric authentication. */
     public static native boolean isSupported() /*-{
-        return $wnd.isSecureContext === true
+        return !@org.silverpeas.mobile.client.common.auth.BiometricAuthHelper::hasIpHost()()
+            && $wnd.isSecureContext === true
             && !!$wnd.PublicKeyCredential
             && !!$wnd.navigator.credentials
             && typeof $wnd.navigator.credentials.create === "function"
