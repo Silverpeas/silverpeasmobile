@@ -8,10 +8,10 @@ Dans mobileSettings.properties, adapter les deux paramètres à l’instance.
 
 ```properties
 push.notification.enabled=true
-push.notification.contact=mailto:admin@example.org
+push.notification.contact=
 ```
 
-Le réglage est désactivé par défaut. Indiquer un contact VAPID valide, par exemple une adresse mailto ou une URL HTTPS de l’exploitant. Déployer la configuration mobile, la migration 003 et le WAR ensemble. La migration crée st_webpush_subscription et conserve les jetons Firebase historiques sans les utiliser. Un jeton Firebase ne permet pas de reconstruire un abonnement Web Push.
+Le réglage est désactivé par défaut. Le contact VAPID est facultatif. Déployer la configuration mobile, la migration 003 et le WAR ensemble. La migration crée st_webpush_subscription et conserve les jetons Firebase historiques sans les utiliser. Un jeton Firebase ne permet pas de reconstruire un abonnement Web Push.
 
 Au démarrage, le serveur activé crée et conserve sa clé privée dans `$SILVERPEAS_DATA_HOME/spmobile/vapid.pk8`. Pour migrer une instance existante, déplacer avant le redémarrage la clé de `$JBOSS_HOME/standalone/configuration/spmobile/` vers ce répertoire sans écraser de clé existante. Le répertoire de données doit autoriser la génération du fichier avec droits POSIX 0600. Sur un autre système, provisionner sous le même nom une clé EC P-256 PKCS#8 DER avec les ACL appropriées. Sauvegarder cette clé, la partager entre les nœuds de la même instance et la conserver aux mises à jour. Ne jamais la placer dans mobileSettings.properties ou dans le WAR. Un changement de clé ou d’origine implique une nouvelle inscription.
 
@@ -35,7 +35,11 @@ Tests locaux : `mvn test` pour la préparation VAPID et le stockage H2, `node --
 
 ## Exploitation
 
-Le contact VAPID est obligatoire quand les notifications sont activées. Une valeur vide ou un schéma autre que `mailto` ou `https` empêche l’initialisation. Le désabonnement reste possible côté serveur. Les installations neuves en version 003 créent les tables des statistiques de connexion et des abonnements. Lors d’une mise à niveau depuis 002, vérifier que `sc_spmobil_loginevents` existe déjà. Si elle manque, appliquer le script `up001/update_table.sql` adapté au moteur avant la migration 003.
+Au démarrage, SPMobile utilise en priorité `push.notification.contact` (par exemple `mailto:admin@example.org` ou une URL HTTPS). Une surcharge invalide empêche l’initialisation. Si la propriété est absente ou vide, SPMobile utilise l’adresse e-mail de l’administrateur principal de Silverpeas, puis à défaut l’URL HTTPS de son domaine. Sans valeur exploitable, le jeton VAPID ne contient pas de champ `sub`.
+
+Le contact est communiqué aux relais push, jamais dans les paramètres envoyés au navigateur. Pour éviter de communiquer une adresse personnelle, configurer une adresse fonctionnelle. Une modification nécessite un redémarrage, sans changement de clé ni réabonnement.
+
+Les installations neuves en version 003 créent les tables des statistiques de connexion et des abonnements. Lors d’une mise à niveau depuis 002, vérifier que `sc_spmobil_loginevents` existe déjà. Si elle manque, appliquer le script `up001/update_table.sql` adapté au moteur avant la migration 003.
 
 Au lancement et au retour au premier plan, SPMobile vérifie l’abonnement du navigateur. Un abonnement renouvelé est synchronisé pour le même compte. Si l’abonnement a disparu, si la clé a changé ou si un autre compte se connecte, utiliser de nouveau **Activer les notifications**. La limite est de 20 abonnements par utilisateur.
 

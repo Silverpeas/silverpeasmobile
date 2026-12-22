@@ -118,6 +118,8 @@
         ResourceLocator.getLocalizationBundle("org.silverpeas.mobile.mobileSettings", l);
     Map<String, String> mapConfig = ResourceBundleHelper.convertResourceBundleToMap(resource);
 
+    mapConfig.remove("push.notification.contact");
+
     // Trusted device is a global authentication setting, not a mobile-specific setting.
     SettingBundle authenticationSettings =
         ResourceLocator.getSettingBundle("org.silverpeas.authentication.settings.authenticationSettings");

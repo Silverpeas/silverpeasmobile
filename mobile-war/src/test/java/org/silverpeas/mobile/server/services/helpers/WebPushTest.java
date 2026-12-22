@@ -112,6 +112,37 @@ class WebPushTest {
   }
 
   @Test
+  void automaticContactPrefersAdministratorThenHttpsAndAllowsNeither() {
+    String url = "https://portal.example.org/silverpeas";
+    assertEquals("mailto:admin@example.org",
+        NotificationsPushHelper.automaticContact(" admin@example.org ", url));
+    for (String invalid : List.of("", "invalid", "admin@localhost", "a@b.org?cc=c@d.org")) {
+      assertEquals(url, NotificationsPushHelper.automaticContact(invalid, url));
+    }
+    for (String invalid : List.of("", "http://example.org", "https://localhost",
+        "https://192.168.1.93:8443", "https://example.org/?private=1", "invalid")) {
+      assertNull(NotificationsPushHelper.automaticContact(null, invalid));
+    }
+    assertNull(NotificationsPushHelper.automaticContact(null, null));
+  }
+
+  @Test
+  void preparesVapidWithoutSubjectWhenNoContactIsAvailable() throws Exception {
+    var generator = KeyPairGenerator.getInstance("EC");
+    generator.initialize(new ECGenParameterSpec("secp256r1"));
+    try (var sender = new WebPushSender(generator.generateKeyPair().getPrivate().getEncoded(), null)) {
+      var sub = new Subscription("https://web.push.apple.com/test", sender.publicKey(),
+          Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[16]));
+      var request = sender.prepare(sub.message("{}"), Encoding.AES_128_GCM);
+      String token = request.headers().firstValue("Authorization").orElseThrow();
+      var claims = new com.fasterxml.jackson.databind.ObjectMapper()
+          .readTree(Base64.getUrlDecoder().decode(token.split("[.]")[1]));
+      assertFalse(claims.has("sub"));
+      assertEquals("https://web.push.apple.com", claims.path("aud").asText());
+    }
+  }
+
+  @Test
   void retriesRespectBothRetryAfterFormats() {
     var now = java.time.Instant.EPOCH;
     assertEquals(60, NotificationsPushHelper.retryDelay(0, "", now));

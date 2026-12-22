@@ -34,6 +34,8 @@ import jakarta.annotation.Resource;
 import jakarta.enterprise.concurrent.ManagedScheduledExecutorService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.WebApplicationException;
+import org.silverpeas.core.admin.service.Administration;
+import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILPersistence;
 import org.silverpeas.core.persistence.jdbc.DBUtil;
 import org.silverpeas.core.util.ServiceProvider;
@@ -84,10 +86,46 @@ public class NotificationsPushHelper {
     throw new IllegalArgumentException("Invalid push.notification.contact");
   }
 
+  private static String resolveContact(String configured) {
+    if (!configured.isBlank()) return validateContact(configured);
+    try {
+      var admin = User.getMainAdministrator();
+      String email = admin.getEmailAddress();
+      String contact = automaticContact(email, null);
+      if (contact != null) return contact;
+      var domain = Administration.get().getDomain(admin.getDomainId());
+      return automaticContact(null, domain.getSilverpeasServerURL());
+    } catch (Exception unavailable) {
+      SilverLogger.getLogger(NotificationsPushHelper.class)
+          .warn("Web Push: unable to determine the optional VAPID contact");
+      return null;
+    }
+  }
+
+  static String automaticContact(String email, String serverUrl) {
+    if (email != null && email.trim().matches(
+        "[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@(?:[A-Za-z0-9-]+[.])+[A-Za-z]{2,}")) {
+      return "mailto:" + email.trim();
+    }
+    if (serverUrl == null || serverUrl.isBlank()) return null;
+    try {
+      String url = validateContact(serverUrl);
+      URI uri = URI.create(url);
+      String host = uri.getHost();
+      if (host != null && uri.getRawQuery() == null && host.contains(".") &&
+          !host.matches("[0-9.]+") && !host.matches("(?i).*[.](local|localhost|internal)")) {
+        return url;
+      }
+    } catch (IllegalArgumentException ignored) {
+      // A domain may only have an HTTP or local URL. VAPID permits omitting sub.
+    }
+    return null;
+  }
+
   private synchronized WebPushSender sender() throws Exception {
     if (sender == null) {
       var settings = ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings");
-      String contact = validateContact(settings.getString("push.notification.contact", ""));
+      String contact = resolveContact(settings.getString("push.notification.contact", ""));
       var systemSettings = ResourceLocator.getSettingBundle("org.silverpeas.systemSettings");
       var dir = Path.of(systemSettings.getString("SILVERPEAS_DATA_HOME"), "spmobile");
       var file = dir.resolve("vapid.pk8");
