@@ -29,33 +29,27 @@ package org.silverpeas.mobile.client.common.storage;
  */
 public class CacheStorageHelper {
 
-  public static void store(String request) {
-    addToCache(request);
-  }
-
-  public static native void clear() /*-{
-    if (!$wnd.caches) {
-      return;
-    }
-    $wnd.caches.open('spmobileOffline').then(function(cache) {
-      return cache.keys().then(function(requests) {
-        return Promise.all(requests.map(function(request) {
-          return cache["delete"](request);
-        }));
-      });
-    })["catch"](function() {
-      // Offline caching is optional when browser storage is unavailable.
-    });
+  public static native void select(String domain, String user) /*-{
+    if ($wnd.spOffline) $wnd.spOffline.select(domain, user);
   }-*/;
 
-  private static native void addToCache(String req) /*-{
-    if (!req || !$wnd.caches) {
-      return;
-    }
-    $wnd.caches.open('spmobileOffline').then(function(cache) {
-      return cache.add(req);
-    })["catch"](function() {
-      // A failed prefetch must not interrupt navigation or reject an unhandled promise.
-    });
+  public static native void clear() /*-{
+    if ($wnd.spOffline) $wnd.spOffline.clear();
+  }-*/;
+
+  public static native void store(String url) /*-{
+    if ($wnd.spOffline && url) $wnd.spOffline.store(url);
+  }-*/;
+
+  public static native boolean download(String url, String name) /*-{
+    if (!$wnd.spOffline || $wnd.navigator.onLine) return false;
+    $wnd.spOffline.download(url, name);
+    return true;
+  }-*/;
+
+  public static native boolean offerRetry(String url, Runnable retry) /*-{
+    return !!$wnd.spOffline && $wnd.spOffline.offerRetry(url, $entry(function() {
+      retry.@java.lang.Runnable::run()();
+    }));
   }-*/;
 }

@@ -359,7 +359,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
   private static void login(final FullUserDTO user, final String password, Command attempt) {
     Notification.activityStart();
     AuthentificationManager.getInstance()
-        .authenticateOnSilverpeas(user.getLogin(), password, user.getDomainId(), attempt);
+        .authenticateOnSilverpeas(user.getLogin(), password, user.getDomainId(), attempt, true);
   }
 
   public static void displayMainPage() {
@@ -370,6 +370,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
       Window.Location.replace(Window.Location.getHref() + "?locale=" + user.getLanguage());
     }
     getMainPage().setUser(user);
+    NetworkHelper.updateConnexionIndicator();
     RootPanel.get().clear();
     RootPanel.get().add(getMainPage());
     PageHistory.getInstance().clear();
@@ -465,6 +466,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
           @Override
           public void onSuccess(RestMethod method, DetailUserDTO detailUserDTO) {
             super.onSuccess(method, detailUserDTO);
+            CacheStorageHelper.select(domainId, detailUserDTO.getId());
             setUser(detailUserDTO, true);
             setUserProfile(UserProfileDTO.getBean(
                     LocalStorageHelper.getInstance().load(AuthentificationManager.USER_PROFIL, IUserProfile.class)));
@@ -514,6 +516,11 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     checkVersion();
     FullUserDTO user = AuthentificationManager.getInstance().loadUser();
     if (user != null) {
+      if (!NetworkHelper.isOnline()) {
+        CacheStorageHelper.select(user.getDomainId(), user.getId());
+        displayMainPage();
+        return;
+      }
       String password = AuthentificationManager.getInstance().decryptPassword(user.getPassword());
       if (password != null) {
         login(user, password, attempt);

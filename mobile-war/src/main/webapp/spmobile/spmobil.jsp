@@ -76,6 +76,7 @@
       l = "en";
     }
 
+    boolean offlineShell = "true".equals(request.getParameter("offlineShell"));
     String loginPage = request.getParameter("forceLoginPage");
     boolean displayLoginPage = false;
     if (loginPage != null && loginPage.equalsIgnoreCase("true")) {
@@ -100,7 +101,7 @@
       session.removeAttribute(MobilFilter.SESSION_PARAMS_KEY);
     }
 
-    if (token != null) {
+    if (!offlineShell && token != null) {
       out.print("<meta name='sp_token' content='" + token.getValue() + "'/>");
 
       SessionManagement sessionManagement = SessionManagementProvider.getSessionManagement();
@@ -133,7 +134,7 @@
       response.setHeader("Clear-Site-Data", "\"cache\", \"storage\"");
     }
     Cookie[] cookies = request.getCookies();
-    if (cookies != null) {
+    if (!offlineShell && cookies != null) {
       for (int i = 0; i < cookies.length; i++) {
         Cookie cookie = cookies[i];
         if (cookie.getName().equalsIgnoreCase("svpLogin")) {
@@ -184,6 +185,8 @@
       window.navigateTo(url);
     }
   </script>
+  <meta name="gwt:onLoadErrorFn" content="window.spOffline && window.spOffline.recoverModule">
+  <script src="offline.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/ckeditor/ckeditor.js"></script>
   <link  href="<%=appUrl%>/spmobile/cropjs/cropper.min.css" rel="stylesheet">

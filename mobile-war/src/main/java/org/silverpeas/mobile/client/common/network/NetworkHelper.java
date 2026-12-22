@@ -70,10 +70,10 @@ public class NetworkHelper {
 
     private static native void watchConnectionState() /*-{
       $wnd.addEventListener("offline", function () {
-        @org.silverpeas.mobile.client.common.network.NetworkHelper::updateConnexionIndicator(*)(true);
+        @org.silverpeas.mobile.client.common.network.NetworkHelper::updateConnexionIndicator()();
       }, false);
       $wnd.addEventListener("online", function () {
-        @org.silverpeas.mobile.client.common.network.NetworkHelper::updateConnexionIndicator(*)(false);
+        @org.silverpeas.mobile.client.common.network.NetworkHelper::updateConnexionIndicator()();
       }, false);
     }-*/;
 
@@ -99,8 +99,18 @@ public class NetworkHelper {
       }
     }
 
+  public static class NetworkFailure extends RuntimeException {
+    public NetworkFailure(String message) {
+      super(message);
+    }
+  }
+
   public static boolean needToGoOffine (Throwable reason) {
 
+      if (reason instanceof NetworkFailure) {
+          SpMobil.getMainPage().showOfflineIndicator();
+          return true;
+      }
       if (reason instanceof StatusCodeException) {
           if (((StatusCodeException) reason).getStatusCode() == 0) {
               SpMobil.getMainPage().showOfflineIndicator();

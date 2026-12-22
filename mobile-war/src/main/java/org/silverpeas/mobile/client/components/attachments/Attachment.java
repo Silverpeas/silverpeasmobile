@@ -220,9 +220,13 @@ public class Attachment extends Composite {
   @UiHandler("download")
   protected void download(ClickEvent event) {
     if (isVisibleOperations()) {
+      if (data.isDownloadable() && CacheStorageHelper.download(download.getHref(), data.getFileName())) {
+        event.preventDefault();
+        return;
+      }
       if (MobilUtils.isIOS()) {
         if (data.isDownloadable()) {
-          String u = link.getHref();
+          String u = download.getHref();
           if (NetworkHelper.isOnline()) {
             CacheStorageHelper.store(u);
           }

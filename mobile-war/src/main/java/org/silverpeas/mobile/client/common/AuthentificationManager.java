@@ -24,9 +24,9 @@
 package org.silverpeas.mobile.client.common;
 
 import com.google.gwt.core.client.GWT;
+import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import com.google.gwt.http.client.*;
 import com.google.gwt.user.client.Command;
-import com.google.gwt.user.client.Window;
 import com.googlecode.gwt.crypto.bouncycastle.InvalidCipherTextException;
 import com.googlecode.gwt.crypto.client.TripleDesCipher;
 import org.silverpeas.mobile.client.SpMobil;
@@ -152,12 +152,28 @@ public class AuthentificationManager {
 
   public void authenticateOnSilverpeas(String login, String password, String domainId,
                                        Command attempt) {
+    authenticateOnSilverpeas(login, password, domainId, attempt, false);
+  }
+
+  public void authenticateOnSilverpeas(String login, String password, String domainId,
+                                       Command attempt, boolean restoring) {
     Notification.activityStart();
     if (NetworkHelper.isOnline()) {
       ServicesLocator.getRestServiceAuthentication(login, password, domainId).authentication(
           new RestCallback<UserProfileDTO>() {
             @Override
             public void onFailure(final RestMethod method, final Throwable throwable) {
+              // A saved session may be reopened during a transport failure only.
+              // Never use local data in response to an HTTP authentication refusal.
+              if (restoring && throwable instanceof NetworkHelper.NetworkFailure) {
+                Notification.activityStop();
+                FullUserDTO saved = loadUser();
+                if (saved != null && login.equals(saved.getLogin()) && domainId.equals(saved.getDomainId())) {
+                  CacheStorageHelper.select(domainId, saved.getId());
+                  SpMobil.displayMainPage();
+                  return;
+                }
+              }
               String enrollmentRequired = method.getHeaders() == null
                   ? null : method.getHeaders().get("X-Silverpeas-2FA-Enrollment-Required");
               if (method.getStatusCode() == 401 &&
@@ -183,8 +199,8 @@ public class AuthentificationManager {
           });
     } else {
       Notification.activityStop();
-      loadUser();
-      SpMobil.displayMainPage();
+      ApplicationMessages messages = GWT.create(ApplicationMessages.class);
+      Notification.alert(messages.needToBeOnline());
     }
   }
 
@@ -276,6 +292,7 @@ public class AuthentificationManager {
       @Override
       public void onSuccess(final RestMethod method, final DetailUserDTO user) {
         super.onSuccess(method, user);
+        CacheStorageHelper.select(domainId, user.getId());
         SpMobil.setUser(user, true);
         ServicesLocator.getServiceTermsOfService().show(new RestMethodCallbackOnlineOnly<String>() {
           @Override
@@ -321,7 +338,7 @@ public class AuthentificationManager {
     int statusError = method.getStatusCode();
     if (statusError == 403) {
       Notification.activityStop();
-      SpMobil.displayMainPage();
+      SpMobil.displayLoginPage(null);
     } else if (statusError == 401 || statusError == 500) {
       RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Boolean>() {
         @Override
@@ -364,31 +381,36 @@ public class AuthentificationManager {
   }
 
   public void logout() {
+    clearCache();
     PushNotificationsManager.beforeLogout(this::finishLogout);
   }
 
   private void finishLogout() {
     RequestBuilder builder = new RequestBuilder(RequestBuilder.GET, "/silverpeas/Logout");
     try {
-      clearCache();
+      builder.setTimeoutMillis(5000);
       builder.sendRequest("", new RequestCallback() {
         @Override
         public void onResponseReceived(final Request request, final Response response) {
-          Notification.activityStop();
-          AuthentificationManager.getInstance().clearLocalStorage();
-          PageHistory.getInstance().clear();
-          Notification.activityStop();
-          SpMobil.displayLoginPage(null);
-          SpMobil.destroyMainPage();
+          closeLocalSession();
         }
+
         @Override
         public void onError(final Request request, final Throwable throwable) {
-          LocalStorageHelper.getInstance().storeBuildDate();
+          closeLocalSession();
         }
       });
     } catch (RequestException e) {
-      Window.alert(e.getMessage());
+      closeLocalSession();
     }
+  }
+
+  private void closeLocalSession() {
+    clearLocalStorage();
+    PageHistory.getInstance().clear();
+    Notification.activityStop();
+    SpMobil.displayLoginPage(null);
+    SpMobil.destroyMainPage();
   }
 
   public void clearCache() {

@@ -35,8 +35,12 @@ public class RestMethod {
     private Headers headers;
 
     public RestMethod(RequestInit init) {
+        this(init, init.getReferrer());
+    }
+
+    public RestMethod(RequestInit init, String url) {
         this.HTTPMethod = init.getMethod();
-        this.url = init.getReferrer();
+        this.url = url;
     }
 
     public String getHTTPMethod() {

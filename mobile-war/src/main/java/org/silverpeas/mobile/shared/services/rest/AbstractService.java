@@ -32,6 +32,9 @@ import elemental2.dom.AbortController;
 import elemental2.dom.DomGlobal;
 import elemental2.dom.Headers;
 import elemental2.dom.RequestInit;
+import elemental2.dom.Response;
+import elemental2.promise.Promise;
+import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.client.common.DEBUG;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
@@ -42,9 +45,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-import static elemental2.dom.DomGlobal.fetch;
-
 public class AbstractService {
+
+    // Cache approved reads from the first request, even before service worker activation.
+    private static native Promise<Response> fetch(String url, RequestInit init) /*-{
+        return $wnd.spOffline ? $wnd.spOffline.request(url, init) : $wnd.fetch(url, init);
+    }-*/;
+
+    private static Throwable failure(RestMethod method, Object error) {
+        return method.getStatusCode() == 0
+            ? new NetworkHelper.NetworkFailure(String.valueOf(error))
+            : new RuntimeException(String.valueOf(error));
+    }
 
     private static String token = null;
     public String encode(String param) {
@@ -137,7 +149,7 @@ public class AbstractService {
             init.setBody(body.toString());
         }
 
-        RestMethod restMethod = new RestMethod(init);
+        RestMethod restMethod = new RestMethod(init, url);
 
         fetch(url, init)
                 .then(response -> {
@@ -171,8 +183,7 @@ public class AbstractService {
                     return null;
                 })
                 .catch_(err -> {
-                                   callback.onFailure(restMethod,
-                            new RuntimeException(String.valueOf(err)));
+                    callback.onFailure(restMethod, failure(restMethod, err));
                     return null;
                 });
     }
@@ -190,7 +201,7 @@ public class AbstractService {
             init.setBody(body.toString());
         }
 
-        RestMethod restMethod = new RestMethod(init);
+        RestMethod restMethod = new RestMethod(init, url);
 
         fetch(url, init)
                 .then(response -> {
@@ -214,8 +225,7 @@ public class AbstractService {
                     return null;
                 })
                 .catch_(err -> {
-                    callback.onFailure(restMethod,
-                            new RuntimeException(String.valueOf(err)));
+                    callback.onFailure(restMethod, failure(restMethod, err));
                     return null;
                 });
     }

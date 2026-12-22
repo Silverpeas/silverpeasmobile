@@ -35,99 +35,79 @@ self.addEventListener('notificationclick', event => {
   })());
 });
 
-const CACHE_NAME = 'spmobileOffline';
-let cacheWrites = Promise.resolve();
+// Only application files are shared between users. Account data is handled
+// by offline.js; a worker cannot infer a user's identity from a GET URL.
+const shellPath = '/silverpeas/spmobile/spmobil.jsp';
+const shellKey = shellPath + '?offlineShell=true';
+const staticPrefix = 'spmobile-shell-v2-';
+const cacheName = () => staticPrefix + OFFLINE_VERSION + '-' +
+    (OFFLINE_URLS.find(path => path.endsWith('.cache.js')) || 'default');
 
-// Cache writes are optional: a storage failure must not discard a valid network response.
-async function cacheNetworkResponse(request, response) {
-  if (!response.ok || response.status === 206) {
-    return;
-  }
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      // Do not retain a Cache handle across browser cache invalidations.
-      const cache = await caches.open(CACHE_NAME);
-      await cache.put(request, response.clone());
-      if (request.url.includes('.cache.js')) {
-        const requests = await cache.keys();
-        await Promise.all(requests.filter(function(cachedRequest) {
-          return cachedRequest.url.includes('.cache.js') && cachedRequest.url !== request.url;
-        }).map(function(cachedRequest) {
-          return cache.delete(cachedRequest);
-        }));
-      }
-      return;
-    } catch (error) {
-      if (attempt === 0 && error.name === 'NotFoundError') {
-        // The cache may have been removed by Clear-Site-Data; reopen it and retry once.
-        continue;
-      }
-      if (attempt === 0 && error.name === 'QuotaExceededError') {
-        try {
-          const cache = await caches.open(CACHE_NAME);
-          const requests = await cache.keys();
-          await Promise.all(requests.filter(function(cachedRequest) {
-            return cachedRequest.url.includes('/services/');
-          }).map(function(cachedRequest) {
-            return cache.delete(cachedRequest);
-          }));
-          continue;
-        } catch (cleanupError) {
-          return;
-        }
-      }
-      return;
-    }
-  }
+function staticFile(url) {
+  return url.origin === self.location.origin &&
+      url.pathname.startsWith('/silverpeas/spmobile/') &&
+      (/\.(js|css|gif|png|svg|jpe?g|woff2?|ttf)$/i.test(url.pathname) ||
+       url.pathname === '/silverpeas/spmobile/manifest.json') &&
+      !url.pathname.endsWith('/app-sw.js');
 }
 
-self.addEventListener('install', function(event) {
-  event.waitUntil((async function() {
-    // One unavailable optional resource must not prevent the worker from installing.
-    await Promise.all(OFFLINE_URLS.map(async function(url) {
+async function remember(key, response) {
+  if (response.status !== 200 || response.redirected) return;
+  const type = response.headers.get('Content-Type') || '';
+  if (key === shellKey ? !type.includes('text/html') : type.includes('text/html')) return;
+  const cache = await caches.open(cacheName());
+  await cache.put(key, response);
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const resources = OFFLINE_URLS.concat(['ckeditor/ckeditor.js', 'cropjs/cropper.min.js',
+      'cropjs/cropper.min.css', 'cropjs/spmobilecropper.js']).filter(path => staticFile(new URL(path, self.location.href)));
+    await Promise.all([...resources, shellKey].map(async path => {
       try {
-        const request = new Request(new URL(url, self.location.href));
-        const response = await fetch(request);
-        await cacheNetworkResponse(request, response);
-      } catch (error) {
-        // This resource remains available through the normal network path.
-      }
+        const url = new URL(path, self.location.href);
+        const response = await fetch(url.href, {cache:'reload'});
+        await remember(path === shellKey ? shellKey : url.href, response);
+      } catch (_) { /* An optional asset must not block worker installation. */ }
     }));
     await self.skipWaiting();
   })());
 });
 
-self.addEventListener('activate', function(event) {
-  event.waitUntil(self.clients.claim());
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name === 'spmobileOffline' ||
+        (name.startsWith(staticPrefix) && name !== cacheName())).map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', function(event) {
-  if (event.request.method === 'GET' && event.request.url.startsWith('http') &&
-      event.request.url.indexOf("9876") === -1) {
-    const networkResponse = fetch(event.request);
-    event.waitUntil(networkResponse.then(function(response) {
-      const responseForCache = response.clone();
-      // Serialize compiled-script cleanup and writes to avoid deleting a concurrent update.
-      cacheWrites = cacheWrites.then(function() {
-        return cacheNetworkResponse(event.request, responseForCache);
-      }).catch(function() {
-        // The network response is still usable if offline storage is unavailable.
-      });
-      return cacheWrites;
-    }, function() {
-      // Offline requests are handled by the cache fallback below.
-    }));
-    event.respondWith(networkResponse.catch(async function(networkError) {
-      try {
-        const cache = await caches.open(CACHE_NAME);
-        const cachedResponse = await cache.match(event.request);
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-      } catch (cacheError) {
-        // Preserve the original network failure when no offline response is available.
-      }
-      throw networkError;
-    }));
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const entry = request.mode === 'navigate' && url.origin === self.location.origin &&
+      url.pathname === shellPath;
+  if (!entry && !staticFile(url)) return;
+  // The GWT hash changes with its content. Never depend on a network round
+  // trip to start a version that has already been fully downloaded.
+  if (/\/[A-F0-9]{32}\.cache\.js$/.test(url.pathname)) {
+    event.respondWith(caches.match(request.url, {cacheName:cacheName()})
+      .catch(() => null).then(copy => copy || fetch(request)));
+    return;
   }
+  const network = fetch(request);
+  if (!entry) {
+    event.waitUntil(network.then(response =>
+      remember(request.url, response.clone())).catch(() => {}));
+  }
+  event.respondWith(network.catch(async error => {
+    const cache = await caches.open(cacheName());
+    // Keep the address bar and shortcut parameters intact. Only the HTML
+    // shell is shared across entry URLs, never a personalized JSP response.
+    const copy = await cache.match(entry ? shellKey : request.url);
+    if (copy) return copy;
+    throw error;
+  }));
 });

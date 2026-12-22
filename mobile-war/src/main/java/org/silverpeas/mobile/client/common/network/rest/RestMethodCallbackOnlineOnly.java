@@ -32,6 +32,7 @@ import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.Notification;
 import org.silverpeas.mobile.client.common.event.ErrorEvent;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
+import org.silverpeas.mobile.client.common.storage.CacheStorageHelper;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
@@ -76,7 +77,10 @@ public abstract class RestMethodCallbackOnlineOnly<T> implements RestCallback<T>
       if (NetworkHelper.needToGoOffine(t)) {
         // Lost connexion during requesting
         GWT.log(method.getHTTPMethod() + " " + method.getUrl());
-        Notification.alert(msg.needToBeOnline());
+        if (!"GET".equals(method.getHTTPMethod()) ||
+            !CacheStorageHelper.offerRetry(method.getUrl(), this::attempt)) {
+          Notification.alert(msg.needToBeOnline());
+        }
       } else {
         EventBus.getInstance().fireEvent(new ErrorEvent(t));
       }

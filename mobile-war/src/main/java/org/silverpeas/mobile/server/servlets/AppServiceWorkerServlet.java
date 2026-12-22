@@ -70,7 +70,7 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
 
       // gwt ressources
       String lang = request.getHeader("Accept-Language");
-      if (lang != null && !lang.isEmpty()) {
+      if (lang != null && lang.length() >= 2) {
         lang = lang.substring(0, 2);
         if (!lang.equalsIgnoreCase("fr")) {
           lang = "en";
@@ -87,11 +87,11 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       allLines.removeIf(item -> item.equals("Devmode:devmode.js"));
       int i = 0;
       String f, l, u;
-      while (i < allLines.size()) {
+      while (i + 2 < allLines.size()) {
         f = allLines.get(i);
         l = allLines.get(i+1).replaceAll("locale ", "");
         u = allLines.get(i+2).replaceAll("user.agent ", "");
-        if (u.equalsIgnoreCase("safari") && userAgent.contains(u) && lang.equals(l)) {
+        if (u.equalsIgnoreCase("safari") && !userAgent.contains("firefox") && lang.equals(l)) {
           ressources += "'" + f + "', ";
           break;
         } else if (u.equalsIgnoreCase("gecko1_8") && userAgent.contains("firefox") && lang.equals(l)) {

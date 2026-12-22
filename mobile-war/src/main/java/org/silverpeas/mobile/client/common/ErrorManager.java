@@ -31,6 +31,7 @@ import org.silverpeas.mobile.client.common.event.ErrorEventHandler;
 import org.silverpeas.mobile.client.common.event.ExceptionEvent;
 import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
+import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.shared.exceptions.AuthenticationException;
 
 
@@ -39,6 +40,12 @@ public class ErrorManager implements ErrorEventHandler {
     private ApplicationMessages msg = GWT.create(ApplicationMessages.class);
 
     public void onError(ExceptionEvent event) {
+      if (event.getException() instanceof NetworkHelper.NetworkFailure) {
+        Notification.activityStop();
+        Notification.progressStop();
+        Notification.alert(msg.needToBeOnline());
+        return;
+      }
       String message = msg.systemError() + "<br/><br/>" + getStackTrace(event);
 
       if (event.getException() instanceof AuthenticationException) {
