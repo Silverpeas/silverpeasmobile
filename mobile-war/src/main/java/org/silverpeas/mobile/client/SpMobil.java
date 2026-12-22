@@ -72,6 +72,7 @@ import org.silverpeas.mobile.client.common.navigation.PageHistory;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
+import org.silverpeas.mobile.client.common.ScreenWakeLock;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.common.storage.CacheStorageHelper;
 import org.silverpeas.mobile.client.common.storage.LocalStorageHelper;
@@ -150,6 +151,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     checkInstallation();
 
     checkBiometrics();
+    ScreenWakeLock.initialize();
 
     // init connexion supervision
     NetworkHelper.getInstance();

@@ -64,6 +64,12 @@
         </a>
       </li>
     </ul>
+    <g:HTMLPanel ui:field="displaySettings">
+      <h3 class="title-bloc-part ui-title"><ui:text from="{msg.display}"/></h3>
+      <ul class="ui-listview ui-listview-inset ui-corner-all ui-shadow config">
+        <li><div class="ui-btn"><g:CheckBox ui:field="wakeLock" text="{msg.wakeLock}"/></div></li>
+      </ul>
+    </g:HTMLPanel>
     <h3 class="title-bloc-part ui-title"><ui:text from="{msg.fontSize}"/></h3>
     <input type="range" ui:field="fontSize" class="font-percent-size"></input>
 

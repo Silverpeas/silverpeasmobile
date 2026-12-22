@@ -43,6 +43,7 @@ import org.silverpeas.mobile.client.apps.config.events.pages.ConfigLoadedEvent;
 import org.silverpeas.mobile.client.apps.config.events.pages.ConfigPagesEventHandler;
 import org.silverpeas.mobile.client.apps.config.resources.ConfigMessages;
 import org.silverpeas.mobile.client.common.EventBus;
+import org.silverpeas.mobile.client.common.ScreenWakeLock;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.configuration.Config;
 
@@ -57,6 +58,10 @@ public class ConfigPage extends PageContent implements ConfigPagesEventHandler {
   HTMLPanel container;
   @UiField
   CheckBox newsDisplay;
+  @UiField
+  HTMLPanel displaySettings;
+  @UiField
+  CheckBox wakeLock;
   @UiField
   CheckBox lastPublicationsDisplay, lastEventsDisplay;
   @UiField
@@ -78,6 +83,9 @@ public class ConfigPage extends PageContent implements ConfigPagesEventHandler {
     EventBus.getInstance().addHandler(AbstractConfigPagesEvent.TYPE, this);
     EventBus.getInstance().fireEvent(new LoadConfigEvent());
     setPageTitle(msg.title());
+    displaySettings.setVisible(ScreenWakeLock.isAvailable());
+    wakeLock.setValue(ScreenWakeLock.isEnabled());
+    wakeLock.addValueChangeHandler(event -> ScreenWakeLock.setEnabled(event.getValue()));
     fontSize.setAttribute("min", "9");
     fontSize.setAttribute("max", "17");
     fontSize.setAttribute("step", "1");

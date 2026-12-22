@@ -30,6 +30,8 @@ public interface ConfigMessages extends Messages {
 
   String title();
   String homePage();
+  String display();
+  String wakeLock();
   String fontSize();
   String tools();
   String shortcurts();

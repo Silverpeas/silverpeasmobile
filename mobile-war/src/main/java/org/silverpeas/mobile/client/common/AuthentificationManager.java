@@ -113,7 +113,7 @@ public class AuthentificationManager {
    * Clean data in local storage while preserving local credentials.
    */
   public void clearLocalStorage() {
-    LocalStorageHelper.getInstance().clearExcept(LOCAL_CREDENTIAL);
+    LocalStorageHelper.getInstance().clearExcept(LOCAL_CREDENTIAL, ScreenWakeLock.KEY);
   }
 
   public FullUserDTO loadUser() {
