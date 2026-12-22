@@ -158,15 +158,6 @@
 
   <title><%= resourceLabels.getString("shortcut_title")%>
   </title>
-  <%
-    SettingBundle settings = ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings");
-    String jsonFireBaseConfig = settings.getString("push.notification.clientConfig", "null");
-    if (!jsonFireBaseConfig.equals("null")) {
-      out.println("<script src='"+ appUrl + "/spmobile/firebasejs/7.12.0/firebase-app.js'></script>");
-      out.println("<script src='" + appUrl + "/spmobile/firebasejs/7.12.0/firebase-messaging.js'></script>");
-    }
-  %>
-
   <script>
     var labels = <% out.println(jsonLabels); %>;
     var params = <% out.println(jsonParams); %>;

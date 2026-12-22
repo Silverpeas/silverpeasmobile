@@ -53,8 +53,6 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       response.setHeader("Pragma", "no-cache");
       ServletContext context = getServletContext();
       PrintWriter out = response.getWriter();
-      String jsonFireBaseConfig = getSettings().getString("push.notification.clientConfig","null");
-      out.println("var firebaseConfig = " + jsonFireBaseConfig + ";");
       String version = request.getServletContext().getInitParameter("SILVERPEAS_VERSION");
       out.println("const OFFLINE_VERSION = '" + version + "';");
 
@@ -105,10 +103,6 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
 
       // dynamics ressources
       ressources += "'manifest.json', 'app-init.js'";
-
-      if (!jsonFireBaseConfig.equals("null")) {
-        ressources += ", '/silverpeas/spmobile/firebasejs/7.12.0/firebase-app.js', '/silverpeas/spmobile/firebasejs/7.12.0/firebase-messaging.js'";
-      }
 
       out.println("const OFFLINE_URLS = [" + ressources + "];");
 

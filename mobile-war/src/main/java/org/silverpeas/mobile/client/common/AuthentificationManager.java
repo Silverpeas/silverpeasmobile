@@ -364,7 +364,10 @@ public class AuthentificationManager {
   }
 
   public void logout() {
-    // logout
+    PushNotificationsManager.beforeLogout(this::finishLogout);
+  }
+
+  private void finishLogout() {
     RequestBuilder builder = new RequestBuilder(RequestBuilder.GET, "/silverpeas/Logout");
     try {
       clearCache();

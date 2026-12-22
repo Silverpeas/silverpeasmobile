@@ -145,14 +145,4 @@ public class ServiceNavigation extends AbstractService {
     String url = PATH + "/isWorkflowApp/" + encode(instanceId) + "/";
     get(url, result -> Js.asBoolean(result), callback);
   }
-
-  /**
-   * Stores a messaging token.
-   * @param token
-   * @param callback
-   */
-  public void storeTokenMessaging(String token, RestCallback<Void> callback) {
-    String url = PATH + "/storeTokenMessaging/" + encode(token) + "/";
-    put(url, null, result -> null, callback);
-  }
 }

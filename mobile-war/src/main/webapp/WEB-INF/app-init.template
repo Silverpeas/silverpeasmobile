@@ -1,43 +1,258 @@
-if (firebaseConfig != null) {
-  // Initialize Firebase
-  firebase.initializeApp(firebaseConfig);
+(() => {
+  'use strict';
+  const scope = '/silverpeas/spmobile/';
+  const enabled = String(window.params['push.notification.enabled']).toLowerCase() === 'true';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const install = ios && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+  const text = (fr, en) => window.spPushFrench === false ? en : fr;
+  const supported = window.isSecureContext && navigator.serviceWorker && window.PushManager && window.Notification;
+  const owner = 'spmobile.push.owner';
+  let registration, subscription, user, publicKey, busy = false, info = '', active = false;
+  let generation = 0;
+  const encode = key => btoa(String.fromCharCode(...new Uint8Array(key)))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const bytes = key => Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')
+    .padEnd(Math.ceil(key.length/4)*4,'=')), c => c.charCodeAt(0));
 
-  const messaging = firebase.messaging();
-    navigator.serviceWorker.register('/silverpeas/spmobile/app-sw.js')
-        .then((registration) => {
-         navigator.serviceWorker.ready.then(function(reg) {
-             messaging.useServiceWorker(registration);
+  async function api(action, data = {}) {
+    const headers = {'Content-Type':'application/json'};
+    for (const name of ['X-Silverpeas-Session','X-STKN']) {
+      const value = localStorage.getItem(name);
+      if (value) headers[name] = value;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    try {
+      const response = await fetch('/silverpeas/services/mobile/navigation/webpush', {
+        method:'POST', headers, cache:'no-store', credentials:'same-origin', signal:controller.signal,
+        body: JSON.stringify({action,...data})
+      });
+      if (!response.ok) throw Error('HTTP '+response.status);
+      return await response.json();
+    } finally { clearTimeout(timeout); }
+  }
 
-              // Request permission and get token.....
-              Notification.requestPermission().then(function(permission) {
-                if (permission === "granted") {
-                  messaging.getToken().then(token => {
-                    console.log("Token Is : " + token);
-                    storeToken(token);
-                  });
-                } else {
-                  console.log("No permission to send push");
-                }
-              });
-          });
-        });
+  async function badge(count) {
+    try {
+      if (count > 0) await navigator.setAppBadge?.(count);
+      else await navigator.clearAppBadge?.();
+    } catch (_) { /* Optional on Android. */ }
+  }
 
-  messaging.onMessage(payload => {
-    const notificationOptions = {
-      body : payload.data["body"], icon : '/silverpeas/util/icons/desktop-user-notification.png',
-      data : payload.data
-    };
-
-    navigator.serviceWorker.getRegistration('/silverpeas/spmobile/').then(registration => {
-            registration.showNotification(payload.data["subject"], notificationOptions)
+  function render() {
+    const panel = window.spPushPanel;
+    if (!panel) return;
+    const toggle = panel.querySelector('.push-toggle');
+    const test = panel.querySelector('.push-test');
+    const denied = window.Notification?.permission === 'denied';
+    let status = info || (active ? text('Notifications activées sur cet appareil.', 'Notifications enabled on this device.')
+        : text('Recevoir les notifications sur cet appareil.', 'Receive notifications on this device.'));
+    if (install) status = text('Ajoutez SPMobile à l’écran d’accueil et ouvrez son icône.',
+        'Add SPMobile to your Home Screen and open its icon.');
+    else if (!supported) status = text('Web Push nécessite HTTPS et un navigateur compatible.',
+        'Web Push requires HTTPS and a supported browser.');
+    else if (denied) status = text('Autorisez les notifications dans les réglages de votre appareil.',
+        'Allow notifications in your device settings.');
+    panel.querySelector('.push-status').textContent = status;
+    toggle.textContent = active ? text('Désactiver les notifications','Disable notifications')
+        : text('Activer les notifications','Enable notifications');
+    test.textContent = text('Envoyer une notification de test','Send a test notification');
+    toggle.style.display = !install && supported && (!denied || active) ? 'block' : 'none';
+    test.style.display = active ? 'block' : 'none';
+    toggle.hidden = test.hidden = false;
+    toggle.disabled = test.disabled = busy || !publicKey || !registration;
+    toggle.onclick = () => perform(active ? disable : subscribe);
+    test.onclick = () => perform(async () => {
+      const response = await api('test',{subscription});
+      if (response.status === 404 || response.status === 410) {
+        await disable();
+        info = text('Abonnement expiré. Réactivez les notifications.',
+            'Subscription expired. Enable notifications again.');
+        return;
+      }
+      if (response.status < 200 || response.status >= 300) throw Error('HTTP '+response.status);
+      info = text('Test accepté par le relais.','Test accepted by the push service.');
     });
-  });
-} else {
-  navigator.serviceWorker.register('/silverpeas/spmobile/app-sw.js')
-      .then((registration) => {
-        // Request permission and get token.....
-        Notification.requestPermission().then(function(permission) {
-        });
-  });
-}
+  }
 
+  let pending;
+  async function perform(task) {
+    if (busy) return;
+    busy = true;
+    info = '';
+    render();
+    try { pending = task(); await pending; }
+    catch (e) {
+      info = text('Notifications indisponibles. Réessayez.','Notifications unavailable. Try again.') +
+        (/^HTTP \d+$/.test(e.message) ? ' ('+e.message+')' : '');
+    } finally { busy = false; render(); }
+  }
+
+  async function subscribe() {
+    const current = generation;
+    // The permission prompt must stay in the click handler on iOS.
+    if (await Notification.requestPermission() !== 'granted' || current !== generation) return;
+    if (subscription && (localStorage.getItem(owner) !== user ||
+        encode(subscription.options.applicationServerKey) !== publicKey)) {
+      await subscription.unsubscribe();
+      subscription = null;
+    }
+    const sub = await registration.pushManager.subscribe({
+      applicationServerKey:bytes(publicKey), userVisibleOnly:true
+    });
+    if (current !== generation) { await sub.unsubscribe(); return; }
+    subscription = sub;
+    await api('subscribe',{subscription:sub});
+    if (current !== generation) return;
+    localStorage.setItem(owner,user);
+    active = true;
+    await refresh();
+  }
+
+  async function clearNotifications() {
+    await badge(0);
+    try {
+      for (const n of await registration?.getNotifications?.() || []) n.close();
+    } catch (_) { /* Notification history is optional. */ }
+  }
+
+  async function disable() {
+    const known = subscription;
+    const manager = registration?.pushManager;
+    const current = generation;
+    active = false;
+    subscription = null;
+    localStorage.removeItem(owner);
+    const cleanup = clearNotifications();
+    const sub = known || await manager?.getSubscription();
+    if (current !== generation) return;
+    if (sub) await Promise.all([api('unsubscribe',{subscription:sub}),sub.unsubscribe()]);
+    await cleanup;
+  }
+
+  // Reconcile browser renewals without ever prompting outside a user gesture.
+  async function reconcile(current, state) {
+    const sub = await registration.pushManager.getSubscription();
+    if (current !== generation || state.user !== user) return;
+    const previous = subscription;
+    const oldOwner = localStorage.getItem(owner);
+    const matches = sub && Notification.permission === 'granted' &&
+        encode(sub.options.applicationServerKey) === state.key;
+    publicKey = state.key;
+    subscription = sub;
+    if (!matches || oldOwner !== user) {
+      active = false;
+      localStorage.removeItem(owner);
+      if (sub || oldOwner) await clearNotifications();
+      if (current !== generation) return;
+      if (sub) {
+        await sub.unsubscribe();
+        if (current === generation) subscription = null;
+      }
+      if (oldOwner === user && (previous || sub)) {
+        await api('unsubscribe',{subscription:previous || sub});
+      }
+      return;
+    }
+    const changed = previous && JSON.stringify(previous) !== JSON.stringify(sub);
+    if (!active || changed) {
+      active = false;
+      await api('subscribe',{subscription:sub});
+      if (current !== generation) return;
+      active = true;
+      if (changed && previous.endpoint !== sub.endpoint) {
+        await api('unsubscribe',{subscription:previous});
+      }
+    }
+    if (current === generation && active) await badge(state.count);
+  }
+
+  async function refresh() {
+    if (!active || !user || document.hidden) return;
+    const current = generation;
+    try {
+      const state = await api('status');
+      if (current === generation && state.user === user && active) await badge(state.count);
+    } catch (_) { /* Retry when the app returns to the foreground. */ }
+  }
+
+  async function openMessage(state, current) {
+    const url = new URL(location.href);
+    const id = url.searchParams.get('pushId');
+    if (!id) return;
+    url.searchParams.delete('pushId');
+    history.replaceState(history.state,'',url);
+    try {
+      if (/^\d+$/.test(id)) {
+        const data = await api('open',{id});
+        if (current !== generation) return;
+        state.count = data.count;
+        if (data.url) {
+          const link = new URL(data.url,location.origin);
+          // A local development domain may advertise localhost instead of the phone's origin.
+          // Only resolve numeric publication IDs, always through the authenticated mobile API.
+          const publication = link.pathname.match(/^\/silverpeas\/Publication\/(\d+)\/?$/);
+          if (publication && (link.origin === location.origin || link.hostname === 'localhost')) {
+            const headers = {};
+            const session = localStorage.getItem('X-Silverpeas-Session');
+            if (session) headers['X-Silverpeas-Session'] = session;
+            const response = await fetch('/silverpeas/services/mobile/navigation/app/null/' +
+              publication[1] + '/Publication/', {headers, credentials:'same-origin'});
+            if (!response.ok) throw Error('Publication unavailable');
+            const app = await response.json();
+            if (current !== generation) return;
+            if (!app.id) throw Error('Application unavailable');
+            const target = new URL('spmobil.jsp', location.href);
+            target.searchParams.set('locale', window.params.locale || document.documentElement.lang ||
+              (navigator.language.startsWith('fr') ? 'fr' : 'en'));
+            target.searchParams.set('shortcutContentType','Publication');
+            target.searchParams.set('shortcutContentId',publication[1]);
+            target.searchParams.set('shortcutAppId',app.id);
+            location.replace(target.href);
+            return;
+          }
+          if (link.origin === location.origin && link.pathname.startsWith('/silverpeas/')) {
+            location.assign(link.href);
+            return;
+          }
+        }
+      }
+    } catch (_) { /* Session or permalink no longer available. */ }
+    if (current === generation) window.spPushInbox();
+  }
+
+  async function start(id) {
+    if (!id || id === user && publicKey) return;
+    const current = ++generation;
+    user = id;
+    active = false;
+    publicKey = null;
+    if (!navigator.serviceWorker) return render();
+    if (busy) await pending.catch(() => {});
+    if (current !== generation) return;
+    await perform(async () => {
+      await navigator.serviceWorker.register(scope+'app-sw.js',{scope,updateViaCache:'none'});
+      registration = await navigator.serviceWorker.ready;
+      if (!enabled || install || !supported || current !== generation) return;
+      const state = await api('status');
+      if (current !== generation || state.user !== user) return;
+      await openMessage(state, current);
+      if (current === generation) await reconcile(current, state);
+    });
+  }
+
+  async function logout() {
+    ++generation;
+    user = publicKey = null;
+    if (supported && !install && (enabled || localStorage.getItem(owner))) await disable();
+  }
+  window.spPush = {start,logout,refresh,render};
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || busy || !user || !enabled || install || !supported) return;
+    if (!publicKey) return start(user);
+    const current = generation;
+    return perform(async () => reconcile(current, await api('status')));
+  });
+  start(window.spPushUser);
+})();

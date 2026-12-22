@@ -44,6 +44,8 @@ import org.silverpeas.mobile.client.apps.config.events.pages.ConfigPagesEventHan
 import org.silverpeas.mobile.client.apps.config.resources.ConfigMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.ScreenWakeLock;
+import org.silverpeas.mobile.client.common.PushNotificationsManager;
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.configuration.Config;
 
@@ -59,7 +61,7 @@ public class ConfigPage extends PageContent implements ConfigPagesEventHandler {
   @UiField
   CheckBox newsDisplay;
   @UiField
-  HTMLPanel displaySettings;
+  HTMLPanel displaySettings, pushSettings;
   @UiField
   CheckBox wakeLock;
   @UiField
@@ -83,6 +85,12 @@ public class ConfigPage extends PageContent implements ConfigPagesEventHandler {
     EventBus.getInstance().addHandler(AbstractConfigPagesEvent.TYPE, this);
     EventBus.getInstance().fireEvent(new LoadConfigEvent());
     setPageTitle(msg.title());
+    boolean enabled = Boolean.parseBoolean(ResourcesManager.getParam("push.notification.enabled", "false"));
+    pushSettings.setVisible(enabled);
+    if (enabled) {
+      PushNotificationsManager.configure(pushSettings.getElement(),
+          !"en".equalsIgnoreCase(SpMobil.getUser().getLanguage()));
+    }
     displaySettings.setVisible(ScreenWakeLock.isAvailable());
     wakeLock.setValue(ScreenWakeLock.isEnabled());
     wakeLock.addValueChangeHandler(event -> ScreenWakeLock.setEnabled(event.getValue()));

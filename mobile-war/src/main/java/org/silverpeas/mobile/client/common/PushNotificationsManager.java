@@ -24,48 +24,53 @@
 
 package org.silverpeas.mobile.client.common;
 
-import com.google.gwt.dom.client.Document;
-import com.google.gwt.dom.client.Element;
-import com.google.gwt.dom.client.ScriptElement;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
-import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
+import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
+import org.silverpeas.mobile.shared.dto.ContentDTO;
+import org.silverpeas.mobile.shared.dto.ContentsTypes;
 
-/**
- * @author svu
- */
-public class PushNotificationsManager {
+public final class PushNotificationsManager {
+  private PushNotificationsManager() {}
 
-  private static PushNotificationsManager instance;
-
-  public static PushNotificationsManager getInstance() {
-    if (instance == null) {
-      instance = new PushNotificationsManager();
-    }
-    return instance;
+  public static void start() {
+    inject(SpMobil.getUser().getId());
   }
 
-  private static native void exportJavaMethods() /*-{
-    $wnd.storeToken = $entry(@org.silverpeas.mobile.client.common.PushNotificationsManager::storeToken(*));
+  private static void inbox() {
+    ContentDTO content = new ContentDTO();
+    content.setType(ContentsTypes.NotificationsBox.toString());
+    EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
+  }
+
+  private static native void inject(String user) /*-{
+    $wnd.spPushUser = user;
+    $wnd.spPushInbox = $entry(@org.silverpeas.mobile.client.common.PushNotificationsManager::inbox());
+    if ($wnd.spPush) {
+      $wnd.spPush.start(user);
+    } else if (!$doc.getElementById("sp-push-init")) {
+      var script = $doc.createElement("script");
+      script.id = "sp-push-init";
+      script.src = "/silverpeas/spmobile/app-init.js";
+      script.onerror = function() { script.remove(); };
+      $doc.head.appendChild(script);
+    }
   }-*/;
 
-  public void inject() {
-    exportJavaMethods();
-    Element head = Document.get().getElementsByTagName("head").getItem(0);
-    ScriptElement sce = Document.get().createScriptElement();
-    sce.setType("text/javascript");
-    sce.setSrc("/silverpeas/spmobile/app-init.js");
-    head.appendChild(sce);
-  }
+  public static native void refresh() /*-{
+    if ($wnd.spPush) $wnd.spPush.refresh();
+  }-*/;
 
-  public static void storeToken(String token) {
-    if (NetworkHelper.isOnline()) {
-      RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-        @Override
-        public void attempt() {
-          ServicesLocator.getServiceNavigation().storeTokenMessaging(token, this);
-        }
-      };
-      action.attempt();
-    }
-  }
+  public static native void configure(com.google.gwt.dom.client.Element panel, boolean french) /*-{
+    $wnd.spPushPanel = panel;
+    $wnd.spPushFrench = french;
+    if ($wnd.spPush) $wnd.spPush.render();
+  }-*/;
+
+  public static native void beforeLogout(Runnable next) /*-{
+    $wnd.spPushUser = null;
+    var done = $entry(function() { next.@java.lang.Runnable::run()(); });
+    if (!$wnd.spPush) { done(); return; }
+    var timeout = new $wnd.Promise(function(resolve) { $wnd.setTimeout(resolve, 4000); });
+    $wnd.Promise.race([$wnd.spPush.logout(), timeout]).then(done, done);
+  }-*/;
 }

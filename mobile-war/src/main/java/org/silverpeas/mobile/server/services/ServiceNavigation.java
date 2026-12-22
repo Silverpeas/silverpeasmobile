@@ -106,10 +106,12 @@ public class ServiceNavigation extends AbstractRestWebService {
         return getSettings().getBoolean("guiMobileForTablets", true);
     }
 
-    @PUT
-    @Path("storeTokenMessaging/{token}/")
-    public void storeTokenMessaging(@PathParam("token") String token) {
-        NotificationsPushHelper.getInstance().storeToken(getUser().getId(), token);
+    @POST
+    @Path("webpush")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public String webPush(String body) {
+        return NotificationsPushHelper.getInstance().handle(getUser().getId(), body);
     }
 
     @GET

@@ -1,0 +1,123 @@
+/*
+ * Copyright (C) 2000 - 2025 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+package org.silverpeas.mobile.server.services.helpers;
+
+import nl.martijndwars.webpush.Encoding;
+import org.junit.jupiter.api.Test;
+import org.silverpeas.mobile.server.services.helpers.WebPushSubscriptions.Subscription;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.Base64;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class WebPushTest {
+  @Test
+  void rejectUntrustedRelays() {
+    for (String endpoint : List.of("https://localhost/test", "http://web.push.apple.com/test",
+        "https://fcm.googleapis.com:443/a", "https://user@web.push.apple.com/a",
+        "https://web.push.apple.com.example.org/test")) {
+      assertThrows(IllegalArgumentException.class, () -> WebPushSender.endpoint(endpoint));
+    }
+  }
+
+  @Test
+  void preparesEncryptedRequestsAndReusesAuthorizationPerOrigin() throws Exception {
+    var generator = KeyPairGenerator.getInstance("EC");
+    generator.initialize(new ECGenParameterSpec("secp256r1"));
+    byte[] key = generator.generateKeyPair().getPrivate().getEncoded();
+    try (var sender = new WebPushSender(key, "mailto:push@example.org");
+         var device = new WebPushSender(generator.generateKeyPair().getPrivate().getEncoded(),
+             "mailto:push@example.org")) {
+      String previous = "";
+      for (String url : List.of("https://fcm.googleapis.com/fcm/send/test",
+          "https://web.push.apple.com/test","https://updates.push.services.mozilla.com/test")) {
+        var sub = new Subscription(url,device.publicKey(),
+            Base64.getUrlEncoder().withoutPadding().encodeToString(new byte[16]));
+        var request = sender.prepare(sub.message("{}"), Encoding.AES_128_GCM);
+        assertEquals(url, request.uri().toString());
+        var auth = request.headers().firstValue("Authorization").orElseThrow();
+        assertTrue(auth.startsWith("vapid t="));
+        assertNotEquals(previous,auth);
+        assertEquals("aes128gcm",request.headers().firstValue("Content-Encoding").orElseThrow());
+        assertEquals(auth,sender.prepare(sub.message("{}"), Encoding.AES_128_GCM)
+            .headers().firstValue("Authorization").orElseThrow());
+        previous = auth;
+      }
+    }
+  }
+
+  @Test
+  void subscriptionsAreIsolatedAndIdempotent() throws Exception {
+    var directory = Path.of("../mobile-configuration/src/main/config/migrations/db/h2/spmobile");
+    for (String path : List.of("003/create_table.sql", "up002/update_table.sql")) {
+      try (var db = DriverManager.getConnection("jdbc:h2:mem:"); var sql = db.createStatement()) {
+        sql.execute(Files.readString(directory.resolve(path)));
+        if (path.startsWith("003")) {
+          sql.execute("SELECT user_id FROM sc_spmobil_loginevents");
+        }
+        var sub = new Subscription("https://web.push.apple.com/a","pk","auth");
+        var other = new Subscription("https://web.push.apple.com/b","pk2","auth2");
+        WebPushSubscriptions.store(db,"1",sub);
+        WebPushSubscriptions.store(db,"1",sub);
+        WebPushSubscriptions.store(db,"1",other);
+        assertThrows(SQLException.class,()->WebPushSubscriptions.store(db,"2",sub));
+        WebPushSubscriptions.remove(db,"2",sub);
+        assertEquals(2,WebPushSubscriptions.find(db,"1").size());
+        var renewed = new Subscription(sub.endpoint(),"renewed",sub.auth());
+        WebPushSubscriptions.store(db,"1",renewed);
+        WebPushSubscriptions.remove(db,"1",sub);
+        assertTrue(WebPushSubscriptions.find(db,"1").contains(renewed));
+        WebPushSubscriptions.remove(db,"1",renewed);
+        assertEquals(List.of(other), WebPushSubscriptions.find(db,"1"));
+      }
+    }
+  }
+
+  @Test
+  void validatesOperatorContact() {
+    for (String contact : List.of("mailto:ops@example.org", "https://example.org/contact")) {
+      assertEquals(contact, NotificationsPushHelper.validateContact(contact));
+    }
+    for (String contact : List.of("", "mailto:ops", "http://example.org", "https://a:b@example.org")) {
+      assertThrows(IllegalArgumentException.class, () -> NotificationsPushHelper.validateContact(contact));
+    }
+  }
+
+  @Test
+  void retriesRespectBothRetryAfterFormats() {
+    var now = java.time.Instant.EPOCH;
+    assertEquals(60, NotificationsPushHelper.retryDelay(0, "", now));
+    assertEquals(120, NotificationsPushHelper.retryDelay(1, "bad", now));
+    assertEquals(300, NotificationsPushHelper.retryDelay(0, "300", now));
+    assertEquals(600, NotificationsPushHelper.retryDelay(0, "Thu, 1 Jan 1970 00:10:00 GMT", now));
+    assertTrue(NotificationsPushHelper.retryDelay(0, "999999999999", now) >= 3600);
+  }
+}

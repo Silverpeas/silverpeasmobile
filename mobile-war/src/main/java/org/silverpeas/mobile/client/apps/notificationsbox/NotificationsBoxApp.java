@@ -34,6 +34,7 @@ import org.silverpeas.mobile.client.apps.notificationsbox.events.pages.Notificat
 import org.silverpeas.mobile.client.apps.notificationsbox.events.pages.NotificationsSendedLoadedEvent;
 import org.silverpeas.mobile.client.apps.notificationsbox.pages.NotificationsBoxPage;
 import org.silverpeas.mobile.client.common.EventBus;
+import org.silverpeas.mobile.client.common.PushNotificationsManager;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
@@ -107,6 +108,11 @@ public class NotificationsBoxApp extends App
         super.attempt();
         ServicesLocator.getServiceNotifications().markAsReaden(event.getData().getIdNotif(), this);
       }
+      @Override
+      public void onSuccess(final RestMethod method, final Void unused) {
+        super.onSuccess(method, unused);
+        PushNotificationsManager.refresh();
+      }
     };
     action.attempt();
   }
@@ -124,6 +130,7 @@ public class NotificationsBoxApp extends App
       @Override
       public void onSuccess(final RestMethod method, final Void unused) {
         super.onSuccess(method, unused);
+        PushNotificationsManager.refresh();
         if (event.getSelection().get(0).getClassName().equals(NotificationSendedDTO.class.getSimpleName())) {
           loadNotificationsSended(new NotificationsSendedLoadEvent(), 0);
         } else {
@@ -146,6 +153,7 @@ public class NotificationsBoxApp extends App
       @Override
       public void onSuccess(final RestMethod method, final Void unused) {
         super.onSuccess(method, unused);
+        PushNotificationsManager.refresh();
         loadNotifications(new NotificationsLoadEvent(), 0);
       }
     };

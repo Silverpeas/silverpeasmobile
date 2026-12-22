@@ -24,142 +24,247 @@
 
 package org.silverpeas.mobile.server.services.helpers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.google.auth.oauth2.GoogleCredentials;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.FirebaseOptions;
-import com.google.firebase.messaging.FirebaseMessaging;
-import com.google.firebase.messaging.FirebaseMessagingException;
-import com.google.firebase.messaging.Message;
-import jakarta.inject.Inject;
-import jakarta.inject.Named;
+import org.silverpeas.core.security.authorization.ForbiddenRuntimeException;
+import org.silverpeas.kernel.exception.NotFoundException;
+import jakarta.annotation.PreDestroy;
+import jakarta.annotation.Resource;
+import jakarta.enterprise.concurrent.ManagedScheduledExecutorService;
 import jakarta.enterprise.context.ApplicationScoped;
-import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILMessage;
+import jakarta.ws.rs.WebApplicationException;
 import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILPersistence;
+import org.silverpeas.core.persistence.jdbc.DBUtil;
 import org.silverpeas.core.util.ServiceProvider;
-import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.kernel.bundle.ResourceLocator;
-import org.silverpeas.kernel.bundle.SettingBundle;
 import org.silverpeas.kernel.logging.SilverLogger;
-import org.silverpeas.kernel.util.StringUtil;
-import org.silverpeas.mobile.server.dao.token.TokenDAO;
+import org.silverpeas.mobile.server.services.helpers.WebPushSubscriptions.Subscription;
 
-import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.URI;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
-import static java.util.Optional.ofNullable;
-import static org.silverpeas.kernel.util.StringUtil.EMPTY;
-
-/**
- * @author svu
- */
 @ApplicationScoped
-@Named("notificationsPushHelper")
 public class NotificationsPushHelper {
-
-  private final ObjectMapper mapper = new ObjectMapper();
-
-  @Inject
-  private TokenDAO tokenDAO;
-
-  private FileInputStream serviceAccount;
-  private boolean configPresent;
+  private final ObjectMapper json = new ObjectMapper();
+  private final Map<String,Long> tests = new ConcurrentHashMap<>();
+  @Resource(lookup="java:comp/DefaultManagedScheduledExecutorService")
+  private ManagedScheduledExecutorService executor;
+  private WebPushSender sender;
 
   public static NotificationsPushHelper getInstance() {
     return ServiceProvider.getService(NotificationsPushHelper.class);
   }
 
-  protected TokenDAO getTokenDAO() {
-    return tokenDAO;
+  private boolean enabled() {
+    return ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings")
+        .getBoolean("push.notification.enabled", false);
   }
 
-  private SettingBundle getSettings() {
-    return ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings");
+  static String validateContact(String value) {
+    var contact = URI.create(value.trim());
+    if (contact.getRawFragment() == null && contact.getRawUserInfo() == null &&
+        (("https".equals(contact.getScheme()) && contact.getHost() != null) ||
+        ("mailto".equals(contact.getScheme()) &&
+            contact.getRawSchemeSpecificPart().matches("[^@?]+@[^@?]+")))) {
+      return contact.toASCIIString();
+    }
+    throw new IllegalArgumentException("Invalid push.notification.contact");
   }
 
-  private void removeToken(String userId, String token) {
-    if (token != null) getTokenDAO().removeToken(userId, token);
-  }
-
-  public void storeToken(String userId, String token) {
-    if (token != null) getTokenDAO().saveToken(userId, token);
-  }
-
-  public void sendNotification(String userId, Map<String, Object> notifData) {
-    try {
-      init();
-      if (configPresent) {
-        getTokenDAO().getTokens(userId)
-            .stream()
-            .filter(Objects::nonNull)
-            .forEach(t -> sendToToken(userId, t, notifData));
+  private synchronized WebPushSender sender() throws Exception {
+    if (sender == null) {
+      var settings = ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings");
+      String contact = validateContact(settings.getString("push.notification.contact", ""));
+      var systemSettings = ResourceLocator.getSettingBundle("org.silverpeas.systemSettings");
+      var dir = Path.of(systemSettings.getString("SILVERPEAS_DATA_HOME"), "spmobile");
+      var file = dir.resolve("vapid.pk8");
+      if (Files.notExists(file)) {
+        Files.createDirectories(dir);
+        var generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        var temp = Files.createTempFile(dir, "vapid-", ".tmp",
+            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+        try {
+          Files.write(temp, generator.generateKeyPair().getPrivate().getEncoded());
+          Files.move(temp, file);
+        } finally {
+          Files.deleteIfExists(temp);
+        }
       }
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
+      sender = new WebPushSender(Files.readAllBytes(file), contact);
+    }
+    return sender;
+  }
+
+  void onStartup(@jakarta.enterprise.event.Observes
+      @jakarta.enterprise.context.Initialized(ApplicationScoped.class) Object event) {
+    if (enabled()) {
+      try {
+        sender().publicKey();
+        SilverLogger.getLogger(this).info("SPMobile Web Push ready");
+      } catch (Exception e) {
+        SilverLogger.getLogger(this).error(e);
+      }
     }
   }
 
-  @SuppressWarnings("unchecked")
-  private void init() throws IOException {
-    if (serviceAccount == null) {
-      String configFile = getSettings().getString("push.notification.serviceAccount", "");
-      if (StringUtil.isDefined(configFile)) {
-        serviceAccount = new FileInputStream(configFile);
-        Map<String, Object> data = mapper.readValue(serviceAccount, Map.class);
-        String projectId = (String) data.get("project_id");
-        serviceAccount = new FileInputStream(configFile);
-        FirebaseOptions options = FirebaseOptions.builder()
-            .setCredentials(GoogleCredentials.fromStream(serviceAccount))
-            .setDatabaseUrl("https://" + projectId + ".firebaseio.com")
-            .build();
-        FirebaseApp.initializeApp(options);
-        configPresent = true;
+  @PreDestroy
+  void shutdown() {
+    if (sender != null) sender.close();
+  }
+
+  private long count(String user) {
+    return SILVERMAILPersistence.countNotReadMessagesOfFolder(user, "INBOX");
+  }
+
+  public String handle(String user, String body) {
+    if (body == null || body.length() > 5000) throw new WebApplicationException(400);
+    try {
+      JsonNode input;
+      try {
+        input = json.readTree(body);
+      } catch (JsonProcessingException invalid) {
+        throw new WebApplicationException(400);
+      }
+      if (input == null || !input.isObject()) throw new WebApplicationException(400);
+      String action = input.path("action").asText();
+      if (!enabled() && !"unsubscribe".equals(action)) throw new WebApplicationException(404);
+      var result = json.createObjectNode();
+      if ("status".equals(action)) {
+        result.put("key", sender().publicKey()).put("count", count(user)).put("user",user);
+      } else if ("open".equals(action)) {
+        long id = input.path("id").asLong();
+        if (id <= 0) throw new WebApplicationException(400);
+        var message = SILVERMAILPersistence.getMessageAndMarkAsRead(user, id);
+        result.put("url", message.getUrl()).put("count",count(user));
       } else {
-        configPresent = false;
-      }
-    }
-  }
-
-  public String sendToToken(final String userId, String token, Map<String, Object> notifData) {
-    String response = EMPTY;
-    try {
-      // [START send_to_token]
-      // This registration token comes from the client FCM SDKs.
-
-      // See documentation on defining a message payload.
-      response = getNotificationPermalink(userId, String.valueOf(notifData.get("id")))
-          // No push if no permalink
-          .map(l -> Message.builder()
-              .putData("subject", String.valueOf(notifData.get("subject")))
-              .putData("sender", String.valueOf(notifData.get("sender")))
-              .putData("body", String.valueOf(notifData.get("body")))
-              .putData("notificationId", String.valueOf(notifData.get("notificationId")))
-              .putData("permalink", l))
-          .map(m -> m.setToken(token))
-          .map(Message.Builder::build)
-          .map(m -> {
-            try {
-              // Send a message to the device corresponding to the provided
-              // registration token.
-              return FirebaseMessaging.getInstance().send(m);
-            } catch (FirebaseMessagingException e) {
-              throw new SilverpeasRuntimeException(e);
+        if (!"unsubscribe".equals(action)) sender();
+        Subscription sub;
+        try {
+          sub = Subscription.parse(input.path("subscription"));
+          if (!"unsubscribe".equals(action)) sub.message("{}");
+        } catch (Exception invalid) {
+          throw new WebApplicationException(400);
+        }
+        try (var connection = DBUtil.openConnection()) {
+          switch (action) {
+            case "subscribe" -> {
+              var list = WebPushSubscriptions.find(connection,user);
+              if (list.size() >= 20 && list.stream().noneMatch(s -> s.endpoint().equals(sub.endpoint()))) throw new WebApplicationException(429);
+              WebPushSubscriptions.store(connection,user,sub);
             }
-          })
-          // empty string when no message sent
-          .orElse(EMPTY);
-    } catch (Exception fe) {
-      removeToken(userId, token);
-      SilverLogger.getLogger(this).error(fe);
+            case "unsubscribe" -> WebPushSubscriptions.remove(connection,user,sub);
+            case "test" -> {
+              if (!WebPushSubscriptions.find(connection,user).contains(sub))
+                throw new WebApplicationException(404);
+              long now = System.currentTimeMillis();
+              tests.compute(user, (key, previous) -> {
+                if (previous != null && now - previous < 5000) throw new WebApplicationException(429);
+                return now;
+              });
+              executor.schedule(() -> tests.remove(user, now), 5, TimeUnit.SECONDS);
+            }
+            default -> throw new WebApplicationException(400);
+          }
+        }
+        if ("test".equals(action)) {
+          result.put("status", deliver(user,sub,payload(user,null),-1));
+        }
+      }
+      return result.toString();
+    } catch (NotFoundException | ForbiddenRuntimeException unavailable) {
+      throw new WebApplicationException(404);
+    } catch (WebApplicationException e) {
+      throw e;
+    } catch (Exception e) {
+      SilverLogger.getLogger(this).error("Web Push: " + e.getClass().getName());
+      throw new WebApplicationException(500);
     }
-    return response;
   }
 
-  private Optional<String> getNotificationPermalink(String userId, String id) {
-    SILVERMAILMessage m = SILVERMAILPersistence.getMessage(userId, Long.valueOf(id));
-    return ofNullable(m.getUrl());
+  private String payload(String user, String id) {
+    // Keep private Silvermail contents off the lock screen.
+    return json.createObjectNode().put("notificationId",id).put("count",count(user))
+        .put("test",id == null).toString();
+  }
+
+  public void sendNotification(String user, String id) {
+    if (!enabled() || id == null) return;
+    executor.execute(() -> {
+      try {
+        var devices = WebPushSubscriptions.find(user);
+        if (devices.isEmpty()) return;
+        String data = payload(user,id);
+        for (var device : devices) {
+          try {
+            deliver(user,device,data,0);
+          } catch (Exception e) {
+            SilverLogger.getLogger(this).warn("Web Push: " + e.getClass().getName());
+          }
+        }
+      } catch (Exception e) {
+        SilverLogger.getLogger(this).error("Web Push: " + e.getClass().getName());
+      }
+    });
+  }
+
+  private int deliver(String user, Subscription sub, String data, int attempt) throws Exception {
+    int status;
+    String retryAfter = "";
+    var service = sender();
+    var message = sub.message(data);
+    try {
+      var response = service.send(message);
+      status = response.statusCode();
+      retryAfter = response.headers().firstValue("Retry-After").orElse("");
+    } catch (IOException failure) {
+      // Manual tests report the failure immediately and never send a delayed test.
+      if (attempt < 0) throw failure;
+      status = 503;
+    }
+    if (status == 404 || status == 410) {
+      try (var connection = DBUtil.openConnection()) {
+        WebPushSubscriptions.remove(connection,user,sub);
+      }
+    } else if ((status == 429 || status >= 500) && attempt >= 0 && attempt < 2) {
+      long delay = retryDelay(attempt, retryAfter, Instant.now());
+      if (delay < 3600) executor.schedule(() -> {
+        try {
+          if (enabled() && WebPushSubscriptions.find(user).contains(sub)) {
+            deliver(user, sub, data, attempt + 1);
+          }
+        } catch (Exception e) {
+          SilverLogger.getLogger(this).warn("Web Push retry: " + e.getClass().getName());
+        }
+      }, delay, TimeUnit.SECONDS);
+    }
+    if (status >= 400) SilverLogger.getLogger(this).warn("Web Push HTTP " + status);
+    return status;
+  }
+
+  static long retryDelay(int attempt, String header, Instant now) {
+    long minimum = 60L << attempt;
+    if (header.matches("[0-9]+")) {
+      return header.length() > 8 ? 3600 : Math.max(minimum, Long.parseLong(header));
+    }
+    try {
+      var date = ZonedDateTime.parse(header, DateTimeFormatter.RFC_1123_DATE_TIME);
+      return Math.max(minimum, date.toEpochSecond() - now.getEpochSecond());
+    } catch (DateTimeParseException ignored) {
+      return minimum;
+    }
   }
 }

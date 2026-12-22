@@ -25,11 +25,9 @@
 package org.silverpeas.mobile.server;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.jsoup.Jsoup;
+import jakarta.enterprise.context.ApplicationScoped;
 import org.silverpeas.core.notification.sse.CDIServerEventListener;
 import org.silverpeas.core.notification.user.UserNotificationServerEvent;
-import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILMessage;
-import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILPersistence;
 import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.mobile.server.services.helpers.NotificationsPushHelper;
 
@@ -38,6 +36,7 @@ import java.util.Map;
 /**
  * @author svu
  */
+@ApplicationScoped
 public class UserNotificationServerEventMobileListener extends
     CDIServerEventListener<UserNotificationServerEvent> {
 
@@ -53,12 +52,7 @@ public class UserNotificationServerEventMobileListener extends
       Boolean isCreation = (Boolean) data.get("isCreation");
       String id = (String) data.get("id");
       if (Boolean.TRUE.equals(isCreation)) {
-        SILVERMAILMessage msg =  SILVERMAILPersistence.getMessage(event.getEmitterUserId(), Long.valueOf(id));
-        String body = msg.getBody();
-        body = body.replace("<!--BEFORE_MESSAGE_FOOTER-->", "<!--BEFORE_MESSAGE_FOOTER--> ");
-        data.put("body", Jsoup.parse(body).wholeText());
-        data.put("notificationId", (String) id);
-        NotificationsPushHelper.getInstance().sendNotification(emitterUserId, data);
+        NotificationsPushHelper.getInstance().sendNotification(emitterUserId, id);
       }
     } catch(Exception e) {
       SilverLogger.getLogger(this).error(e);

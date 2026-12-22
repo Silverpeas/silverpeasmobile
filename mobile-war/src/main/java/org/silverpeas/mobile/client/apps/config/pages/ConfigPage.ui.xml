@@ -64,6 +64,12 @@
         </a>
       </li>
     </ul>
+    <g:HTMLPanel ui:field="pushSettings">
+      <h3 class="title-bloc-part ui-title">Notifications</h3>
+      <p class="push-status" role="status" aria-live="polite"></p>
+      <button type="button" class="ui-btn ui-corner-all push-toggle" hidden="hidden"></button>
+      <button type="button" class="ui-btn ui-corner-all push-test" hidden="hidden"></button>
+    </g:HTMLPanel>
     <g:HTMLPanel ui:field="displaySettings">
       <h3 class="title-bloc-part ui-title"><ui:text from="{msg.display}"/></h3>
       <ul class="ui-listview ui-listview-inset ui-corner-all ui-shadow config">

@@ -49,8 +49,6 @@ public class AppInitServlet extends AbstractSilverpeasMobileServlet {
       response.setHeader("Pragma", "no-cache");
 
       PrintWriter out = response.getWriter();
-      String jsonFireBaseConfig = getSettings().getString("push.notification.clientConfig", "null");
-      out.println("var firebaseConfig = " + jsonFireBaseConfig + ";");
 
       ServletContext context = getServletContext();
       InputStream template =
