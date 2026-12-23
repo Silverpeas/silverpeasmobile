@@ -61,10 +61,11 @@ public class SharePage extends PageContent {
   @UiField
   HTMLPanel container;
 
-  public static SharePage created(TicketDTO ticket) {
+  public static SharePage created(TicketDTO ticket, String code) {
     SharePage page = new SharePage();
     page.setPageTitle(page.msg.created());
     TicketLink.show(page.container.getElement(), ticket);
+    TicketLink.showCode(page.container.getElement(), code);
     return page;
   }
 
@@ -72,9 +73,10 @@ public class SharePage extends PageContent {
     data = ticket;
     setPageTitle(msg.shareOf() + " " + data.getName());
     addActionMenu(new MenuAction("edit-ticket", msg.edit(), () ->
-        new EditSharePage(data, () -> {
+        new EditSharePage(data, code -> {
           refreshList.execute();
           renderDetail();
+          TicketLink.showCode(container.getElement(), code);
         }).show()));
     addActionMenu(new MenuAction("delete-ticket", msg.delete(), () ->
         Snackbar.showConfirmation(msg.confirmOne(), this::delete, null, false)));
@@ -141,6 +143,7 @@ public class SharePage extends PageContent {
         row(msg.name(), data.getName()) +
         row(msg.creationDate(), fmt.format(new Date(Long.parseLong(data.getCreationDate())))) +
         "</div><div class='field-infos-share'>" + row(msg.expires(), end) +
+        row(msg.protection(), data.isCodeProtected() ? msg.protectedLink() : msg.unprotectedLink()) +
         row(msg.nbAccess(), count) + row(msg.status(), status) + "</div>");
     if (active) TicketLink.show(container.getElement(), data);
   }

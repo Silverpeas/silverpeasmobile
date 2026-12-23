@@ -59,3 +59,32 @@ test('cancellation is silent and other errors leave copy available', async () =>
     assert.ok(ui.Copy);
   }
 });
+
+test('security codes use 32 characters and include each Silverpeas character group', () => {
+  const window = {crypto: require('node:crypto').webcrypto};
+  vm.runInNewContext(source, {window});
+  for (let i = 0; i < 50; i++) {
+    const code = window.generateTicketCode();
+    assert.match(code, /^[!-~]{32}$/);
+    for (const group of [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/]) assert.match(code, group);
+  }
+});
+
+test('the code is rendered as text and shared separately from the link', async () => {
+  const code = 'Test<code>123!';
+  let payload, copied;
+  const elements = {};
+  const createElement = tag => ({
+    tag, setAttribute() {}, appendChild(child) { elements[child.textContent || child.tag] = child; }
+  });
+  const window = {};
+  const navigator = {share: data => { payload = data; }, clipboard:{writeText: value => { copied = value; }}};
+  vm.runInNewContext(source, {window, navigator, document:{createElement}});
+  window.showTicketLink(createElement('main'), code, labels, () => {}, true);
+  assert.equal(elements[code].tag, 'code');
+  assert.equal(elements[code].href, undefined);
+  await elements.Share.onclick();
+  assert.deepEqual({...payload}, {text:code});
+  await elements.Copy.onclick();
+  assert.equal(copied, code);
+});

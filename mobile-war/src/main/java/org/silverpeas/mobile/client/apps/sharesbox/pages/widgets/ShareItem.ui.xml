@@ -27,11 +27,13 @@
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages'/>
 
   <g:HTMLPanel tag="li" ui:field="container" styleName="share">
-    <g:Anchor ui:field="link" styleName="">
-      <a ui:field="shareLink" class="share-link" target="_self"></a>
-      <span ui:field="date" class="share-date"></span>
+    <a ui:field="shareLink" class="share-link" target="_self"></a>
+    <g:Anchor ui:field="link" styleName="share-detail">
       <span ui:field="name" class="share-name"></span>
+      <span class="share-meta">
+        <span ui:field="date" class="share-date"></span>
+        <span ui:field="protection" class="share-protection"><ui:text from="{msg.protectedLink}"/></span>
+      </span>
     </g:Anchor>
   </g:HTMLPanel>
-
-</ui:UiBinder> 
+</ui:UiBinder>

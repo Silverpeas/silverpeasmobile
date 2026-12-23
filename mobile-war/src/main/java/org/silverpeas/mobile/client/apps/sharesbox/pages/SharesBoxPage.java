@@ -106,6 +106,7 @@ public class SharesBoxPage extends PageContent implements SharesBoxPagesEventHan
   @Override
   public void setSelectionMode(boolean selectionMode) {
     super.setSelectionMode(selectionMode);
+    shares.setStyleName("selecting", selectionMode);
     if (selectionMode) {
       clearActions();
       buttonDelete.setCallback(new Command() {@Override public void execute() {deleteSelectedShares();}});

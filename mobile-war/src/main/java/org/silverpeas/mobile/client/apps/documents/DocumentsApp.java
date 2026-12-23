@@ -334,7 +334,7 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
       public void onSuccess(RestMethod method, TicketDTO dto) {
         super.onSuccess(method, dto);
         if (history.isVisible(form)) {
-          history.replaceCurrent(SharePage.created(dto));
+          history.replaceCurrent(SharePage.created(dto, event.getTicket().getSecurityCode()));
         }
       }
     };

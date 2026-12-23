@@ -54,7 +54,7 @@ public class ShareItem extends SelectableItem {
   @UiField HTMLPanel container;
 
   @UiField
-  SpanElement date, name;
+  SpanElement date, name, protection;
 
   @UiField
   Anchor link;
@@ -86,11 +86,6 @@ public class ShareItem extends SelectableItem {
 
   @UiHandler("link")
   protected void endTouch(TouchEndEvent event) {
-    if (isInSelectionMode()) {
-      toogleDownload();
-    } else {
-      enableDownload();
-    }
     endTouch(event, true, new Command() {
       @Override
       public void execute() {
@@ -101,14 +96,6 @@ public class ShareItem extends SelectableItem {
     });
   }
 
-  public void toogleDownload() {
-    shareLink.toggleClassName("ui-disabled");
-  }
-
-  public void enableDownload() {
-    shareLink.removeClassName("ui-disabled");
-  }
-
   public void setData(TicketDTO data) {
     this.data = data;
     Date dt = new Date();
@@ -116,6 +103,8 @@ public class ShareItem extends SelectableItem {
     DateTimeFormat fmt = DateTimeFormat.getFormat("dd/MM/yyyy");
     date.setInnerText(fmt.format(dt));
     name.setInnerText(data.getName());
+    protection.getStyle().setProperty("display", data.isCodeProtected() ? "inline-flex" : "none");
+    shareLink.setAttribute("aria-label", msg.link() + " : " + data.getName());
 
     if (!TicketLink.isActive(data)) {
       shareLink.removeAttribute("href");

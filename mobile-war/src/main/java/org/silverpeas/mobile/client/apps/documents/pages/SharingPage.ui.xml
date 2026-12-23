@@ -39,6 +39,7 @@
     <div id="maxAccessLabel" style="label"><ui:safehtml from="{msg.maxAccessLabel}"/></div>
     <g:TextBox ui:field="maxAccess" visible="false"></g:TextBox>
 
+    <g:FlowPanel ui:field="protection"/>
     <div id="usersLabel" style="label"><ui:safehtml from="{msg.usersLabel}"/></div>
     <g:TextArea ui:field="users" styleName="ui-input-text  ui-body-inherit"></g:TextArea>
 

@@ -568,6 +568,11 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Path("tickets")
   public List<TicketDTO> getTickets(@PathParam("appId") String appId, List<TicketDTO> tickets) throws Exception {
     for (TicketDTO dto : tickets) {
+      Ticket ticket = ownedTicket(dto);
+      dto.setCodeProtected(hasCode(ticket));
+      dto.setComponentId(ticket.getComponentId());
+      dto.setSharedObjectType(ticket.getSharedObjectType());
+      dto.setSharedObjectId(String.valueOf(ticket.getSharedObjectId()));
       if (dto.getEndDate() != null) {
         dto.setEndDateStr(new SimpleDateFormat("yyyy-MM-dd").format(new Date(Long.parseLong(dto.getEndDate()))));
       }
@@ -593,6 +598,10 @@ public class ServiceDocuments extends AbstractRestWebService {
     return tickets;
   }
 
+  private static boolean hasCode(Ticket ticket) {
+    return ticket.getSecurityCode() != null && !ticket.getSecurityCode().isBlank();
+  }
+
   private Ticket ownedTicket(TicketDTO request) {
     if (request == null || request.getToken() == null || request.getToken().isBlank()) {
       throw new BadRequestException();
@@ -610,6 +619,10 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Path("updateticket")
   public TicketDTO updateTicket(TicketDTO request) {
     Ticket ticket = ownedTicket(request);
+    String newCode = request.getSecurityCode();
+    if (newCode != null && (request.isRemoveCode() || !TicketDTO.validCode(newCode))) {
+      throw new BadRequestException();
+    }
     if ("0".equals(request.getValidity())) {
       ticket.setAsUnlimited();
     } else if ("1".equals(request.getValidity())) {
@@ -635,10 +648,14 @@ public class ServiceDocuments extends AbstractRestWebService {
     } else {
       throw new BadRequestException();
     }
+    if (request.isRemoveCode() || newCode != null) {
+      ticket.setSecurityCode(newCode);
+    }
     ticket.setLastModifier(UserDetail.from(getUser()));
     ticket.setUpdateDate(new Date());
     SharingServiceProvider.getSharingTicketService().updateTicket(ticket);
     TicketDTO result = new TicketDTO();
+    result.setCodeProtected(hasCode(ticket));
     result.setToken(ticket.getToken());
     result.setNbAccess(String.valueOf(ticket.getNbAccess()));
     result.setNbAccessMax(String.valueOf(ticket.getNbAccessMax()));

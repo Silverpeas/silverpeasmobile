@@ -26,6 +26,8 @@ package org.silverpeas.mobile.client.apps.sharesbox.pages;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.Command;
+import org.silverpeas.mobile.client.apps.sharesbox.SecurityCodeField;
+import java.util.function.Consumer;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
@@ -46,10 +48,11 @@ public class EditSharePage extends PageContent {
   private final Label error = new Label();
   private final Button save = new Button(msg.save());
   private final TicketDTO ticket;
-  private final Command refresh;
+  private final Consumer<String> refresh;
+  private final SecurityCodeField security;
   private final boolean attachment;
 
-  public EditSharePage(TicketDTO ticket, Command refresh) {
+  public EditSharePage(TicketDTO ticket, Consumer<String> refresh) {
     this.ticket = ticket;
     this.refresh = refresh;
     attachment = TicketDTO.supportsDownloadLimit(ticket.getSharedObjectType());
@@ -81,6 +84,8 @@ public class EditSharePage extends PageContent {
     if (Integer.parseInt(ticket.getNbAccessMax()) > 0) limit.setText(ticket.getNbAccessMax());
     form.add(limit);
     form.add(new Label(msg.nbAccess() + " : " + ticket.getNbAccess()));
+    security = new SecurityCodeField(ticket.isCodeProtected());
+    form.add(security);
     error.getElement().setAttribute("role", "alert");
     form.add(error);
     save.setStyleName("btn-validate ui-link");
@@ -123,6 +128,7 @@ public class EditSharePage extends PageContent {
         request.setNbAccessMax(limit.getText());
       }
     }
+    if (!security.applyTo(request)) return;
     new RestMethodCallbackOnlineOnly<TicketDTO>() {
       @Override
       public void attempt() {
@@ -150,7 +156,8 @@ public class EditSharePage extends PageContent {
         ticket.setNbAccess(updated.getNbAccess());
         ticket.setNbAccessMax(updated.getNbAccessMax());
         ticket.setValid(updated.getValid());
-        refresh.execute();
+        ticket.setCodeProtected(updated.isCodeProtected());
+        refresh.accept(EditSharePage.this.isVisible() ? request.getSecurityCode() : null);
         if (EditSharePage.this.isVisible()) back();
       }
     }.attempt();

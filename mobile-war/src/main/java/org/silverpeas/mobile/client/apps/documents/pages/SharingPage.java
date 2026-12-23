@@ -34,6 +34,7 @@ import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsSharingEvent;
+import org.silverpeas.mobile.client.apps.sharesbox.SecurityCodeField;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.apps.notifications.NotificationsApp;
 import org.silverpeas.mobile.client.common.EventBus;
@@ -63,6 +64,9 @@ public class SharingPage extends PageContent
   @UiField
   ListBox validity;
 
+  @UiField FlowPanel protection;
+  private final SecurityCodeField security = new SecurityCodeField(false);
+
   @UiField
   TextBox endValidity, maxAccess;
 
@@ -82,6 +86,7 @@ public class SharingPage extends PageContent
     msg = GWT.create(DocumentsMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
     container.getElement().setId("sharing");
+    protection.add(security);
 
     validity.addItem(msg.validityPermanent(), "0");
     validity.addItem(msg.validityTemporary(), "1");
@@ -177,6 +182,7 @@ public class SharingPage extends PageContent
         return;
       }
     }
+    if (!security.applyTo(dto)) return;
     dto.setNbAccessMax(String.valueOf(maximum));
     dto.setUsers(users.getElement().getAttribute("data"));
     dto.setAdditionalMessage(comments.getText());

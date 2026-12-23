@@ -32,6 +32,24 @@ import java.io.Serializable;
  * @author svu
  */
 public class TicketDTO implements Serializable {
+  private boolean codeProtected;
+  private boolean removeCode;
+  private String securityCode;
+
+  public boolean isCodeProtected() { return codeProtected; }
+  public void setCodeProtected(boolean value) { codeProtected = value; }
+  public boolean isRemoveCode() { return removeCode; }
+  public void setRemoveCode(boolean value) { removeCode = value; }
+
+  @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+  public String getSecurityCode() { return securityCode; }
+  public void setSecurityCode(String value) { securityCode = value; }
+
+  public static boolean validCode(String value) {
+    // The recipient sends the code in an HTTP header.
+    return value != null && value.matches("[!-~]{1,50}");
+  }
+
   private String sharedObjectId;
   private String sharedObjectType;
   private String componentId;
@@ -247,6 +265,7 @@ public class TicketDTO implements Serializable {
     dto.setValid(json.get("valid") != null ? json.get("valid").toString() : null);
     dto.setModified(json.get("modified") != null ? json.get("modified").toString() : null);
     dto.setContinuous(json.get("continuous") != null ? json.get("continuous").toString() : null);
+    dto.setCodeProtected("true".equals(json.get("codeProtected") == null ? null : json.get("codeProtected").toString()));
     dto.setName(json.get("name") != null ? json.get("name").toString() : null);
 
     return dto;
@@ -255,6 +274,8 @@ public class TicketDTO implements Serializable {
   public JsPropertyMap<Object> toJSON() {
     JsPropertyMap<Object> json = JsPropertyMap.of();
 
+    if (securityCode != null) json.set("securityCode", securityCode);
+    if (removeCode) json.set("removeCode", true);
     json.set("sharedObjectId", sharedObjectId);
     json.set("sharedObjectType", sharedObjectType);
     json.set("componentId", componentId);

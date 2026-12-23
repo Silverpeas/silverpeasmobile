@@ -31,6 +31,6 @@
 
   <g:HTMLPanel ui:field="container" styleName="content ui-body-a sharesbox">
 
-    <components:UnorderedList ui:field="shares" stylePrimaryName="ui-listview ui-listview-inset ui-corner-all ui-shadow shares"></components:UnorderedList>
+    <components:UnorderedList ui:field="shares" stylePrimaryName="ui-listview shares"></components:UnorderedList>
   </g:HTMLPanel>
 </ui:UiBinder> 

@@ -66,6 +66,21 @@ public final class TicketLink {
     }
   }
 
+  public static void showCode(Element container, String code) {
+    if (code != null) {
+      renderCode(container, code, msg.code(), msg.copyCode(), msg.shareCode(), msg.manualCopy(),
+          msg.codeShareFailed(), msg.sendSeparately());
+    }
+  }
+
+  private static native void renderCode(Element container, String code, String title, String copy,
+      String share, String manual, String failed, String hint) /*-{
+    $wnd.showTicketLink(container, code, {title:title, copy:copy, share:share,
+      manual:manual, failed:failed, hint:hint}, $entry(function () {
+        @org.silverpeas.mobile.client.apps.sharesbox.SecurityCodeField::copied()();
+      }), true);
+  }-*/;
+
   private static void copied() {
     Snackbar.show(msg.copied(), Snackbar.DELAY, Snackbar.INFO);
   }

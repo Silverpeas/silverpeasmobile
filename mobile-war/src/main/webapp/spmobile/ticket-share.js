@@ -1,7 +1,42 @@
 (function () {
   'use strict';
 
-  window.showTicketLink = function (container, url, labels, onCopied) {
+  // Same length and character groups as Silverpeas' sharing form.
+  window.generateTicketCode = function () {
+    const groups = ['abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      '0123456789', Array.from({length: 94}, (_, i) => String.fromCharCode(i + 33))
+        .filter(c => !/[a-z0-9]/i.test(c)).join('')];
+    const alphabet = groups.join('');
+    const byte = new Uint8Array(1);
+    function pick(size) {
+      do {
+        window.crypto.getRandomValues(byte);
+      } while (byte[0] >= 256 - (256 % size));
+      return byte[0] % size;
+    }
+    const result = groups.map(group => group[pick(group.length)]);
+    while (result.length < 32) result.push(alphabet[pick(alphabet.length)]);
+    for (let i = result.length - 1; i > 0; i--) {
+      const index = pick(i + 1);
+      [result[i], result[index]] = [result[index], result[i]];
+    }
+    return result.join('');
+  };
+
+  window.copyTicketCode = async function (input, error, manual, onCopied) {
+    try {
+      await navigator.clipboard.writeText(input.value);
+    } catch (e) {
+      input.focus();
+      input.select();
+      error.textContent = manual;
+      return;
+    }
+    error.textContent = '';
+    onCopied();
+  };
+
+  window.showTicketLink = function (container, value, labels, onCopied, isCode = false) {
     const panel = document.createElement('section');
     panel.className = 'field-link-share ticket-link';
     panel.setAttribute('aria-label', labels.title);
@@ -19,15 +54,19 @@
     }
 
     add('div', labels.title).className = 'field-label';
-    const link = add('a', url);
-    link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
+    const link = add(isCode ? 'code' : 'a', value);
+    if (isCode) {
+      add('p', labels.hint);
+    } else {
+      link.href = value;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
     const status = add('span', '');
     status.setAttribute('role', 'status');
     button(labels.copy, async function () {
       try {
-        await navigator.clipboard.writeText(url);
+        await navigator.clipboard.writeText(value);
       } catch (error) {
         status.textContent = labels.manual;
         const selection = window.getSelection();
@@ -38,7 +77,7 @@
       onCopied();
     });
 
-    const data = {url};
+    const data = isCode ? {text: value} : {url: value};
     let supported = typeof navigator.share === 'function';
     if (supported && navigator.canShare) {
       try {
