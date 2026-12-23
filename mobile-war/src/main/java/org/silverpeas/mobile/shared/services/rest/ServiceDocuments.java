@@ -121,6 +121,12 @@ public class ServiceDocuments extends AbstractService {
     );
   }
 
+  public void updateTicket(TicketDTO ticket, RestCallback<TicketDTO> callback) {
+    post(PATH + "/" + encode(ticket.getComponentId()) + "/updateticket",
+        Global.JSON.stringify(Js.asAny(ticket.toJSON())),
+        result -> TicketDTO.fromJSON((JsPropertyMap<Object>) result), callback);
+  }
+
   /**
    * Deletes a list of tickets.
    * @param appId The ID of the application.

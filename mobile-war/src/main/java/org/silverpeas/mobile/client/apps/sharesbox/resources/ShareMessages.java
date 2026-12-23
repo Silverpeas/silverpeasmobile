@@ -43,4 +43,27 @@ public interface ShareMessages extends Messages {
     String link();
 
     String active();
+    String created();
+    String copy();
+    String nativeShare();
+    String copied();
+    String manualCopy();
+    String shareFailed();
+    String edit();
+    String editTitle();
+    String expires();
+    String permanent();
+    String temporary();
+    String status();
+    String expired();
+    String exhausted();
+    String unavailable();
+    String confirmOne();
+    String save();
+    String limit();
+    String fileLimitHint();
+    String noLimitHint();
+    String positiveLimit();
+    String invalidDate();
+    String invalidLimit();
 }

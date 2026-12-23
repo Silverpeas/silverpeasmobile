@@ -54,6 +54,12 @@ public class SharingPage extends PageContent
   @UiField
   HTMLPanel container;
 
+  private final org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages shareMsg =
+      GWT.create(org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages.class);
+
+  @UiField
+  com.google.gwt.user.client.ui.Label limitHint;
+
   @UiField
   ListBox validity;
 
@@ -96,6 +102,11 @@ public class SharingPage extends PageContent
     this.instanceId = instanceId;
     this.contentId = contentId;
     this.contentType = contentType;
+    limitHint.setText(TicketDTO.supportsDownloadLimit(contentType) ?
+        shareMsg.fileLimitHint() : shareMsg.noLimitHint());
+    container.getElementById("maxAccessLabel").setInnerText(shareMsg.limit());
+    maxAccess.getElement().setAttribute("min", "1");
+    maxAccess.getElement().setAttribute("inputmode", "numeric");
   }
   @Override
   public void onUsersSelected(UsersSelectionSendedEvent usersSelectionEvent) {
@@ -118,10 +129,11 @@ public class SharingPage extends PageContent
 
   @UiHandler("validity")
   protected void validityChange(ChangeEvent event) {
+    limitHint.setVisible(!TicketDTO.supportsDownloadLimit(contentType) || validity.getSelectedIndex() == 0);
     if (validity.getSelectedValue().equals("1")) {
       endValidity.setVisible(true);
       container.getElementById("endValidityLabel").getStyle().setDisplay(Style.Display.BLOCK);
-      if (contentType.equalsIgnoreCase("Attachment")) {
+      if (TicketDTO.supportsDownloadLimit(contentType)) {
         maxAccess.setVisible(true);
         container.getElementById("maxAccessLabel").getStyle().setDisplay(Style.Display.BLOCK);
       }
@@ -152,12 +164,24 @@ public class SharingPage extends PageContent
     dto.setComponentId(instanceId);
     dto.setSharedObjectType(contentType);
     dto.setSharedObjectId(contentId);
-    dto.setNbAccessMax(maxAccess.getText());
+    int maximum = 0;
+    if (validity.getSelectedIndex() == 1 && TicketDTO.supportsDownloadLimit(contentType)
+        && !maxAccess.getText().isEmpty()) {
+      try {
+        maximum = Integer.parseInt(maxAccess.getText());
+      } catch (NumberFormatException e) {
+        maximum = 0;
+      }
+      if (maximum < 1) {
+        Window.alert(shareMsg.positiveLimit());
+        return;
+      }
+    }
+    dto.setNbAccessMax(String.valueOf(maximum));
     dto.setUsers(users.getElement().getAttribute("data"));
     dto.setAdditionalMessage(comments.getText());
     dto.setExternalEmails(emails.getText());
     EventBus.getInstance().fireEvent(new DocumentsSharingEvent(dto));
-    back();
   }
 
   @UiHandler("users")

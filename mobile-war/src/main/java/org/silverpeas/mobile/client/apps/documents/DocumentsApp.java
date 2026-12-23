@@ -44,7 +44,9 @@ import org.silverpeas.mobile.client.apps.navigation.events.app.external.Navigati
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationEventHandler;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.Html5Utils;
+import org.silverpeas.mobile.client.apps.sharesbox.pages.SharePage;
+import org.silverpeas.mobile.client.common.navigation.PageHistory;
+import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.client.common.Notification;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
@@ -53,7 +55,6 @@ import org.silverpeas.mobile.client.common.mobil.MobilUtils;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.IframePage;
-import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.client.components.attachments.AttachmentsManager;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
@@ -321,6 +322,8 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
 
   @Override
   public void share(DocumentsSharingEvent event) {
+    PageHistory history = PageHistory.getInstance();
+    PageContent form = history.getCurrent();
     RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<TicketDTO>() {
       @Override
       public void attempt() {
@@ -330,8 +333,9 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
       @Override
       public void onSuccess(RestMethod method, TicketDTO dto) {
         super.onSuccess(method, dto);
-        Snackbar.showWithCloseButton(dto.getUrl(), Snackbar.INFO);
-        Html5Utils.copyInClipboard(dto.getUrl());
+        if (history.isVisible(form)) {
+          history.replaceCurrent(SharePage.created(dto));
+        }
       }
     };
     action.attempt();

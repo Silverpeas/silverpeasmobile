@@ -31,10 +31,24 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
+import org.silverpeas.mobile.client.apps.sharesbox.TicketLink;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.tickets.TicketDTO;
 
+import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.ui.Anchor;
+import com.google.gwt.safehtml.shared.SafeHtmlUtils;
+import org.silverpeas.mobile.client.apps.sharesbox.events.pages.SharesDeletedEvent;
+import org.silverpeas.mobile.client.common.EventBus;
+import org.silverpeas.mobile.client.common.ServicesLocator;
+import org.silverpeas.mobile.client.common.network.rest.RestMethod;
+import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
+import org.silverpeas.mobile.client.components.Snackbar;
+import org.silverpeas.mobile.client.components.base.ActionItem;
+import org.silverpeas.mobile.client.components.base.ActionsMenu;
+
+import java.util.Collections;
+import java.util.List;
 import java.util.Date;
 
 public class SharePage extends PageContent {
@@ -47,39 +61,88 @@ public class SharePage extends PageContent {
   @UiField
   HTMLPanel container;
 
-  public void setData(TicketDTO data) {
-    this.data = data;
+  public static SharePage created(TicketDTO ticket) {
+    SharePage page = new SharePage();
+    page.setPageTitle(page.msg.created());
+    TicketLink.show(page.container.getElement(), ticket);
+    return page;
+  }
+
+  public void setData(TicketDTO ticket, Command refreshList) {
+    data = ticket;
     setPageTitle(msg.shareOf() + " " + data.getName());
+    addActionMenu(new MenuAction("edit-ticket", msg.edit(), () ->
+        new EditSharePage(data, () -> {
+          refreshList.execute();
+          renderDetail();
+        }).show()));
+    addActionMenu(new MenuAction("delete-ticket", msg.delete(), () ->
+        Snackbar.showConfirmation(msg.confirmOne(), this::delete, null, false)));
+    renderDetail();
+  }
 
-    String rowTemplate = "<div class='field-share'><span>1</span><span>2</span></div>";
+  private static class MenuAction extends ActionItem {
+    MenuAction(String id, String label, Command command) {
+      setId(id);
+      HTMLPanel item = new HTMLPanel("li", "");
+      Anchor anchor = new Anchor(label);
+      anchor.setStyleName("");
+      anchor.addClickHandler(event -> {
+        ActionsMenu.close(getElement());
+        command.execute();
+      });
+      item.add(anchor);
+      initWidget(item);
+    }
+  }
 
-    String html = "<div class='header-share'>" + rowTemplate.replace("1", msg.name() + " : ").replace("2", data.getName());
-    Date d = new Date();
-    d.setTime(Long.parseLong(data.getCreationDate().trim()));
+  private void delete() {
+    new RestMethodCallbackOnlineOnly<List<TicketDTO>>() {
+      @Override
+      public void attempt() {
+        super.attempt();
+        ServicesLocator.getServiceDocuments().deleteTickets(data.getComponentId(),
+            Collections.singletonList(data), this);
+      }
+
+      @Override
+      public void onSuccess(RestMethod method, List<TicketDTO> deleted) {
+        super.onSuccess(method, deleted);
+        EventBus.getInstance().fireEvent(new SharesDeletedEvent(deleted));
+        if (SharePage.this.isVisible()) back();
+      }
+    }.attempt();
+  }
+
+  private String row(String label, String value) {
+    return "<div class='field-share'><span>" + SafeHtmlUtils.htmlEscape(label) +
+        " : </span><span>" + SafeHtmlUtils.htmlEscape(value) + "</span></div>";
+  }
+
+  private void renderDetail() {
     DateTimeFormat fmt = DateTimeFormat.getFormat("dd/MM/yyyy");
-    html += rowTemplate.replace("1", msg.creationDate() + " : ").replace("2", fmt.format(d));
-    html += "</div>";
-
-    html += "<div class='field-infos-share'>";
-    if (data.getNbAccessMax().equalsIgnoreCase("-1")) {
-      html += rowTemplate.replace("1", msg.nbAccess() + " : ").replace("2", data.getNbAccess());
-    } else {
-      html += rowTemplate.replace("1", msg.nbAccess() + " : ").replace("2", data.getNbAccess() + " / " + data.getNbAccessMax());
+    String end = data.getEndDate() == null ? msg.permanent() :
+        fmt.format(DateTimeFormat.getFormat("yyyy-MM-dd").parse(data.getEndDateStr()));
+    String count = data.getNbAccess();
+    int limit = Integer.parseInt(data.getNbAccessMax());
+    if (limit > 0) count += " / " + limit;
+    boolean active = TicketLink.isActive(data);
+    String status = msg.active();
+    if (!active) {
+      if (data.getEndDate() != null && Long.parseLong(data.getEndDate()) <= System.currentTimeMillis()) {
+        status = msg.expired();
+      } else if (limit > 0 && Integer.parseInt(data.getNbAccess()) >= limit) {
+        status = msg.exhausted();
+      } else {
+        status = msg.unavailable();
+      }
     }
-    if (data.getValid().equalsIgnoreCase("true")) {
-      html += rowTemplate.replace("1", msg.active() + " : ").replace("2", "<input type='checkbox' disabled checked/>");
-    } else {
-      html += rowTemplate.replace("1", msg.active() + " : ").replace("2", "<input type='checkbox' disabled />");
-    }
-    html += "</div>";
-
-    html += "<div class='field-link-share'>";
-    String link = NetworkHelper.getHostname() + data.getUri();
-    html += rowTemplate.replace("1", msg.link() + " : <br>").replace("2", "<a href='" + link + "'>" + link + "</a>");
-    html += "</div>";
-
-    container.getElement().setInnerHTML(html);
-
+    container.getElement().setInnerHTML("<div class='header-share'>" +
+        row(msg.name(), data.getName()) +
+        row(msg.creationDate(), fmt.format(new Date(Long.parseLong(data.getCreationDate())))) +
+        "</div><div class='field-infos-share'>" + row(msg.expires(), end) +
+        row(msg.nbAccess(), count) + row(msg.status(), status) + "</div>");
+    if (active) TicketLink.show(container.getElement(), data);
   }
 
   interface SharesBoxPageUiBinder extends UiBinder<Widget, SharePage> {

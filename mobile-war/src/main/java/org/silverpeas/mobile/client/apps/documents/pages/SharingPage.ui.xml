@@ -32,6 +32,7 @@
     <label id="validityLabel" class="field-label"><ui:safehtml from="{msg.validityLabel}"/></label>
     <g:ListBox ui:field="validity" styleName="filter-list"></g:ListBox>
 
+    <g:Label ui:field="limitHint"/>
     <div id="endValidityLabel"><ui:safehtml from="{msg.endValidityLabel}"/></div>
     <g:TextBox ui:field="endValidity" visible="false"></g:TextBox>
 

@@ -927,9 +927,14 @@ public class ServiceNavigation extends AbstractRestWebService {
                 value = getMainSessionController().getComponentParameterValue(app.getId(), "useFolderSharing");
                 dto.setFolderSharing(Integer.parseInt(value));
                 value = getMainSessionController().getComponentParameterValue(app.getId(), "usePublicationSharing");
-                dto.setPublicationSharing(Integer.parseInt(value));
+                int publicationSharing = Integer.parseInt(value);
+                if (publicationSharing == 1 && !rights.getManager()) {
+                    publicationSharing = 0;
+                }
+                dto.setPublicationSharing(publicationSharing);
                 value = getMainSessionController().getComponentParameterValue(app.getId(), "useFileSharing");
-                dto.setFileSharing(Integer.parseInt(value));
+                int fileSharing = Integer.parseInt(value);
+                dto.setFileSharing(fileSharing == 1 && !rights.getManager() ? 0 : fileSharing);
             } catch (Exception e) {
                 dto.setFolderSharing(0);
                 dto.setPublicationSharing(0);

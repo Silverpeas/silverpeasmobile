@@ -47,6 +47,7 @@ public class TicketDTO implements Serializable {
   private String additionalMessage;
 
   private String creationDate;
+  private String endDate;
 
   /****/
 
@@ -57,6 +58,10 @@ public class TicketDTO implements Serializable {
   private String continuous;
 
   private String name;
+
+  public static boolean supportsDownloadLimit(String type) {
+    return "Attachment".equalsIgnoreCase(type) || "Versionned".equalsIgnoreCase(type);
+  }
 
   public String getNbAccess() {
     return nbAccess;
@@ -186,6 +191,14 @@ public class TicketDTO implements Serializable {
     this.additionalMessage = additionalMessage;
   }
 
+  public String getEndDate() {
+    return endDate;
+  }
+
+  public void setEndDate(String endDate) {
+    this.endDate = endDate;
+  }
+
   public String getCreationDate() {
     return creationDate;
   }
@@ -228,6 +241,7 @@ public class TicketDTO implements Serializable {
     dto.setExternalEmails(json.get("externalEmails") != null ? json.get("externalEmails").toString() : null);
     dto.setAdditionalMessage(json.get("additionalMessage") != null ? json.get("additionalMessage").toString() : null);
     dto.setCreationDate(json.get("creationDate") != null ? json.get("creationDate").toString() : null);
+    dto.setEndDate(json.get("endDate") != null ? json.get("endDate").toString() : null);
     dto.setNbAccess(json.get("nbAccess") != null ? json.get("nbAccess").toString() : null);
     dto.setToken(json.get("token") != null ? json.get("token").toString() : null);
     dto.setValid(json.get("valid") != null ? json.get("valid").toString() : null);
@@ -254,6 +268,7 @@ public class TicketDTO implements Serializable {
     json.set("externalEmails", externalEmails);
     json.set("additionalMessage", additionalMessage);
     json.set("creationDate", creationDate);
+    json.set("endDate", endDate);
     json.set("nbAccess", nbAccess);
     json.set("token", token);
     json.set("valid", valid);

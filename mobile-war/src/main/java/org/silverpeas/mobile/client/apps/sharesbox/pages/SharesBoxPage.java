@@ -84,8 +84,9 @@ public class SharesBoxPage extends PageContent implements SharesBoxPagesEventHan
       Iterator<Widget> it = shares.iterator();
       while (it.hasNext()) {
         ShareItem w = (ShareItem) it.next();
-        if (w.getData().getToken().equalsIgnoreCase(t.getToken())) {
+        if (w.getData().getToken().equals(t.getToken())) {
           w.removeFromParent();
+          break;
         }
       }
     }

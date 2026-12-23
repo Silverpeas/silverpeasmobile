@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.client.apps.sharesbox.pages.widgets;
 
+import org.silverpeas.mobile.client.apps.sharesbox.TicketLink;
+
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.AnchorElement;
 import com.google.gwt.dom.client.SpanElement;
@@ -93,7 +95,7 @@ public class ShareItem extends SelectableItem {
       @Override
       public void execute() {
         SharePage page = new SharePage();
-        page.setData(data);
+        page.setData(data, () -> ShareItem.this.setData(data));
         page.show();
       }
     });
@@ -115,7 +117,11 @@ public class ShareItem extends SelectableItem {
     date.setInnerText(fmt.format(dt));
     name.setInnerText(data.getName());
 
-    shareLink.setHref("/silverpeas/Ticket?Key=" + data.getToken());
+    if (!TicketLink.isActive(data)) {
+      shareLink.removeAttribute("href");
+      return;
+    }
+    shareLink.setHref(TicketLink.url(data));
     if (data.getSharedObjectType().equalsIgnoreCase("Attachment")) {
       shareLink.setAttribute("download", data.getName());
     } else {

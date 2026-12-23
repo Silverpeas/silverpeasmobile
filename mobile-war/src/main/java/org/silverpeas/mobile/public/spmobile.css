@@ -2422,6 +2422,7 @@ form .forms .fields > li:nth-child(even) {
 }
 
 #action-bloc a {
+  text-decoration: none;
   color: var(--main-font-color);
   line-height: 200%;
   font-size: 0.9em;
@@ -3850,3 +3851,30 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 }
 .community-panel > .gwt-CheckBox label { margin: 0; }
 .community-panel button:disabled { opacity: .55; }
+
+.ticket-link a {
+  margin: .5em 0 1.5em;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ticket-link [role="status"]:not(:empty) {
+  display: block;
+  margin-bottom: 1em;
+}
+.ticket-link button.btn-validate {
+  width: 100%;
+  margin: 0 0 1em;
+  font-family: inherit;
+  font-size: 1em;
+}
+
+.edit-share { padding: 1em; overflow-wrap: anywhere; }
+.edit-share > * { margin-bottom: .75em; }
+.edit-share input, .edit-share select, .edit-share button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+}
+.edit-share [role="alert"] { color: #a32020; }

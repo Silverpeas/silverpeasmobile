@@ -83,7 +83,7 @@ public class NetworkHelper {
     }-*/;
 
     public static native String getHostname() /*-{
-        return "https://" + location.hostname;
+        return $wnd.location.origin;
   }-*/;
 
   public static native boolean isOnline() /*-{

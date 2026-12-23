@@ -67,6 +67,16 @@ public class PageHistory implements ValueChangeHandler<String> {
     browserGoto(""+page.hashCode());
   }
 
+  public void replaceCurrent(PageContent page) {
+    hideCallback();
+    pages.pop().stop();
+    pages.push(page);
+    SpMobil.getMainPage().setContent(page, true);
+    page.setVisible(true);
+    Window.scrollTo(0, 0);
+    History.replaceItem(String.valueOf(page.hashCode()), false);
+  }
+
   private void hideCallback() {
     PageContent currentPage = null;
     try { currentPage = pages.peek(); } catch (EmptyStackException e) {}

@@ -53,6 +53,12 @@ import org.silverpeas.core.node.model.NodeDetail;
 import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.node.service.NodeService;
 import org.silverpeas.core.sharing.services.SharingServiceProvider;
+import org.silverpeas.core.sharing.model.Ticket;
+import org.silverpeas.core.admin.user.model.UserDetail;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.Date;
 import org.silverpeas.core.silverstatistics.access.service.StatisticService;
 import org.silverpeas.core.util.ServiceProvider;
 import org.silverpeas.core.util.file.FileServerUtils;
@@ -562,6 +568,9 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Path("tickets")
   public List<TicketDTO> getTickets(@PathParam("appId") String appId, List<TicketDTO> tickets) throws Exception {
     for (TicketDTO dto : tickets) {
+      if (dto.getEndDate() != null) {
+        dto.setEndDateStr(new SimpleDateFormat("yyyy-MM-dd").format(new Date(Long.parseLong(dto.getEndDate()))));
+      }
       if (dto.getSharedObjectType().equalsIgnoreCase("Node")) {
         NodeDetail node = NodeService.get().getDetail(new NodePK(dto.getSharedObjectId(), dto.getComponentId()));
         dto.setName(node.getName());
@@ -569,12 +578,76 @@ public class ServiceDocuments extends AbstractRestWebService {
         PublicationDetail pub = PublicationService.get().getDetail(new PublicationPK(dto.getSharedObjectId()));
         dto.setName(pub.getName());
       } else {
-        SimpleDocument doc = AttachmentServiceProvider.getAttachmentService().searchDocumentById(new SimpleDocumentPK(
-                dto.getSharedObjectId()), getUser().getUserPreferences().getLanguage());
-        dto.setName(doc.getFilename());
+        SimpleDocumentPK pk = new SimpleDocumentPK(dto.getSharedObjectId(), dto.getComponentId());
+        pk.setOldSilverpeasId(Long.parseLong(dto.getSharedObjectId()));
+        SimpleDocument doc = AttachmentServiceProvider.getAttachmentService()
+            .searchDocumentById(pk, getUser().getUserPreferences().getLanguage());
+        if (doc != null) {
+          dto.setName(doc.getFilename());
+        } else {
+          dto.setName(dto.getSharedObjectId());
+          dto.setValid("false");
+        }
       }
     }
     return tickets;
+  }
+
+  private Ticket ownedTicket(TicketDTO request) {
+    if (request == null || request.getToken() == null || request.getToken().isBlank()) {
+      throw new BadRequestException();
+    }
+    Ticket ticket = SharingServiceProvider.getSharingTicketService().getTicket(request.getToken());
+    if (ticket == null || !getUser().getId().equals(ticket.getCreatorId())) {
+      throw new NotFoundException();
+    }
+    return ticket;
+  }
+
+  @POST
+  @Produces(MediaType.APPLICATION_JSON)
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Path("updateticket")
+  public TicketDTO updateTicket(TicketDTO request) {
+    Ticket ticket = ownedTicket(request);
+    if ("0".equals(request.getValidity())) {
+      ticket.setAsUnlimited();
+    } else if ("1".equals(request.getValidity())) {
+      ZoneId zone = ZoneId.systemDefault();
+      try {
+        LocalDate day = LocalDate.parse(request.getEndDateStr() == null ? "" : request.getEndDateStr());
+        if (day.isBefore(LocalDate.now(zone)) || day.getYear() > 9999) {
+          throw new BadRequestException();
+        }
+        int limit = ticket.getNbAccessMax();
+        if (TicketDTO.supportsDownloadLimit(ticket.getSharedObjectType())) {
+          String value = request.getNbAccessMax();
+          limit = value == null || value.isBlank() ? 0 : Integer.parseInt(value);
+          if (limit < 0 || (limit > 0 && limit <= ticket.getNbAccess())) {
+            throw new BadRequestException();
+          }
+        }
+        ticket.setEndDate(Date.from(day.plusDays(1).atStartOfDay(zone).toInstant().minusMillis(1)));
+        ticket.setNbAccessMax(limit);
+      } catch (DateTimeParseException | NumberFormatException e) {
+        throw new BadRequestException();
+      }
+    } else {
+      throw new BadRequestException();
+    }
+    ticket.setLastModifier(UserDetail.from(getUser()));
+    ticket.setUpdateDate(new Date());
+    SharingServiceProvider.getSharingTicketService().updateTicket(ticket);
+    TicketDTO result = new TicketDTO();
+    result.setToken(ticket.getToken());
+    result.setNbAccess(String.valueOf(ticket.getNbAccess()));
+    result.setNbAccessMax(String.valueOf(ticket.getNbAccessMax()));
+    result.setValid(String.valueOf(ticket.isValid()));
+    if (ticket.getEndDate() != null) {
+      result.setEndDate(String.valueOf(ticket.getEndDate().getTime()));
+      result.setEndDateStr(new SimpleDateFormat("yyyy-MM-dd").format(ticket.getEndDate()));
+    }
+    return result;
   }
 
   @POST
@@ -582,8 +655,15 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Path("deletetickets")
   public List<TicketDTO> deleteTickets(@PathParam("appId") String appId, List<TicketDTO> tickets) throws Exception {
-    for (TicketDTO t : tickets) {
-      SharingServiceProvider.getSharingTicketService().deleteTicket(t.getToken());
+    if (tickets == null || tickets.isEmpty()) {
+      throw new BadRequestException();
+    }
+    java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+    for (TicketDTO request : tickets) {
+      keys.add(ownedTicket(request).getToken());
+    }
+    for (String token : keys) {
+      SharingServiceProvider.getSharingTicketService().deleteTicket(token);
     }
     return tickets;
   }

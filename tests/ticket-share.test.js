@@ -1,0 +1,61 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const source = fs.readFileSync('mobile-war/src/main/webapp/spmobile/ticket-share.js', 'utf8');
+const url = 'https://example.org:8443/silverpeas/Ticket?Key=test';
+const labels = {title:'Link', copy:'Copy', share:'Share',
+  manual:'Manual', failed:'Failed'};
+
+function render(navigator) {
+  const elements = {};
+  const createElement = tag => ({
+    tag, setAttribute() {}, appendChild(child) { elements[child.textContent || child.tag] = child; },
+  });
+  const document = {createElement};
+  const window = {getSelection: () => ({selectAllChildren(link) { elements.selected = link; }})};
+  vm.runInNewContext(source, {navigator, document, window});
+  window.showTicketLink(createElement('main'), url, labels, () => { elements.notified = true; });
+  return elements;
+}
+
+test('creation shares only the ticket URL, on request, preserving the port', async () => {
+  let payload;
+  const ui = render({share: data => { payload = data; }});
+  assert.equal(payload, undefined);
+  assert.equal(ui.dialog, undefined);
+  assert.equal(ui.section.className, 'field-link-share ticket-link');
+  assert.match(ui.Share.className, /btn-validate/);
+  assert.equal(ui[url].href, url);
+  await ui.Share.onclick();
+  assert.deepEqual({...payload}, {url});
+});
+
+test('inline copy works without native sharing', async () => {
+  let copied;
+  const ui = render({clipboard:{writeText: text => { copied = text; }}});
+  assert.equal(ui.Share, undefined);
+  assert.equal(ui.Close, undefined);
+  await ui.Copy.onclick();
+  assert.equal(copied, url);
+  assert.equal(ui.notified, true);
+  assert.equal(ui.span.textContent, '');
+});
+
+test('unsupported link and unavailable clipboard allow manual copying', async () => {
+  const ui = render({share() {}, canShare: () => false});
+  assert.equal(ui.Share, undefined);
+  await ui.Copy.onclick();
+  assert.equal(ui.notified, undefined);
+  assert.equal(ui.selected.href, url);
+  assert.equal(ui.span.textContent, labels.manual);
+});
+
+test('cancellation is silent and other errors leave copy available', async () => {
+  for (const name of ['AbortError', 'NotAllowedError']) {
+    const ui = render({share: async () => { throw {name}; }});
+    await ui.Share.onclick();
+    assert.equal(ui.span.textContent, name === 'AbortError' ? '' : labels.failed);
+    assert.ok(ui.Copy);
+  }
+});
