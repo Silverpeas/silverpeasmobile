@@ -34,11 +34,15 @@ html {
   scrollbar-width: none;
 }
 
+html.prevent-pull-refresh,
+html.prevent-pull-refresh body {
+  overscroll-behavior-y: none;
+}
+
 body {
   font-size: 12pt;
   line-height: 1em;
   font-family: Open Sans, sans-serif;
-  overscroll-behavior-y: contain;
 
   --main-bg-color: #ececec;
   --main-color : #7eb73b;

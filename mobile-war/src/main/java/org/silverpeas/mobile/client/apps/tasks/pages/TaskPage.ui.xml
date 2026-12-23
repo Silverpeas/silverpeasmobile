@@ -27,7 +27,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.tasks.resources.TasksMessages'/>
 
-  <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved ui-content ui-body-a">
     <h2><ui:text from="{msg.nameField}"/></h2>
 
     <div id="champs-statut">

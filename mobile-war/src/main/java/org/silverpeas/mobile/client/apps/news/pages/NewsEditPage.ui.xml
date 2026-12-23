@@ -29,7 +29,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.news.resources.NewsMessages' />
 
-  <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved content ui-content ui-body-a">
       <g:TextBox ui:field="title" styleName="title"/>
       <g:TextArea ui:field="description" styleName="description"/>
       <g:CheckBox ui:field="important" text="{msg.important}" styleName="important" value="true"/>

@@ -28,7 +28,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.classifieds.resources.ClassifiedsMessages'/>
 
-  <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved ui-content ui-body-a">
     <g:HTMLPanel tag="h2" ui:field="title"></g:HTMLPanel>
     <div id="champs-statut">
       <div class="ouverture-bulle"></div>

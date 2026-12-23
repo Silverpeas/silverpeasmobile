@@ -58,7 +58,7 @@ public class EditSharePage extends PageContent {
     attachment = TicketDTO.supportsDownloadLimit(ticket.getSharedObjectType());
     setPageTitle(msg.editTitle());
     FlowPanel form = new FlowPanel();
-    form.setStyleName("content ui-body-a edit-share");
+    form.setStyleName("content ui-body-a edit-share guard-unsaved");
     initWidget(form);
     form.add(new Label(ticket.getName()));
     validity.addItem(msg.permanent(), "0");

@@ -186,6 +186,7 @@
     }
   </script>
   <meta name="gwt:onLoadErrorFn" content="window.spOffline && window.spOffline.recoverModule">
+  <script src="refresh-guard.js"></script>
   <script src="offline.js"></script>
   <script src="ticket-share.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>

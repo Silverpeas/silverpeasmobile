@@ -29,7 +29,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.agenda.resources.AgendaMessages' />
 
-  <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved content ui-content ui-body-a">
 
     <span class="calendars">
       <label><ui:text from="{msg.calendarField}" /></label>

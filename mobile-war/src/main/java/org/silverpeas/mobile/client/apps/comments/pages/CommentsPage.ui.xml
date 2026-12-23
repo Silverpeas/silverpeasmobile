@@ -25,7 +25,7 @@
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
              xmlns:g="urn:import:com.google.gwt.user.client.ui"
              xmlns:components="urn:import:org.silverpeas.mobile.client.components">
-  <g:HTMLPanel ui:field="container" styleName="content comments">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved content comments">
     <h2 ui:field="title" class="publiName"></h2>
 
     <div id="add-comment">

@@ -28,7 +28,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.resourcesManager.resources.ResourcesManagerMessages' />
 
-  <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved content ui-content ui-body-a">
     <div id="resourcesManager" class="content-navigation" style="min-height:100vh;">
 		<ul class="forms-list">
 			<li>

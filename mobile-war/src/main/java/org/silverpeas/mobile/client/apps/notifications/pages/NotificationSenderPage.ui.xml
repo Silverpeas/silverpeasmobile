@@ -29,7 +29,7 @@
 
 
 
-    <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
+    <g:HTMLPanel ui:field="container" styleName="guard-unsaved ui-content ui-body-a">
 
         <label for="subject"><ui:safehtml from="{msg.subject}"/></label>
         <div class="ui-input-text publication">

@@ -29,7 +29,7 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.faq.resources.FaqMessages' />
 
-  <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved content ui-content ui-body-a">
     <g:ListBox ui:field="categoryList" styleName="category"/>
     <g:TextBox ui:field="question" styleName="question"/>
     <g:TextArea ui:field="description" styleName="description"/>

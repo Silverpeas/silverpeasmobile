@@ -28,7 +28,7 @@
 >
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages'/>
 
-  <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
+  <g:HTMLPanel ui:field="container" styleName="guard-unsaved ui-content ui-body-a">
     <label id="validityLabel" class="field-label"><ui:safehtml from="{msg.validityLabel}"/></label>
     <g:ListBox ui:field="validity" styleName="filter-list"></g:ListBox>
 
