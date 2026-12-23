@@ -3,6 +3,7 @@ package org.silverpeas.mobile.client.common;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Window;
+import org.silverpeas.mobile.client.pages.main.IosInstallPage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 
 public class PWAHelper {
@@ -25,6 +26,10 @@ public class PWAHelper {
     return !!($wnd.spMobilePwa && $wnd.spMobilePwa.canInstall());
   }-*/;
 
+  public static boolean canOfferIosGuide() {
+    return isSecureContext() && isIos() && isSafari() && !isInstalledApp();
+  }
+
   public static void installApp(ApplicationMessages messages) {
     requestInstallation(() -> showInstructions(messages));
   }
@@ -40,8 +45,10 @@ public class PWAHelper {
   private static void showInstructions(ApplicationMessages messages) {
     if (!isSecureContext()) {
       Window.alert(messages.installationRequiresHttps());
+    } else if (canOfferIosGuide()) {
+      new IosInstallPage(messages).show();
     } else if (isIos()) {
-      Window.alert(isSafari() ? messages.installationIos() : messages.installationOpenSafari());
+      Window.alert(messages.installationOpenSafari());
     } else {
       Window.alert(messages.installationBrowserMenu());
     }

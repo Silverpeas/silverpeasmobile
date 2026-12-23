@@ -289,18 +289,28 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
 
   private static void checkInstallation() {
     PWAHelper.addStateListener(() -> Scheduler.get().scheduleDeferred(() -> {
-      String cookie = Cookies.getCookie("ask_install");
-      if (!installationOffered && PWAHelper.canInstall() && !PWAHelper.isInstalledApp()
-          && (cookie == null || cookie.isEmpty())) {
-        installationOffered = true;
-        Command decline = () -> {
-          long days = Long.parseLong(ResourcesManager.getParam("displayInstallQuestionFrequency", "30"));
-          Date expires = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * days);
-          Cookies.setCookie("ask_install", "no", expires);
-        };
-        Snackbar.showConfirmation(msg.installation(), () -> PWAHelper.installApp(msg), decline, false);
-      }
+      if (PWAHelper.canInstall()) offerInstallation(false);
     }));
+  }
+
+  private static void offerInstallation(boolean ios) {
+    String cookie = Cookies.getCookie("ask_install");
+    if (installationOffered || PWAHelper.isInstalledApp() || (cookie != null && !cookie.isEmpty())) {
+      return;
+    }
+    installationOffered = true;
+    Command decline = () -> {
+      long days = Long.parseLong(ResourcesManager.getParam("displayInstallQuestionFrequency", "30"));
+      Date expires = new Date(System.currentTimeMillis() + 1000L * 60 * 60 * 24 * days);
+      Cookies.setCookie("ask_install", "no", expires);
+    };
+    Command install = () -> PWAHelper.installApp(msg);
+    if (ios) {
+      Snackbar.showStackedConfirmation(msg.installIosQuestion(), msg.installHow(), msg.installLater(),
+          install, decline);
+    } else {
+      Snackbar.showConfirmation(msg.installation(), install, decline, false);
+    }
   }
 
   private static void checkVersion() {
@@ -398,6 +408,10 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
           super.onSuccess(method, result);
           // send event to main home page
           EventBus.getInstance().fireEvent(new HomePageLoadedEvent(result));
+
+          if (PWAHelper.canOfferIosGuide() && PageHistory.getInstance().getCurrent() instanceof HomePage) {
+            offerInstallation(true);
+          }
 
           // caching for offline mode
           for (ShortCutLinkDTO shortCut : result.getShortCuts()) {

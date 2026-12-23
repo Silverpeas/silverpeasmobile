@@ -304,8 +304,35 @@ public interface ApplicationMessages extends Messages {
   @DefaultMessage("Pour installer cette application, ouvrez son adresse en HTTPS avec un certificat reconnu par votre appareil.")
   String installationRequiresHttps();
 
-  @DefaultMessage("Dans Safari, ouvrez Partager, puis Sur l’écran d’accueil et confirmez Ajouter. Si cette option est absente, ouvrez le site dans Safari plutôt que dans une autre application.")
-  String installationIos();
+  @DefaultMessage("Installer SPMobile sur votre appareil ?")
+  String installIosQuestion();
+
+  @DefaultMessage("Comment faire ?")
+  String installHow();
+
+  @DefaultMessage("Plus tard")
+  String installLater();
+
+  @DefaultMessage("Partager")
+  String installShare();
+
+  @DefaultMessage("Dans Safari, touchez le bouton de partage. Selon la disposition de Safari, ouvrez d’abord le menu « … ».")
+  String installShareHelp();
+
+  @DefaultMessage("Sur l’écran d’accueil")
+  String installHome();
+
+  @DefaultMessage("Faites défiler les actions et choisissez « Sur l’écran d’accueil ». Si cette option manque, touchez « Modifier les actions » en bas de la liste.")
+  String installHomeHelp();
+
+  @DefaultMessage("Ajouter")
+  String installAdd();
+
+  @DefaultMessage("Activez « Ouvrir comme app web » si cette option est proposée, puis touchez « Ajouter ».")
+  String installAddHelp();
+
+  @DefaultMessage("Ouvrez ensuite SPMobile depuis son icône sur l’écran d’accueil.")
+  String installFinish();
 
   @DefaultMessage("Ouvrez cette adresse dans Safari, puis Partager → Sur l’écran d’accueil → Ajouter.")
   String installationOpenSafari();

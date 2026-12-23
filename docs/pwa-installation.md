@@ -9,7 +9,9 @@ L’absence de `beforeinstallprompt` ne signifie plus que l’application est in
 
 - Si le navigateur fournit une proposition native, l’action l’ouvre directement
   depuis le clic utilisateur, une seule fois par événement.
-- Sur iPhone/iPad dans Safari : instructions Partager → Sur l’écran d’accueil → Ajouter.
+- Sur iPhone et iPad, dans Safari en HTTPS, un écran illustré explique comment
+  ouvrir « Partager », choisir « Sur l’écran d’accueil », activer « Ouvrir comme
+  app web » si cette option est proposée et confirmer avec « Ajouter ».
 - Sur iPhone/iPad dans un autre navigateur : invitation à ouvrir la même adresse dans Safari.
 - Autres navigateurs sans proposition native : instructions pour le menu Installer
   l’application / Ajouter à l’écran d’accueil, avec distinction possible entre
@@ -24,8 +26,13 @@ universelle ; la détection du mode installé est distincte de l’éligibilité
 ## Proposition ponctuelle
 
 `pwa-install.js` est chargé avant GWT et conserve un éventuel événement précoce.
-La proposition spmobile est déclenchée à l’arrivée de l’événement, sans délai
-fixe d’une seconde, et au maximum une fois par chargement de l’application.
+Sur les navigateurs qui proposent une installation native, SPMobile réagit à
+l’événement du navigateur. Dans Safari sur iOS, SPMobile attend le chargement
+de l’accueil après connexion. L’ouverture directe d’un contenu ne déclenche
+pas le guide. « Comment faire ? » ouvre les instructions dans SPMobile et
+« Plus tard » reporte la proposition de 30 jours par défaut. Le guide est aussi
+accessible depuis le menu. La proposition apparaît au maximum une fois par
+chargement et reste masquée en mode installé.
 Le cookie existant `ask_install` et `displayInstallQuestionFrequency` restent
 respectés pour cette proposition ponctuelle, sans masquer l’action du menu.
 

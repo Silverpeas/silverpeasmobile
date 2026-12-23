@@ -80,6 +80,16 @@ public class Snackbar {
     }
 
     public static void showConfirmation(String message, String yesLabel, String noLabel, Command yesCommand, Command noCommand, boolean buttonsCenter) {
+        showConfirmation(message, yesLabel, noLabel, yesCommand, noCommand, buttonsCenter, false);
+    }
+
+    public static void showStackedConfirmation(String message, String yesLabel, String noLabel,
+            Command yesCommand, Command noCommand) {
+        showConfirmation(message, yesLabel, noLabel, yesCommand, noCommand, false, true);
+    }
+
+    private static void showConfirmation(String message, String yesLabel, String noLabel,
+            Command yesCommand, Command noCommand, boolean buttonsCenter, boolean stacked) {
         SpMobil.getMainPage().freeze();
         BodyElement body = Document.get().getBody();
         DivElement div = Document.get().createDivElement();
@@ -110,6 +120,7 @@ public class Snackbar {
         Anchor.wrap(yes).addClickHandler(new ClickHandler() {
             @Override
             public void onClick(ClickEvent clickEvent) {
+                clickEvent.preventDefault();
                 if (yesCommand != null) yesCommand.execute();
                 close(0, div);
             }
@@ -117,11 +128,20 @@ public class Snackbar {
         Anchor.wrap(no).addClickHandler(new ClickHandler() {
             @Override
             public void onClick(ClickEvent clickEvent) {
+                clickEvent.preventDefault();
                 if (noCommand != null) noCommand.execute();
                 close(0, div);
             }
         });
-        messageContainer.getStyle().setWidth(actions.getOffsetLeft() - messageContainer.getOffsetLeft(), Style.Unit.PX);
+        if (stacked) {
+            div.addClassName("stacked-confirmation");
+            div.setAttribute("role", "dialog");
+            div.setAttribute("aria-label", message);
+            yes.setHref("#");
+            no.setHref("#");
+        } else {
+            messageContainer.getStyle().setWidth(actions.getOffsetLeft() - messageContainer.getOffsetLeft(), Style.Unit.PX);
+        }
     }
 
 }
