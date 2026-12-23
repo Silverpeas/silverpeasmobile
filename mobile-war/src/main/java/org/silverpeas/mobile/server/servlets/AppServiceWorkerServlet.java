@@ -53,7 +53,7 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       response.setHeader("Pragma", "no-cache");
       ServletContext context = getServletContext();
       PrintWriter out = response.getWriter();
-      String version = request.getServletContext().getInitParameter("SILVERPEAS_VERSION");
+      String version = MobileVersion.get(context);
       out.println("const OFFLINE_VERSION = '" + version + "';");
 
       String ressources = "";

@@ -67,6 +67,7 @@ public final class PushNotificationsManager {
   }-*/;
 
   public static native void beforeLogout(Runnable next) /*-{
+    if ($wnd.spUpdate) $wnd.spUpdate.stop();
     $wnd.spPushUser = null;
     var done = $entry(function() { next.@java.lang.Runnable::run()(); });
     if (!$wnd.spPush) { done(); return; }

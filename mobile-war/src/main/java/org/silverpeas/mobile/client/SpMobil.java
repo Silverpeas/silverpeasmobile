@@ -285,6 +285,23 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     }
   }
 
+  public static void startUpdateChecks() {
+    watchUpdates(() -> Snackbar.showStackedConfirmation(msg.updateAvailable(), msg.updateNow(),
+        msg.installLater(), () -> answerUpdate(true), () -> answerUpdate(false)));
+  }
+
+  private static native void watchUpdates(Command offer) /*-{
+    if ($wnd.spUpdate) {
+      $wnd.spUpdate.start($entry(function() {
+        offer.@com.google.gwt.user.client.Command::execute()();
+      }));
+    }
+  }-*/;
+
+  private static native void answerUpdate(boolean accept) /*-{
+    $wnd.spUpdate.answer(accept);
+  }-*/;
+
   private static boolean installationOffered = false;
 
   private static void checkInstallation() {

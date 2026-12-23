@@ -38,6 +38,17 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   --%>
 
+<%@ page import="org.silverpeas.mobile.server.servlets.MobileVersion" %>
+<%
+  String mobileVersion = MobileVersion.get(application);
+  if ("true".equals(request.getParameter("appVersion"))) {
+    response.setContentType("text/plain;charset=UTF-8");
+    response.setHeader("Cache-Control", "no-store");
+    out.clearBuffer();
+    out.print(mobileVersion);
+    return;
+  }
+%>
 <!doctype html>
 <html>
 <head>
@@ -187,6 +198,7 @@
   </script>
   <meta name="gwt:onLoadErrorFn" content="window.spOffline && window.spOffline.recoverModule">
   <script src="refresh-guard.js"></script>
+  <script src="app-update.js" data-version="<%=mobileVersion%>"></script>
   <script src="offline.js"></script>
   <script src="ticket-share.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>

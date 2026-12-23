@@ -68,6 +68,8 @@
     return false;
   }
 
+  window.spHasUnsavedChanges = dirty;
+
   function warn(event) {
     if (!dirty()) return;
     event.preventDefault();

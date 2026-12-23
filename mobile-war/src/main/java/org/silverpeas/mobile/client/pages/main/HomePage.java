@@ -74,6 +74,7 @@ public class HomePage extends PageContent
     EventBus.getInstance().addHandler(AbstractNavigationPagesEvent.TYPE, this);
     Config conf = SpMobil.getConfiguration();
     PushNotificationsManager.start();
+    SpMobil.startUpdateChecks();
   }
 
   @Override

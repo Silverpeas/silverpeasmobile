@@ -313,6 +313,12 @@ public interface ApplicationMessages extends Messages {
   @DefaultMessage("Plus tard")
   String installLater();
 
+  @DefaultMessage("Une nouvelle version de SPMobile est disponible.")
+  String updateAvailable();
+
+  @DefaultMessage("Mettre à jour")
+  String updateNow();
+
   @DefaultMessage("Partager")
   String installShare();
 
