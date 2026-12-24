@@ -51,6 +51,7 @@ import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.navigation.PageHistory;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.pages.main.ShareApplicationPage;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.base.events.page.*;
 import org.silverpeas.mobile.client.components.base.widgets.AvatarUpload;
@@ -71,8 +72,8 @@ public class NavigationMenu extends Composite implements PageEventHandler {
   private static NavigationMenuUiBinder uiBinder = GWT.create(NavigationMenuUiBinder.class);
 
   @UiField HTMLPanel container, user;
-  @UiField Anchor home, disconnect, updateStatus, help, config, calendar, notifications, shares, install;
-  @UiField LIElement installItem;
+  @UiField Anchor home, disconnect, updateStatus, help, config, calendar, notifications, shares, install, shareApplication;
+  @UiField LIElement installItem, shareApplicationItem;
   @UiField SpanElement iconInstall;
   private JavaScriptObject installationSubscription;
   @UiField SpanElement status, iconHelp, iconSettings, iconHome, iconLogout, iconUserCalendar, iconInbox, iconShareBox;
@@ -115,6 +116,9 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     iconLogout.setInnerHTML(resources.logout().getText());
     iconHome.setInnerHTML(resources.home().getText());
     iconInstall.setInnerHTML(resources.install().getText());
+    if (!Boolean.parseBoolean(ResourcesManager.getParam("application.share.enabled", "true"))) {
+      shareApplicationItem.getStyle().setDisplay(Style.Display.NONE);
+    }
     updateInstallationVisibility();
     iconUserCalendar.setInnerHTML(resources.usercalendar().getText());
     iconInbox.setInnerHTML(resources.inbox().getText());
@@ -145,6 +149,13 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     } else {
       installItem.getStyle().clearDisplay();
     }
+  }
+
+  @UiHandler("shareApplication")
+  protected void shareApplication(ClickEvent event) {
+    event.preventDefault();
+    SpMobil.getMainPage().closeMenu();
+    new ShareApplicationPage(msg).show();
   }
 
   @UiHandler("install")

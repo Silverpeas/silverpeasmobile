@@ -71,6 +71,10 @@
           <span ui:field="iconInstall"></span>
           <g:Anchor ui:field="install" styleName="ui-link" text="{msg.installation}" href="#"/>
         </li>
+        <li ui:field="shareApplicationItem" class="menu-share-application">
+          <span aria-hidden="true" class="share-qr-icon"></span>
+          <g:Anchor ui:field="shareApplication" styleName="ui-link" text="{msg.shareApplication}" href="#"/>
+        </li>
         <li id="menu-help">
           <span ui:field="iconHelp"></span>
           <g:Anchor ui:field="help" styleName="ui-link" text="{msg.help}"/>

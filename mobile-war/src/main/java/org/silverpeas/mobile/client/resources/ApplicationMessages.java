@@ -301,6 +301,22 @@ public interface ApplicationMessages extends Messages {
 
   @DefaultMessage("Installer l''application")
   String installation();
+
+  @DefaultMessage("Partager l’application")
+  String shareApplication();
+
+  @DefaultMessage("Scannez ce QR code avec votre téléphone pour ouvrir l’application.")
+  String shareAppHint();
+
+  @DefaultMessage("Copier le lien")
+  String shareAppCopy();
+
+  @DefaultMessage("Impossible de copier le lien.")
+  String shareAppCopyFailed();
+
+  @DefaultMessage("Partager le lien")
+  String shareAppLink();
+
   @DefaultMessage("Pour installer cette application, ouvrez son adresse en HTTPS avec un certificat reconnu par votre appareil.")
   String installationRequiresHttps();
 

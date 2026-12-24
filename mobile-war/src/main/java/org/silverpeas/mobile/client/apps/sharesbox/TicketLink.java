@@ -62,8 +62,13 @@ public final class TicketLink {
   public static void show(Element container, TicketDTO ticket) {
     if (ticket.getToken() != null && !ticket.getToken().isEmpty()) {
       render(container, url(ticket), msg.link(),
-          msg.copy(), msg.nativeShare(), msg.manualCopy(), msg.shareFailed());
+          msg.copy(), msg.nativeShare(), msg.manualCopy(), msg.shareFailed(), false);
     }
+  }
+
+  public static void showApplicationLink(Element container, String url, String copy, String share,
+      String copyFailed) {
+    render(container, url, msg.link(), copy, share, copyFailed, msg.shareFailed(), true);
   }
 
   public static void showCode(Element container, String code) {
@@ -86,9 +91,9 @@ public final class TicketLink {
   }
 
   private static native void render(Element container, String url, String title, String copy,
-      String share, String manual, String failed) /*-{
+      String share, String manual, String failed, boolean actionsOnly) /*-{
     $wnd.showTicketLink(container, url, {title:title, copy:copy, share:share,
-      manual:manual, failed:failed}, $entry(function () {
+      manual:manual, failed:failed, actionsOnly:actionsOnly}, $entry(function () {
         @org.silverpeas.mobile.client.apps.sharesbox.TicketLink::copied()();
       }));
   }-*/;

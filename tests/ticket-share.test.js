@@ -7,7 +7,7 @@ const url = 'https://example.org:8443/silverpeas/Ticket?Key=test';
 const labels = {title:'Link', copy:'Copy', share:'Share',
   manual:'Manual', failed:'Failed'};
 
-function render(navigator) {
+function render(navigator, options = {}) {
   const elements = {};
   const createElement = tag => ({
     tag, setAttribute() {}, appendChild(child) { elements[child.textContent || child.tag] = child; },
@@ -15,7 +15,7 @@ function render(navigator) {
   const document = {createElement};
   const window = {getSelection: () => ({selectAllChildren(link) { elements.selected = link; }})};
   vm.runInNewContext(source, {navigator, document, window});
-  window.showTicketLink(createElement('main'), url, labels, () => { elements.notified = true; });
+  window.showTicketLink(createElement('main'), url, {...labels, ...options}, () => { elements.notified = true; });
   return elements;
 }
 
@@ -87,4 +87,21 @@ test('the code is rendered as text and shared separately from the link', async (
   assert.deepEqual({...payload}, {text:code});
   await elements.Copy.onclick();
   assert.equal(copied, code);
+});
+
+test('actions-only sharing never displays the URL, even on clipboard failure', async () => {
+  let payload, copied;
+  const ui = render({share: data => { payload = data; },
+    clipboard: {writeText: value => { copied = value; }}}, {actionsOnly:true});
+  assert.equal(ui[url], undefined);
+  await ui.Copy.onclick();
+  await ui.Share.onclick();
+  assert.equal(copied, url);
+  assert.deepEqual({...payload}, {url});
+  assert.ok(ui.notified);
+  const unsupported = render({}, {actionsOnly:true});
+  await unsupported.Copy.onclick();
+  assert.equal(unsupported.span.textContent, labels.manual);
+  assert.equal(unsupported[url], undefined);
+  assert.equal(unsupported.selected, undefined);
 });

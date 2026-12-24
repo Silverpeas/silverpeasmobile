@@ -53,14 +53,17 @@
       control.onclick = action;
     }
 
-    add('div', labels.title).className = 'field-label';
-    const link = add(isCode ? 'code' : 'a', value);
-    if (isCode) {
-      add('p', labels.hint);
-    } else {
-      link.href = value;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
+    let link;
+    if (!labels.actionsOnly) {
+      add('div', labels.title).className = 'field-label';
+      link = add(isCode ? 'code' : 'a', value);
+      if (isCode) {
+        add('p', labels.hint);
+      } else {
+        link.href = value;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
     }
     const status = add('span', '');
     status.setAttribute('role', 'status');
@@ -69,6 +72,7 @@
         await navigator.clipboard.writeText(value);
       } catch (error) {
         status.textContent = labels.manual;
+        if (!link) return;
         const selection = window.getSelection();
         if (selection) selection.selectAllChildren(link);
         return;

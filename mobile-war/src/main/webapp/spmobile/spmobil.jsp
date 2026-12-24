@@ -215,6 +215,7 @@
   <script src="app-update.js" data-version="<%=mobileVersion%>"></script>
   <script src="offline.js"></script>
   <script src="ticket-share.js"></script>
+  <script src="app-qr.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/ckeditor/ckeditor.js"></script>
   <link  href="<%=appUrl%>/spmobile/cropjs/cropper.min.css" rel="stylesheet">

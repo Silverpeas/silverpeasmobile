@@ -4030,3 +4030,47 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
   background: var(--white);
   border-left: 4px solid var(--main-color);
 }
+
+#actions-menu .share-qr-icon {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  background: var(--main-color);
+  --qr-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M2 2h9v9H2zM4 4v5h5V4zM13 2h9v9h-9zM15 4v5h5V4zM2 13h9v9H2zM4 15v5h5v-5zM5 5h3v3H5zM16 5h3v3h-3zM5 16h3v3H5zM13 13h4v4h-4zM19 13h3v3h-3zM17 17h3v3h-3zM13 19h2v3h-2zM20 20h2v2h-2z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--qr-mask) center / contain no-repeat;
+  mask: var(--qr-mask) center / contain no-repeat;
+}
+
+.share-application { text-align: center; padding: 1em; box-sizing: border-box; }
+.share-application .share-app-hint {
+  font-size: 1.1em;
+  line-height: 1.4;
+  margin: 0 auto 1em;
+  max-width: 24em;
+}
+.share-application canvas {
+  display: block;
+  width: min(100%, 290px, 42vh);
+  height: auto;
+  margin: 0 auto;
+  image-rendering: pixelated;
+}
+.share-application .ticket-link {
+  padding: 0;
+  background: transparent;
+  max-width: 24em;
+  margin: 1.4em auto 0;
+}
+.share-application .ticket-link button.btn-validate {
+  min-height: 46px;
+  border-radius: 0;
+  margin-bottom: .65em;
+  box-shadow: none;
+  background: var(--main-color);
+  color: #111 !important;
+  border: 0;
+}
+.share-application .ticket-link button:first-of-type:not(:last-of-type) {
+  border: 1px solid var(--main-color);
+  background: var(--white);
+}
