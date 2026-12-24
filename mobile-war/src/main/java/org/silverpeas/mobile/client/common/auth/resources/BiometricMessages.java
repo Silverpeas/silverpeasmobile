@@ -35,4 +35,6 @@ public interface BiometricMessages extends Messages {
     String authFailed();
 
     String unavailable();
+
+    String unlock();
 }

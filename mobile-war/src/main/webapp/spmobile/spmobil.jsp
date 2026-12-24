@@ -55,6 +55,19 @@
   <meta http-equiv="content-type" content="text/html; charset=UTF-8"/>
   <meta name="robots" content="noindex">
   <style>
+    #sp-biometric-retry {
+      position: fixed;
+      z-index: 2147483647;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 28px;
+      border: 0;
+      border-radius: 0;
+      background: var(--main-color, #7eb73b);
+      color: #111;
+      font: 600 16px sans-serif;
+    }
     html[data-biometric-locked] body {
       filter: blur(16px) !important;
       -webkit-filter: blur(16px) !important;
@@ -197,6 +210,7 @@
     }
   </script>
   <meta name="gwt:onLoadErrorFn" content="window.spOffline && window.spOffline.recoverModule">
+  <script src="biometric-lock.js"></script>
   <script src="refresh-guard.js"></script>
   <script src="app-update.js" data-version="<%=mobileVersion%>"></script>
   <script src="offline.js"></script>

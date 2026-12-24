@@ -253,24 +253,42 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
         Window.alert(biometricMessages.unavailable());
         return;
       }
-      if (registered) {
+      BiometricMessages messages = GWT.create(BiometricMessages.class);
+      if (initBiometricLock(messages.unlock())) {
+        if (!registered) {
+          setBiometricLocked(false);
+          BiometricAuthHelper.register();
+        }
+      } else if (registered) {
+        // An older offline shell may still lack the lock script.
         setBiometricLocked(true);
         BiometricAuthHelper.loginLocal(success -> {
-          if (!success) {
-            BiometricMessages biometricMessages = GWT.create(BiometricMessages.class);
-            Window.alert(biometricMessages.authFailed());
-            return;
-          }
-          setBiometricLocked(false);
+          if (success) setBiometricLocked(false);
+          else Window.alert(messages.authFailed());
         });
       } else {
-        setBiometricLocked(false);
         BiometricAuthHelper.register();
       }
     } else {
       setBiometricLocked(false);
     }
   }
+
+  private static native boolean initBiometricLock(String label) /*-{
+    if (!$wnd.spBiometricLock) return false;
+    $wnd.spBiometricLock(label, $entry(function() {
+      @org.silverpeas.mobile.client.SpMobil::requestUnlock()();
+    }));
+    return true;
+  }-*/;
+
+  private static void requestUnlock() {
+    BiometricAuthHelper.loginLocal(SpMobil::finishUnlock);
+  }
+
+  private static native void finishUnlock(boolean success) /*-{
+    $wnd.spUnlockResult(success);
+  }-*/;
 
   private static void setBiometricLocked(boolean locked) {
     Element html = Document.get().getDocumentElement();
