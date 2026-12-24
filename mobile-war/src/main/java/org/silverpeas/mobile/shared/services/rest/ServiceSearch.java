@@ -67,6 +67,18 @@ public class ServiceSearch extends AbstractService {
             callback);
   }
 
+  public void search(String query, String spaceId, String axisValues,
+      RestCallback<List<ResultDTO>> callback) {
+    String url = SERVICES + "mobile/search?query=" + encode(query);
+    if (!spaceId.isEmpty()) {
+      url += "&spaceId=" + encode(spaceId);
+    }
+    if (!axisValues.isEmpty()) {
+      url += "&axisValues=" + encode(axisValues);
+    }
+    get(url, this::mapResults, callback);
+  }
+
   private List<ResultDTO> mapResults(Object result) {
     return mapArray(result, ResultDTO::fromJSON);
   }

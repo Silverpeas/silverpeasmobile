@@ -89,6 +89,7 @@ final class SearchRegistry {
     String type = row.getType();
     if (type == null || row.getComponentId() == null || row.getTitle() == null ||
         row.getTitle().trim().isEmpty() || row.getId() == null) return null;
+    if (Folder.name().equals(type) || Album.name().equals(type)) type = Node.name();
     if ("CalendarEvent".equals(type)) type = Event.name();
     if (type.startsWith(Attachment.name())) {
       if (row.getTitle().matches("[0-9]+wysiwyg(_[a-zA-Z_-]+)?[.]txt")) return null;

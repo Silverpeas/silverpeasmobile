@@ -102,6 +102,12 @@ public class SearchResultPage extends PageContent {
     focusQuery();
   }
 
+  public void open(String text, String spaceId, String axisValues) {
+    input.setText(text);
+    show();
+    search(spaceId, axisValues);
+  }
+
   private void resetView() {
     tabs.setVisible(false);
     summary.setVisible(false);
@@ -187,8 +193,13 @@ public class SearchResultPage extends PageContent {
   }
 
   private void search() {
+    search("", "");
+  }
+
+  private void search(String spaceId, String axisValues) {
+    boolean scoped = !spaceId.isEmpty() || !axisValues.isEmpty();
     String text = input.getText().trim();
-    if (text.isEmpty()) {
+    if (text.isEmpty() && axisValues.isEmpty()) {
       edit();
       focusQuery();
       return;
@@ -197,12 +208,16 @@ public class SearchResultPage extends PageContent {
     category = "";
     input.setFocus(false);
     resetView();
-    if (!history.add(text)) Snackbar.showWithCloseButton(msg.storageError(), Snackbar.INFO);
+    if (!text.isEmpty() && !history.add(text)) Snackbar.showWithCloseButton(msg.storageError(), Snackbar.INFO);
     status("sr-loading", msg.loading(), null);
     new SearchCallback() {
       @Override public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceSearch().search(text, this);
+        if (scoped) {
+          ServicesLocator.getServiceSearch().search(text, spaceId, axisValues, this);
+        } else {
+          ServicesLocator.getServiceSearch().search(text, this);
+        }
       }
       @Override public void onSuccess(RestMethod method, List<ResultDTO> results) {
         super.onSuccess(method, results);
@@ -223,7 +238,7 @@ public class SearchResultPage extends PageContent {
             model.space = model.app = model.period = model.since = "";
             model.scope.clear();
             for (ResultDTO entry : scope) model.scope.put(entry.getId(), entry);
-            model.load(query, results);
+            model.load(query, results, !scoped);
             render();
           }
         }.attempt();

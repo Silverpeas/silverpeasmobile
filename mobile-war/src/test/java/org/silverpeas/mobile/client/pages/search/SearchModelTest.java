@@ -56,6 +56,13 @@ class SearchModelTest {
     assertFalse(model.matches(hit, "", "", "2026-01-01"));
   }
 
+  @Test void taxonomyOnlySearchDoesNotAddEverySpaceToResults() {
+    space("WA1", "WA0");
+    model.scope.get("WA1").setTitle("Direction");
+    model.load("", java.util.List.of(), false);
+    assertTrue(model.hits.isEmpty());
+  }
+
   @Test void invalidSettingsFallBack() {
     assertEquals(25, SearchModel.positive("0", 25));
     assertEquals(25, SearchModel.positive("none", 25));

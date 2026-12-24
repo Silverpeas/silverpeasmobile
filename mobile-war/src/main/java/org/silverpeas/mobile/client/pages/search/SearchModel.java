@@ -62,6 +62,10 @@ final class SearchModel {
   }
 
   void load(String query, List<ResultDTO> results) {
+    load(query, results, true);
+  }
+
+  void load(String query, List<ResultDTO> results, boolean includeNavigation) {
     hits.clear();
     paths.clear();
     for (ResultDTO row : results) {
@@ -70,6 +74,8 @@ final class SearchModel {
       SearchRegistry rule = SearchRegistry.resolve(row);
       if (rule != null) hits.add(new Hit(rule, row, origin.getId(), origin.getComponentId()));
     }
+    // A widget's filters apply to content, not to names in the global navigation tree.
+    if (!includeNavigation) return;
     for (ResultDTO row : scope.values()) {
       SearchRegistry rule = SearchRegistry.resolve(row);
       if (rule == null || !row.getTitle().toLowerCase().contains(query.toLowerCase())) continue;

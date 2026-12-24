@@ -1,0 +1,506 @@
+/*
+ * Copyright (C) 2000 - 2025 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/* Aurora widgets share the page with the native space and application navigation. */
+.has-aurora-homepage > :not(.aurora-mobile-homepage):not(#spaces) {
+  display: none;
+}
+
+.has-aurora-homepage > .aurora-mobile-homepage {
+  order: -1;
+}
+
+.aurora-mobile-homepage {
+  --widget-accent: #385e19;
+  --widget-tint: #f0f6e8;
+  --widget-divider: #dce5d5;
+  color: var(--main-font-color);
+  text-shadow: none;
+}
+
+.aurora-mobile-row {
+  display: flex;
+  gap: 1rem;
+}
+
+.aurora-mobile-zone {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.aurora-mobile-widget {
+  margin-bottom: 1rem;
+  padding: clamp(.875rem, 3vw, 1.25rem);
+  border: 1px solid var(--widget-divider);
+  background: var(--white);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+
+.aurora-mobile-widget > h2 {
+  margin: 0 0 .75rem;
+  padding-inline-start: .625rem;
+  border-inline-start: .25rem solid var(--main-color);
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.aurora-mobile-widget img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
+.homepage-image-frame {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.homepage-image-frame.image-width-full { width: 100%; }
+.homepage-image-frame.image-width-wide { width: 75%; }
+.homepage-image-frame.image-width-half { width: 50%; }
+.homepage-image-frame.image-align-center { margin-inline: auto; }
+.homepage-image-frame.image-align-right { margin-left: auto; }
+
+.homepage-image-frame > a,
+.homepage-image-frame img {
+  display: block;
+  max-width: 100%;
+}
+
+.homepage-image-frame img {
+  height: auto;
+  object-fit: contain;
+}
+
+.homepage-image-frame:not(.image-width-original) img,
+.homepage-image-frame:not(.image-ratio-original) img { width: 100%; }
+.homepage-image-frame.image-ratio-landscape img { aspect-ratio: 16 / 9; }
+.homepage-image-frame.image-ratio-square img { aspect-ratio: 1; }
+.homepage-image-frame.image-ratio-portrait img { aspect-ratio: 3 / 4; }
+.homepage-image-frame.image-fit-cover img { object-fit: cover; }
+
+.homepage-image-frame.image-pixel-width {
+  width: calc(var(--image-pixel-width) * 1px);
+}
+
+.homepage-image-frame.image-pixel-width img { width: 100%; }
+
+.homepage-image-frame.image-pixel-height:not(.image-pixel-width) img {
+  height: calc(var(--image-pixel-height) * 1px);
+}
+
+.homepage-image-frame.image-width-original.image-pixel-height:not(.image-pixel-width) img {
+  width: auto;
+}
+
+.homepage-image-frame.image-pixel-width.image-pixel-height img {
+  aspect-ratio: var(--image-pixel-width) / var(--image-pixel-height);
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) {
+  overflow: hidden;
+}
+
+.homepage-image-frame.image-fit-cover:is(:not(.image-ratio-original), .image-pixel-width.image-pixel-height) img {
+  object-position: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  transform-origin: var(--image-crop-x, 50%) var(--image-crop-y, 50%);
+  scale: var(--image-crop-zoom, 100%);
+}
+
+.aurora-mobile-widget > .gwt-HTML > :first-child {
+  margin-block-start: 0;
+}
+
+.aurora-mobile-widget > .gwt-HTML > :last-child {
+  margin-block-end: 0;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li + li {
+  border-block-start: 1px solid var(--widget-divider);
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li > a {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: .5rem .125rem;
+  color: var(--widget-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.aurora-mobile-widget:not([data-widget-type="html"]) > .gwt-HTML > ul > li > a:hover {
+  text-decoration: underline;
+}
+
+.aurora-mobile-widget a:focus-visible {
+  outline: 2px solid var(--widget-accent);
+  outline-offset: -2px;
+}
+
+.aurora-mobile-widget:is([data-widget-type="news"], [data-widget-type="subscriptions"])
+    li > a > img {
+  flex: none;
+  width: min(45%, 12rem);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] > .gwt-HTML > .homepage-news-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] .homepage-news-slider > li {
+  grid-area: 1 / 1;
+  min-width: 0;
+  border: 0;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] .homepage-news-slider[data-active] {
+  touch-action: pan-y pinch-zoom;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] .homepage-news-slider[data-active]
+    > li:not(.is-active) {
+  visibility: hidden;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] > .gwt-HTML > .homepage-news-slider > li > a {
+  display: block;
+  padding-inline: 0;
+}
+
+.aurora-mobile-widget[data-widget-type="news"] > .gwt-HTML > .homepage-news-slider > li > a > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-block-end: .5rem;
+}
+
+.aurora-mobile-widget .aurora-mobile-news-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  margin-block-start: .5rem;
+}
+
+.aurora-mobile-widget .aurora-mobile-news-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--widget-accent);
+  border-radius: 4px;
+  background: var(--widget-tint);
+  color: var(--widget-accent);
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.aurora-mobile-widget .aurora-mobile-news-controls button:focus-visible {
+  outline: 2px solid var(--widget-accent);
+  outline-offset: 2px;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(78%, 16rem);
+  gap: .75rem;
+  padding-block-end: .5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul > li {
+  border: 0;
+  scroll-snap-align: start;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul:has(> li:only-child) {
+  grid-auto-columns: min(100%, 16rem);
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] > .gwt-HTML > ul > li > a {
+  display: block;
+  padding: 0 0 .25rem;
+  font-size: .875rem;
+  font-weight: normal;
+}
+
+.aurora-mobile-widget[data-widget-type="medias"] li > a > img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-block-end: .25rem;
+  object-fit: contain;
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget:is([data-widget-type="news"], [data-widget-type="medias"],
+    [data-widget-type="shortcuts"], [data-widget-type="subscriptions"]) li > a > img + br {
+  display: none;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .5rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul > li {
+  display: flex;
+  border: 0;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > ul > li > a {
+  flex: 1;
+  padding: .625rem;
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] li > a > img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML >
+    :is(.homepage-shortcuts-icons, .homepage-shortcuts-cards) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-icons img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-buttons a {
+  justify-content: center;
+  border: 1px solid currentColor;
+  font-weight: 600;
+  text-align: center;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] :is(.homepage-shortcuts-tiles, .homepage-shortcuts-cards) a {
+  flex-direction: column;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-tiles a {
+  justify-content: center;
+  text-align: center;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-cards a {
+  align-items: stretch;
+  border: 1px solid var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-cards img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > .homepage-shortcuts-launcher {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5rem), 1fr));
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-launcher li > a {
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-launcher a:not(:has(img))::before {
+  content: "↗";
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.25rem;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] > .gwt-HTML > .homepage-shortcuts-banners {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners li > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: .25rem .75rem;
+  overflow-wrap: anywhere;
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners a:has(img) {
+  grid-template-columns: min(30%, 6rem) minmax(0, 1fr);
+}
+
+.aurora-mobile-widget[data-widget-type="shortcuts"] .homepage-shortcuts-banners li > a > img {
+  grid-row: span 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget:is([data-widget-type="users"], [data-widget-type="selectedUsers"], [data-widget-type="spaceAdmins"]) > .gwt-HTML > ul > li {
+  display: flow-root;
+  padding: .625rem 0;
+}
+
+.aurora-mobile-widget:is([data-widget-type="users"], [data-widget-type="selectedUsers"], [data-widget-type="spaceAdmins"]) li > img {
+  float: inline-start;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-inline-end: .75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.aurora-mobile-widget:is([data-widget-type="users"], [data-widget-type="selectedUsers"], [data-widget-type="spaceAdmins"]) li > img + br {
+  display: none;
+}
+
+.aurora-mobile-widget[data-widget-type="events"] > .gwt-HTML > p,
+.aurora-mobile-widget[data-widget-type="ephemeris"] > .gwt-HTML > p:first-child {
+  margin-block-end: .25rem;
+  color: var(--widget-accent);
+  font-weight: 700;
+}
+
+.aurora-mobile-widget[data-widget-type="ephemeris"] {
+  background: var(--widget-tint);
+}
+
+.aurora-mobile-widget[data-widget-type="ephemeris"] > .gwt-HTML > p + p {
+  margin-block-start: 0;
+}
+
+@media (max-width: 640px) {
+  .aurora-mobile-row {
+    display: block;
+  }
+}
+
+.aurora-mobile-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.aurora-mobile-search input[type="search"] {
+  flex: 1 1 10rem;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.aurora-mobile-search-filters {
+  display: grid;
+  flex: 1 0 100%;
+  gap: .5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  min-width: 0;
+}
+
+.aurora-mobile-search-filters select {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  width: 100%;
+}
+
+.aurora-mobile-search button {
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--widget-accent);
+  color: #fff;
+}
+
+.aurora-mobile-weather {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.aurora-mobile-weather select {
+  max-width: 100%;
+  min-height: 2.5rem;
+  justify-self: start;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #b5c5b0;
+  border-radius: 0;
+  background: #fff;
+  color: #242424;
+  font: inherit;
+}
+
+.aurora-mobile-weather [role="status"]:empty,
+.aurora-mobile-weather-days:empty {
+  display: none;
+}
+
+.aurora-mobile-weather-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem;
+}
+
+.aurora-mobile-weather-day {
+  padding: 0.65rem 0.5rem;
+  border: 1px solid #d6e0d1;
+  background: #f4f7f3;
+  color: #263723;
+  text-align: center;
+}
+
+.aurora-mobile-widget .aurora-mobile-weather-day img {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  margin: 0.25rem auto;
+  object-fit: contain;
+}
+
+.aurora-mobile-weather-temperatures {
+  font-weight: 700;
+}

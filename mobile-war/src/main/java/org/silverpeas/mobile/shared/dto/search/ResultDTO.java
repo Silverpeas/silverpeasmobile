@@ -90,7 +90,8 @@ public class ResultDTO implements Serializable{
   public static ResultDTO fromJSON(JsPropertyMap<Object> json) {
     ResultDTO dto = new ResultDTO();
     dto.setId((String) json.get("id"));
-    dto.setTitle((String) json.get("name"));
+    // Core search uses "name", mobile widget search serializes "title".
+    dto.setTitle((String) (json.get("name") != null ? json.get("name") : json.get("title")));
     dto.description = (String) json.get("description");
     dto.creationDate = (String) json.get("creationDate");
     dto.updateDate = (String) json.get("updateDate");

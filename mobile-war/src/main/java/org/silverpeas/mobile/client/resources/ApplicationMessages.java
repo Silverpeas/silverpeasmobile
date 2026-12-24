@@ -389,4 +389,7 @@ public interface ApplicationMessages extends Messages {
   String communityConfirm();
   String offlineMode();
   String connectionRestored();
+
+  @DefaultMessage("Ville")
+  String weatherCity();
 }

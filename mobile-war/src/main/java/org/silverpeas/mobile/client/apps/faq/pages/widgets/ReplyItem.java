@@ -67,12 +67,12 @@ public class ReplyItem extends Composite implements FaqPagesEventHandler {
     EventBus.getInstance().addHandler(AbstractFaqPagesEvent.TYPE, this);
   }
 
-  public void setData(ReplyDTO data) {
+  public void setData(ReplyDTO data, String componentId) {
     this.data = data;
     String html = "<h2 class='title'>" + data.getTitle() + "</h2>";
     html += "<span>" + data.getContent() + "</span>";
     content.setHTML(html);
-    EventBus.getInstance().fireEvent(new FaqAttachmentsLoadEvent(data.getId()));
+    EventBus.getInstance().fireEvent(new FaqAttachmentsLoadEvent(componentId, data.getId()));
   }
 
   @Override
