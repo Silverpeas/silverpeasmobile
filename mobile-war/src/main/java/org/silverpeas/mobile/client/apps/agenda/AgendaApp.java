@@ -56,41 +56,15 @@ import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 import org.silverpeas.mobile.shared.dto.navigation.Apps;
 import org.silverpeas.mobile.shared.dto.reminder.ReminderDTO;
 
+import org.silverpeas.mobile.client.common.navigation.PageHistory;
+import org.silverpeas.mobile.client.components.base.PageContent;
+
+import java.util.function.Consumer;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
 public class AgendaApp extends App implements AgendaAppEventHandler, NavigationEventHandler {
-
-  class ShowContent implements AgendaPagesEventHandler {
-
-    private String contributionId;
-
-    public ShowContent(String contributionId) {
-      EventBus.getInstance().addHandler(AbstractAgendaPagesEvent.TYPE, this);
-      this.contributionId = contributionId;
-    }
-
-    @Override
-    public void onCalendarEventsLoaded(final CalendarLoadedEvent event) {
-      for (CalendarEventDTO ev : getAppEvents()) {
-        if (ev.getEventId().endsWith(contributionId)) {
-          CalendarDTO cal = null;
-          for (CalendarDTO ca : calendars) {
-            if (ca.getId().equals(ev.getCalendarId())) {
-              cal = ca;
-              break;
-            }
-          }
-          EventPage page = new EventPage();
-          page.setData(getApplicationInstance(), ev, cal);
-          page.show();
-          break;
-        }
-      }
-    }
-  }
-
 
   private AgendaMessages msg;
   private List<CalendarDTO> calendars = null;
@@ -121,12 +95,12 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
   @Override
   public void appInstanceChanged(final NavigationAppInstanceChangedEvent event) {
+    openAgenda(event, null, null);
+  }
+
+  private void openAgenda(NavigationAppInstanceChangedEvent event, String requestedEvent, PageContent source) {
     if (event.getInstance().getType().equals(Apps.almanach.name()) || event.getInstance().getType().equals(Apps.userCalendar.name())) {
       setApplicationInstance(event.getInstance());
-
-      AgendaPage page = new AgendaPage();
-      page.setPageTitle(event.getInstance().getLabel());
-      loadUsersAndGroups(page);
 
       RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<CalendarDTO>>() {
         @Override
@@ -142,7 +116,30 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
         @Override
         public void onSuccess(final RestMethod method, final List<CalendarDTO> calendars) {
           super.onSuccess(method, calendars);
+          if (source != null && !source.isVisible()) return;
           AgendaApp.this.calendars = calendars;
+          if (source != null && requestedEvent != null) {
+            loadCalendarEvents(new CalendarLoadEvent(null, TimeRange.weeks), items -> {
+              if (!source.isVisible()) return;
+              for (CalendarEventDTO item : items) {
+                if (!item.getEventId().endsWith(requestedEvent)) continue;
+                for (CalendarDTO calendar : calendars) {
+                  if (calendar.getId().equals(item.getCalendarId())) {
+                    EventPage detail = new EventPage();
+                    detail.setData(event.getInstance(), item, calendar);
+                    detail.show();
+                    return;
+                  }
+                }
+              }
+              Notification.alert(msg.noEvent());
+            });
+            return;
+          }
+          AgendaPage page = new AgendaPage();
+          page.setRequestedEvent(requestedEvent);
+          page.setPageTitle(event.getInstance().getLabel());
+          loadUsersAndGroups(page);
           page.setApp(AgendaApp.this);
           page.setCalendars(calendars);
           page.show();
@@ -163,6 +160,10 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
       openOccurrence(event.getContent().getId());
     } else if (event.getContent().getType().equals(ContentsTypes.Event.name())) {
       final String contributionId = event.getContent().getContributionId();
+      PageHistory history = PageHistory.getInstance();
+      PageContent current = history.size() == 0 ? null : history.getCurrent();
+      PageContent source = current != null && current.getApp() != null &&
+          Apps.discussion.name().equals(current.getApp().getAppName()) ? current : null;
       RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
 
         @Override
@@ -175,10 +176,10 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
         public void onSuccess(final RestMethod method,
             final ApplicationInstanceDTO app) {
           super.onSuccess(method, app);
+          if (source != null && !source.isVisible()) return;
           setApplicationInstance(app);
           NavigationAppInstanceChangedEvent e1 = new NavigationAppInstanceChangedEvent(getApplicationInstance());
-          appInstanceChanged(e1);
-          ShowContent sc = new ShowContent(getApplicationInstance().getExtraId());
+          openAgenda(e1, app.getExtraId(), source);
         }
       };
       action.attempt();
@@ -234,6 +235,11 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
   @Override
   public void loadCalendarEvents(final CalendarLoadEvent event) {
+    loadCalendarEvents(event, items ->
+        EventBus.getInstance().fireEvent(new CalendarLoadedEvent(getApplicationInstance(), items)));
+  }
+
+  private void loadCalendarEvents(CalendarLoadEvent event, Consumer<List<CalendarEventDTO>> loaded) {
     getAppEvents().clear();
 
     RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<CalendarEventDTO>>() {
@@ -297,7 +303,10 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
                       endDateOfWindowTime, SpMobil.getUser().getZone(), this);
             }
           }
-          if (calendars.isEmpty()) Notification.activityStop();
+          if (calendars.isEmpty()) {
+            Notification.activityStop();
+            loaded.accept(allEvents);
+          }
         }
       }
 
@@ -309,7 +318,7 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
         getAppEvents().addAll(events);
         callNumber++;
         if (callNumber == retainUntil) {
-          EventBus.getInstance().fireEvent(new CalendarLoadedEvent(getApplicationInstance(), allEvents));
+          loaded.accept(allEvents);
         }
       }
     };

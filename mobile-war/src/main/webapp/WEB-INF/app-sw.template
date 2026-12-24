@@ -9,7 +9,6 @@ if (firebaseConfig != null) {
   const messaging = firebase.messaging();
 
   messaging.setBackgroundMessageHandler(function(payload) {
-    console.log('[firebase-messaging-sw.js] Received background message ', payload);
     const notificationTitle = payload.data["subject"];
     const notificationOptions = {
       body : payload.data["body"], icon : '/silverpeas/util/icons/desktop-user-notification.png',
@@ -24,16 +23,16 @@ if (firebaseConfig != null) {
      const pushData = event.notification.data;
      event.notification.close();
      if (!pushData["permalink"].endsWith("/null")) {
-      fetch('/silverpeas/services/mobile/notification/readed/' + pushData["notificationId"], {
+      event.waitUntil(fetch('/silverpeas/services/mobile/notification/readed/' + pushData["notificationId"], {
         method: 'PUT'
-      });
+      }));
 
       event.waitUntil(clients.matchAll({type: "window", includeUncontrolled: true}).then(function (clientList) {
           if (pushData["permalink"]) {
               let client = null;
               for (let i = 0; i < clientList.length; i++) {
                   let item = clientList[i];
-                  if (item.url) {
+                  if (item.url && new URL(item.url).pathname.startsWith('/silverpeas/spmobile/')) {
                       client = item;
                       break;
                   }
@@ -127,6 +126,8 @@ self.addEventListener('fetch', function(event) {
   if (new URL(event.request.url).pathname.startsWith('/silverpeas/services/aurora/homepages/')) {
     return;
   }
+  // A notification target must be authorized again even if it was previously opened.
+  if (/^[/]silverpeas[/]services[/](discussion|ideas)[/]/.test(new URL(event.request.url).pathname)) return;
   if (event.request.method === 'GET' && event.request.url.startsWith('http') &&
       event.request.url.indexOf("9876") === -1) {
     const networkResponse = fetch(event.request);

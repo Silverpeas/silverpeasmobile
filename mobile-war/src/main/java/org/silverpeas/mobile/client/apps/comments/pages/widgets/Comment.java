@@ -81,14 +81,14 @@ public class Comment extends SelectableItem {
   }
 
   private void render() {
-    content.setInnerHTML(comment.getText());
+    content.setInnerText(comment.getText());
 
-    if (comment.getModificationDate().isEmpty()) {
-      date.setInnerHTML(" - " + comment.getCreationDate());
+    if (comment.getModificationDate() == null || comment.getModificationDate().isEmpty()) {
+      date.setInnerText(" - " + comment.getCreationDate());
     } else {
-      date.setInnerHTML(" - " + comment.getModificationDate());
+      date.setInnerText(" - " + comment.getModificationDate());
     }
-    userName.setInnerHTML(comment.getAuthor().getFullName());
+    userName.setInnerText(comment.getAuthor().getFullName());
     avatar.setSrc(comment.getAuthor().getAvatar());
   }
 

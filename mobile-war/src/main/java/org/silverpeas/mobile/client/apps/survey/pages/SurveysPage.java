@@ -34,6 +34,13 @@ import org.silverpeas.mobile.client.apps.survey.events.pages.*;
 import org.silverpeas.mobile.client.apps.survey.pages.widgets.SurveyItem;
 import org.silverpeas.mobile.client.apps.survey.resources.SurveyMessages;
 import org.silverpeas.mobile.client.common.EventBus;
+import org.silverpeas.mobile.client.common.ServicesLocator;
+import org.silverpeas.mobile.client.common.navigation.PageHistory;
+import org.silverpeas.mobile.client.common.network.rest.RestMethod;
+import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineBackground;
+import org.silverpeas.mobile.client.components.base.widgets.AddButton;
+import org.silverpeas.mobile.shared.dto.survey.VoteDTO;
+import org.silverpeas.mobile.shared.services.rest.ServiceSurvey;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
@@ -52,18 +59,47 @@ public class SurveysPage extends PageContent implements SurveyPagesEventHandler 
   UnorderedList surveys;
 
   private AddToFavoritesButton favorite = new AddToFavoritesButton();
-  private String instanceId;
+  private final String instanceId;
   private List<SurveyDTO> data;
 
   interface SurveyPageUiBinder extends UiBinder<Widget, SurveysPage> {
   }
 
-  public SurveysPage() {
+  public SurveysPage(String instanceId) {
+    this.instanceId = instanceId;
     msg = GWT.create(SurveyMessages.class);
-    setPageTitle(msg.title());
+    setPageTitle(instanceId.startsWith("pollingStation") ? msg.voteTitle() : msg.title());
     initWidget(uiBinder.createAndBindUi(this));
     EventBus.getInstance().addHandler(AbstractSurveyPagesEvent.TYPE, this);
     EventBus.getInstance().fireEvent(new SurveysLoadEvent());
+    addActionMenu(favorite);
+    if (instanceId.startsWith("pollingStation")) loadCreationRights();
+  }
+
+  private void loadCreationRights() {
+    ServiceSurvey service = ServicesLocator.getServiceSurvey();
+    new RestMethodCallbackOnlineBackground<List<VoteDTO.Choice>>() {
+      @Override public void attempt() {
+        super.attempt();
+        service.voteOptions(instanceId, this);
+      }
+
+      @Override public void onSuccess(RestMethod method, List<VoteDTO.Choice> choices) {
+        if (choices.isEmpty() || PageHistory.getInstance().getCurrent() != SurveysPage.this) return;
+        AddButton add = new AddButton();
+        add.setId("add-vote");
+        add.getElement().setAttribute("title", msg.createVote());
+        add.setCallback(() -> new CreateVotePage(choices, null,
+            (vote, callback) -> service.createVote(instanceId, vote, callback),
+            () -> EventBus.getInstance().fireEvent(new SurveysLoadEvent())).show());
+        addActionShortcut(add);
+      }
+
+      @Override public void onFailure(RestMethod method, Throwable error) {
+        // Listing and answering remain available even if creation is unavailable.
+        if (method.getStatusCode() == 401) super.onFailure(method, error);
+      }
+    }.attempt();
   }
 
   @Override
@@ -74,24 +110,24 @@ public class SurveysPage extends PageContent implements SurveyPagesEventHandler 
 
   @Override
   public void onSurveysLoad(final SurveysLoadedEvent event) {
+    if (!instanceId.equals(event.getInstanceId())) return;
     this.data = event.getSurveys();
     surveys.clear();
 
     SurveyItem itemEntete = new SurveyItem();
     SurveyDTO entete = new SurveyDTO();
     entete.setId("0");
-    entete.setName("Nom");
-    entete.setNbVotes("Nombre de participants");
-    entete.setEndDate("Date de cloture");
+    entete.setName(msg.nameColumn());
+    entete.setNbVotes(msg.participantsColumn());
+    entete.setEndDate(msg.closingDateColumn());
     itemEntete.setData(entete);
     surveys.add(itemEntete);
     for (SurveyDTO survey : data) {
-      SurveyItem item = new SurveyItem();
+      SurveyItem item = new SurveyItem(instanceId.startsWith("pollingStation") ? msg.voteTitle() : null);
       item.setData(survey);
       surveys.add(item);
     }
 
-    addActionMenu(favorite);
     favorite.init(instanceId, instanceId, ContentsTypes.Component.name(), getPageTitle());
   }
 

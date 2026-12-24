@@ -160,6 +160,23 @@ public class NotificationsPushHelper {
 
   private Optional<String> getNotificationPermalink(String userId, String id) {
     SILVERMAILMessage m = SILVERMAILPersistence.getMessage(userId, Long.valueOf(id));
-    return ofNullable(m.getUrl());
+    return ofNullable(m.getUrl()).map(NotificationsPushHelper::mobileLink);
+  }
+
+  static String mobileLink(String link) {
+    try {
+      String path = java.net.URI.create(link).getRawPath();
+      if (path == null) return link;
+      var match = java.util.regex.Pattern.compile(
+          "/silverpeas/Rdiscussion/(discussion[0-9]+)/(?:Main|channels/([a-zA-Z0-9-]{1,40})/Main|messages/([a-zA-Z0-9-]{1,40}))")
+          .matcher(path);
+      if (!match.matches()) return link;
+      String type = match.group(3) == null ? "DiscussionChannel" : "DiscussionMessage";
+      String target = match.group(3) == null ? Objects.requireNonNullElse(match.group(2), "main") : match.group(3);
+      return "/silverpeas/spmobile/spmobil.jsp?shortcutAppId=" + match.group(1)
+          + "&shortcutContentType=" + type + "&shortcutContentId=" + target;
+    } catch (IllegalArgumentException invalid) {
+      return link;
+    }
   }
 }

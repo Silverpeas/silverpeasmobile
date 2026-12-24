@@ -54,6 +54,11 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
   private String contentId, contentType, contentName, pageTitle;
   private ApplicationInstanceDTO applicationInstance;
   private int commentNumber;
+  private boolean readOnly;
+
+  public void setReadOnly(boolean readOnly) {
+    this.readOnly = readOnly;
+  }
 
   private static CommentsButtonUiBinder uiBinder = GWT.create(CommentsButtonUiBinder.class);
 
@@ -80,6 +85,7 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
   void displayComments(ClickEvent event){
     CommentsApp commentsApp = new CommentsApp(contentId, contentType, pageTitle, contentName, applicationInstance);
     commentsApp.setApplicationInstance(applicationInstance);
+    commentsApp.setReadOnly(readOnly);
     commentsApp.start();
   }
 

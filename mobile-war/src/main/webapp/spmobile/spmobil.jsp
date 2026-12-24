@@ -124,6 +124,24 @@
     mapConfig.put("twoFactorTrustedDeviceEnabled",
         authenticationSettings.getString("twoFactorTrustedDeviceEnabled", "false"));
 
+    // Discussion is optional. Its provider returns the same validated values as the desktop.
+    Object provider = application.getAttribute("org.silverpeas.components.discussion.clientSettings");
+    if (provider instanceof java.util.function.Supplier<?>) {
+      Object values = ((java.util.function.Supplier<?>) provider).get();
+      if (values instanceof Map<?, ?>) {
+        ((Map<?, ?>) values).forEach((key, value) -> mapConfig.put(key.toString(), value.toString()));
+      }
+    }
+    mapConfig.put("serverUrl", URLUtil.getServerURL(request));
+    mapConfig.put("localServerUrl", URLUtil.getLocalServerURL(request));
+    mapConfig.put("applicationPath", appUrl);
+    // Resolve the version shipped by Core, including deployments in an unexploded WAR.
+    java.util.Set<String> vendors = application.getResourcePaths("/util/javaScript/richEditor/vendor/");
+    if (vendors != null) {
+      vendors.stream().filter(path -> path.matches(".*/markdown-it-[0-9.]+min[.]js"))
+          .sorted().findFirst().ifPresent(path -> mapConfig.put("markdownScript", appUrl + path));
+    }
+
     String jsonParams = new ObjectMapper().writeValueAsString(mapConfig);
     
     String nocache = resource.getString("nocache");

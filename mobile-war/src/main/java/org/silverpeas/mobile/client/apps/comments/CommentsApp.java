@@ -59,6 +59,10 @@ public class CommentsApp extends App implements CommentsAppEventHandler {
         mainPage.setContentInfos(contentId, applicationInstance, contentType);
     }
 
+    public void setReadOnly(boolean readOnly) {
+        mainPage.setReadOnly(readOnly);
+    }
+
     public void start() {
         setMainPage(mainPage);
         super.start();
