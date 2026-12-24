@@ -371,4 +371,7 @@ public interface ApplicationMessages extends Messages {
   String communityContact();
   @DefaultMessage("Confirmer mon départ")
   String communityConfirm();
+
+  @DefaultMessage("Ville")
+  String weatherCity();
 }

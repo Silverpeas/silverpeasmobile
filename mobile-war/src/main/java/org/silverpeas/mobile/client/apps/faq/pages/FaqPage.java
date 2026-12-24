@@ -145,13 +145,13 @@ public class FaqPage extends PageContent implements FaqPagesEventHandler {
       if (id.isEmpty()) {
         if (question.getCategory() == null) {
           FaqItem item = new FaqItem();
-          item.setData(question);
+          item.setData(question, getApp().getApplicationInstance().getId());
           faqs.add(item);
         }
       } else {
         if (question.getCategory() != null && question.getCategory().getId().equals(id)) {
           FaqItem item = new FaqItem();
-          item.setData(question);
+          item.setData(question, getApp().getApplicationInstance().getId());
           faqs.add(item);
         }
       }

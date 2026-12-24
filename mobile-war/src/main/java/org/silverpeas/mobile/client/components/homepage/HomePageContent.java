@@ -68,6 +68,8 @@ public class HomePageContent extends Composite implements SwipeEndHandler {
   HTMLPanel container, lastPublicationsSection, lastEventsSection, favorisSection, shortCutsSection, shortCutsToolsSection, freeZoneSection, freeZoneThinSection;
   @UiField
   FocusPanel actus;
+  @UiField
+  AuroraHomepageContent auroraHomepage;
 
   @UiField
   HTML introduction;
@@ -198,6 +200,10 @@ public class HomePageContent extends Composite implements SwipeEndHandler {
         reorderZones(data);
       }
 
+      if (data.getAuroraHomepagePath() != null) {
+        auroraHomepage.load(data.getAuroraHomepagePath(),
+            () -> container.addStyleName("has-aurora-homepage"));
+      }
     } catch (Exception e) {
       GWT.log("ERROR",e);
     }
@@ -280,7 +286,7 @@ public class HomePageContent extends Composite implements SwipeEndHandler {
   }
 
   public void slideToRight() {
-    if (news.getWidgetCount() > 0) {
+    if (!auroraHomepage.isVisible() && news.getWidgetCount() > 0) {
       if (currentNewsIndex == news.getWidgetCount() - 1) {
         currentNewsIndex = 0;
       } else {
@@ -292,7 +298,7 @@ public class HomePageContent extends Composite implements SwipeEndHandler {
 
   @Override
   public void onSwipeEnd(final SwipeEndEvent event) {
-    if (isVisible()) {
+    if (isVisible() && !auroraHomepage.isVisible() && news.getWidgetCount() > 0) {
       HomePageNewsSlider.getInstance().stopAutoSlider();
       if (event.getDirection() == SwipeEvent.DIRECTION.RIGHT_TO_LEFT) {
         // next
@@ -315,6 +321,7 @@ public class HomePageContent extends Composite implements SwipeEndHandler {
   }
 
   public void stop() {
+    auroraHomepage.cancelLoad();
     EventBus.getInstance().removeHandler(SwipeEndEvent.getType(), this);
   }
 

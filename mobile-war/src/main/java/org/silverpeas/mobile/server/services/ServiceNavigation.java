@@ -33,6 +33,8 @@ import org.silverpeas.components.gallery.model.Media;
 import org.silverpeas.components.gallery.model.MediaPK;
 import org.silverpeas.components.gallery.service.MediaServiceProvider;
 import org.silverpeas.components.quickinfo.model.News;
+import org.silverpeas.core.calendar.CalendarEventOccurrence;
+import org.silverpeas.core.webapi.calendar.CalendarResourceURIs;
 import org.silverpeas.core.admin.component.model.ComponentInst;
 import org.silverpeas.core.admin.component.model.ComponentInstLight;
 import org.silverpeas.core.admin.component.model.SilverpeasComponentInstance;
@@ -80,6 +82,7 @@ import org.silverpeas.mobile.shared.dto.documents.PublicationDTO;
 import org.silverpeas.mobile.shared.dto.navigation.*;
 import org.silverpeas.mobile.shared.dto.navigation.aurora.AuroraSpaceHomePageConfig;
 
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.function.Predicate;
@@ -207,6 +210,9 @@ public class ServiceNavigation extends AbstractRestWebService {
                                 PublicationTemplate pubTemplate = FormXMLHelper.getXMLTemplate(request, instance.getId());
                                 RecordSet recordSet = pubTemplate.getRecordSet();
                                 DataRecord data = recordSet.getRecord("0");
+                                if (data == null) {
+                                    continue;
+                                }
                                 AuroraSpaceHomePageConfig config = new AuroraSpaceHomePageConfig();
                                 config.setIntroduction(getWysiwygFieldContent(data.getField("intro").getValue(), instance.getId()));
                                 config.setPicture(getImageFieldURL(data.getField("picture").getValue(), instance.getId()));
@@ -317,6 +323,10 @@ public class ServiceNavigation extends AbstractRestWebService {
             // Navigation (spaces & apps)
             if (spaceId == null) {
                 data.setId("root");
+                if (settings.getString("loginHomepage", "").endsWith("/look/jsp/Main.jsp")) {
+                    String bundle = settings.getBaseBundleName();
+                    data.setAuroraHomepagePath("skins/" + bundle.substring(bundle.lastIndexOf('.') + 1));
+                }
             } else {
                 data.setId(spaceId);
             }
@@ -331,6 +341,9 @@ public class ServiceNavigation extends AbstractRestWebService {
                     }
                 }
                 data.setSpaceName(space.getName(getUser().getUserPreferences().getLanguage()));
+                if (hasAuroraSpaceHomepage(space, settings)) {
+                    data.setAuroraHomepagePath("spaces/" + spaceId);
+                }
             }
             data.setSpacesAndApps(getSpacesAndApps(spaceId, data));
 
@@ -642,6 +655,12 @@ public class ServiceNavigation extends AbstractRestWebService {
         }
     }
 
+    private boolean hasAuroraSpaceHomepage(SpaceInst space, SettingBundle settings) {
+        return space.getFirstPageType() == HomePages.SILVERPEAS.getValue() &&
+                space.getId().matches("(?:WA)?[0-9]+") &&
+                settings.getString("spaceHomepage", "").endsWith("/look/jsp/spaceHomePage.jsp");
+    }
+
     //TODO : remove appType
     @GET
     @Produces(MediaType.APPLICATION_JSON)
@@ -665,6 +684,8 @@ public class ServiceNavigation extends AbstractRestWebService {
             if (rootSpaceId != null && !allowedSpaces.allows(rootSpaceId, parents)) {
                 return results;
             }
+            SettingBundle lookSettings = GraphicElementFactory.getLookSettings(
+                    getMainSessionController().getFavoriteLook());
             if (rootSpaceId == null) {
                 List<String> spaceIds = !allowedSpaces.hasAllowedRoots()
                     ? Arrays.asList(Administration.get().getAllRootSpaceIds(getUser().getId()))
@@ -674,7 +695,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                     SpaceInst space = getNavigationSpace(spaceId, spaces);
                     if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
                         if (allowedSpaces.hasAllowedRoots() || space.getLevel() == 0) {
-                            if (containApp(space)) {
+                            if (hasAuroraSpaceHomepage(space, lookSettings) || containApp(space)) {
                                 results.add(populate(space));
                             }
                         }
@@ -689,7 +710,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                     if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
                         if (("WA" + space.getDomainFatherId()).equals(rootSpaceId) ||
                                 space.getDomainFatherId().equals(rootSpaceId)) {
-                            if (containApp(space)) {
+                            if (hasAuroraSpaceHomepage(space, lookSettings) || containApp(space)) {
                                 results.add(populate(space));
                             }
                         }
@@ -744,8 +765,27 @@ public class ServiceNavigation extends AbstractRestWebService {
                 instanceId = pub.getInstanceId();
             } else if (contentType.equals(ContentsTypes.Media.name())) {
                 Media media = MediaServiceProvider.getMediaService().getMedia(new MediaPK(contentId));
-                if (media == null) throw new NotFoundException();
+                if (media == null || !media.canBeAccessedBy(getUser())) {
+                    throw new NotFoundException();
+                }
                 instanceId = media.getInstanceId();
+            } else if (contentType.equals(ContentsTypes.CalendarEventOccurrence.name())) {
+                ContributionIdentifier identifier;
+                try {
+                    identifier = ContributionIdentifier.decode(
+                            new String(StringUtil.fromBase64(contentId), StandardCharsets.UTF_8));
+                } catch (IllegalArgumentException e) {
+                    throw new NotFoundException();
+                }
+                if (!CalendarEventOccurrence.TYPE.equals(identifier.getType())) {
+                    throw new NotFoundException();
+                }
+                instanceId = identifier.getComponentInstanceId();
+                CalendarEventOccurrence occurrence = CalendarEventOccurrence.getById(identifier.getLocalId())
+                        .filter(o -> o.getIdentifier().getComponentInstanceId().equals(identifier.getComponentInstanceId()))
+                        .filter(o -> o.canBeAccessedBy(getUser()))
+                        .orElseThrow(NotFoundException::new);
+                localId = CalendarResourceURIs.get().ofOccurrence(occurrence).getRawPath();
             } else if (contentType.equals(ContentsTypes.Event.name())) {
                 ContributionIdentifier contributionId =
                         ContributionIdentifier.decode(new String(StringUtil.fromBase64(contentId)));

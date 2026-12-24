@@ -85,6 +85,33 @@ public class ServiceFaq extends AbstractRestWebService {
   }
 
   @GET
+  @Path("question/{id: [0-9]+}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public QuestionDTO getQuestion(@PathParam("id") long id) {
+    if (!OrganizationController.get().isComponentAvailableToUser(getComponentId(), getUser().getId())) {
+      throw new ForbiddenException();
+    }
+
+    try {
+      var manager = QuestionManagerProvider.getQuestionManager();
+      Question question = manager.getQuestion(id, getComponentId());
+      if (question == null) {
+        throw new NotFoundException();
+      }
+      List<Reply> replies = manager.getQuestionPublicReplies(id, getComponentId());
+      if (question.hasClosedStatus() && replies.isEmpty()) {
+        throw new NotFoundException();
+      }
+      return toQuestionDTO(question, replies);
+    } catch (WebApplicationException e) {
+      throw e;
+    } catch (Exception e) {
+      SilverLogger.getLogger(this).error(e);
+      throw new InternalServerErrorException(e);
+    }
+  }
+
+  @GET
   @Path("question/all")
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
@@ -93,26 +120,30 @@ public class ServiceFaq extends AbstractRestWebService {
     try {
       List<Question> questions = QuestionManagerProvider.getQuestionManager().getAllQuestions(getComponentId());
       for (Question q : questions) {
-        List<ReplyDTO> dtoReplies = new ArrayList<>();
-        QuestionDTO dto = new QuestionDTO();
-        dto.setTitle(q.getTitle());
-        dto.setCategory(getCategory(q.getCategoryId()));
-        dto.setDescription(q.getContent());
-        for (Reply r : q.readReplies()) {
-          ReplyDTO dt = new ReplyDTO();
-          dt.setId(r.getId());
-          dt.setTitle(r.getTitle());
-          dt.setContent(r.loadWysiwygContent());
-          dtoReplies.add(dt);
-        }
-        dto.setReplies(dtoReplies);
-        dtos.add(dto);
+        dtos.add(toQuestionDTO(q, q.readReplies()));
       }
     } catch(Exception e) {
       SilverLogger.getLogger(this).error(e);
     }
 
     return dtos;
+  }
+
+  private QuestionDTO toQuestionDTO(Question question, List<Reply> replies) throws Exception {
+    QuestionDTO dto = new QuestionDTO();
+    dto.setTitle(question.getTitle());
+    dto.setCategory(getCategory(question.getCategoryId()));
+    dto.setDescription(question.getContent());
+    List<ReplyDTO> replyDTOs = new ArrayList<>();
+    for (Reply reply : replies) {
+      ReplyDTO replyDTO = new ReplyDTO();
+      replyDTO.setId(reply.getId());
+      replyDTO.setTitle(reply.getTitle());
+      replyDTO.setContent(reply.loadWysiwygContent());
+      replyDTOs.add(replyDTO);
+    }
+    dto.setReplies(replyDTOs);
+    return dto;
   }
 
   private CategoryDTO getCategory(String categoryId) throws Exception {

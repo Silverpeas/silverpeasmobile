@@ -80,7 +80,8 @@ public class NavigationPage extends PageContent implements NavigationPagesEventH
 
   @Override
   public void homePageLoaded(HomePageLoadedEvent event) {
-    if (isVisible() && dataLoaded == false) {
+    String expectedId = rootSpaceId == null ? "root" : rootSpaceId;
+    if (isVisible() && !dataLoaded && expectedId.equals(event.getData().getId())) {
       // Silverpeas Home
       community.clear();
       if (event.getData().getCommunityId() != null) {

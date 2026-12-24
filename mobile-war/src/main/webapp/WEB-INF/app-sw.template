@@ -87,6 +87,8 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // Aurora homepages are specific to the current user and their groups.
+  if (url.pathname.startsWith('/silverpeas/services/aurora/homepages/')) return;
   const entry = request.mode === 'navigate' && url.origin === self.location.origin &&
       url.pathname === shellPath;
   if (!entry && !staticFile(url)) return;

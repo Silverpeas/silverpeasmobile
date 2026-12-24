@@ -87,6 +87,10 @@ public class ServiceAlmanach extends AbstractService {
     get(url, result -> CalendarEventDTO.fromJSON((JsPropertyMap<Object>) result), callback);
   }
 
+  public void getOccurrence(String occurrencePath, RestCallback<CalendarEventDTO> callback) {
+    get(occurrencePath, result -> CalendarEventDTO.fromJSON((JsPropertyMap<Object>) result), callback);
+  }
+
   /**
    * Updates the participation of an attendee to an event occurrence.
    * @param componentInstanceId The ID of the component instance.

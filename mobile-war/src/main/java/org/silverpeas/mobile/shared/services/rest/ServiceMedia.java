@@ -59,7 +59,24 @@ public class ServiceMedia extends AbstractService {
    */
   public void getMedia(String appId, String id, RestCallback<MediaDTO> callback) {
     String url = PATH + "/" + encode(appId) + "/media/" + encode(id);
-    get(url, result -> MediaDTO.fromJSON((JsPropertyMap<Object>) result), callback);
+    get(url, result -> decodeMedia((JsPropertyMap<Object>) result), callback);
+  }
+
+  private static MediaDTO decodeMedia(JsPropertyMap<Object> media) {
+    Object type = media.get("className");
+    if (PhotoDTO.class.getSimpleName().equals(type)) {
+      return PhotoDTO.fromJSON(media);
+    }
+    if (SoundDTO.class.getSimpleName().equals(type)) {
+      return SoundDTO.fromJSON(media);
+    }
+    if (VideoDTO.class.getSimpleName().equals(type)) {
+      return VideoDTO.fromJSON(media);
+    }
+    if (VideoStreamingDTO.class.getSimpleName().equals(type)) {
+      return VideoStreamingDTO.fromJSON(media);
+    }
+    return MediaDTO.fromJSON(media);
   }
 
   /**
