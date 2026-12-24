@@ -111,6 +111,14 @@ public interface ApplicationResources extends ClientBundle {
   @DataResource.MimeType("image/svg+xml")
   TextResource faq();
 
+  @Source("icons/apps/discussion.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource discussion();
+
+  @Source("icons/apps/suggestionBox.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource suggestionBox();
+
   @Source("icons/apps/form.svg")
   @DataResource.MimeType("image/svg+xml")
   TextResource form();

@@ -55,6 +55,24 @@ public class ServicesLocator {
   private static ServiceMyLinks serviceMyLinks = new ServiceMyLinks();
   private static ServicePassword servicePassword = new ServicePassword();
 
+  private static final ServiceSubscription serviceSubscription = new ServiceSubscription();
+
+  public static ServiceSubscription getServiceSubscription() {
+    return serviceSubscription;
+  }
+
+  private static final ServiceSuggestionBox serviceSuggestionBox = new ServiceSuggestionBox();
+
+  public static ServiceSuggestionBox getServiceSuggestionBox() {
+    return serviceSuggestionBox;
+  }
+
+  private static final ServiceDiscussion serviceDiscussion = new ServiceDiscussion();
+
+  public static ServiceDiscussion getServiceDiscussion() {
+    return serviceDiscussion;
+  }
+
   private static ServiceFaq serviceFaq = new ServiceFaq();
   private static ServiceFormsOnline serviceFormsOnline = new ServiceFormsOnline();
   private static ServiceTermsOfService serviceTermsOfService = new ServiceTermsOfService();

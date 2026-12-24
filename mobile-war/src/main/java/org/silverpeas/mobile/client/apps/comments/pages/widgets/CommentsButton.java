@@ -81,6 +81,12 @@ public class CommentsButton extends Composite {
   }
 
 
+  private boolean readOnly;
+
+  public void setReadOnly(boolean readOnly) {
+    this.readOnly = readOnly;
+  }
+
   @UiHandler("comments")
   void displayComments(ClickEvent event){
     int current = ++generation;
@@ -89,7 +95,7 @@ public class CommentsButton extends Composite {
         commentNumber = count;
         render();
       }
-    }, draft, text -> {
+    }, readOnly, draft, text -> {
       if (current == generation) draft = text;
     }).start();
   }

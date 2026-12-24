@@ -44,6 +44,8 @@ public class SurveysLoadedEvent extends AbstractSurveyPagesEvent {
     handler.onSurveysLoad(this);
   }
 
+  public String getInstanceId() { return instanceId; }
+
   public List<SurveyDTO> getSurveys() {
     return surveys;
   }

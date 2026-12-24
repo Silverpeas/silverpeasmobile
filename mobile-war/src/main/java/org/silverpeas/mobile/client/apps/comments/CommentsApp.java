@@ -34,9 +34,9 @@ public class CommentsApp extends App {
   private final CommentsPage page;
 
   public CommentsApp(String id, String type, String title, ApplicationInstanceDTO instance,
-      IntConsumer count, String draft, java.util.function.Consumer<String> remember) {
+      IntConsumer count, boolean readOnly, String draft, java.util.function.Consumer<String> remember) {
     setApplicationInstance(instance);
-    page = new CommentsPage(id, type, title, instance, count, draft, remember);
+    page = new CommentsPage(id, type, title, instance, count, readOnly, draft, remember);
     setMainPage(page);
   }
 

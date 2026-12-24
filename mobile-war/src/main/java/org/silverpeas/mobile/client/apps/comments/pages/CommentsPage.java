@@ -74,7 +74,7 @@ public class CommentsPage extends PageContent {
   private String key;
 
   public CommentsPage(String id, String type, String title, ApplicationInstanceDTO instance,
-      IntConsumer count, String initial, java.util.function.Consumer<String> remember) {
+      IntConsumer count, boolean readOnly, String initial, java.util.function.Consumer<String> remember) {
     this.remember = remember;
     this.id = id;
     this.type = type;
@@ -83,7 +83,7 @@ public class CommentsPage extends PageContent {
     component = instance.getId();
     manager = instance.getRights() != null && instance.getRights().getManager()
         && Boolean.parseBoolean(ResourcesManager.getParam("comments.admin"));
-    writable = !SpMobil.getUserProfile().isAnonymous()
+    writable = !readOnly && !SpMobil.getUserProfile().isAnonymous()
         && !"GUEST".equalsIgnoreCase(SpMobil.getUserProfile().getAccessLevel());
     setPageTitle(msg.commentsTitle());
     FlowPanel body = panel("content ui-body-a cm cm-thread");

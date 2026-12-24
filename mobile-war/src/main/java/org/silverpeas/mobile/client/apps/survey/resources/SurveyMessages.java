@@ -28,6 +28,23 @@ import com.google.gwt.i18n.client.Messages;
 
 public interface SurveyMessages extends Messages {
   String title();
+  String voteTitle();
+  String nameColumn();
+  String participantsColumn();
+  String closingDateColumn();
+  String createVote();
+  String voteTarget();
+  String voteQuestion();
+  String voteAnswer();
+  String addAnswer();
+  String removeAnswer();
+  String multiple();
+  String anonymous();
+  String forcedAnonymous();
+  String invalidVote();
+  String voteFailed();
+  String voteScope();
+
   String comments();
   String commentsAnonymous();
   String nbParticipation(String nb);

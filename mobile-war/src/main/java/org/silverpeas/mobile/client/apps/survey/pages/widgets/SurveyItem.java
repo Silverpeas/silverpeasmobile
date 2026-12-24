@@ -50,7 +50,14 @@ public class SurveyItem extends Composite implements ClickHandler {
 
   interface FavoriteItemUiBinder extends UiBinder<Widget, SurveyItem> {}
 
+  private final String detailTitle;
+
   public SurveyItem() {
+    this(null);
+  }
+
+  public SurveyItem(String detailTitle) {
+    this.detailTitle = detailTitle;
     initWidget(uiBinder.createAndBindUi(this));
     msg = GWT.create(ApplicationMessages.class);
     name.addClickHandler(this);
@@ -71,8 +78,9 @@ public class SurveyItem extends Composite implements ClickHandler {
 
   @Override
   public void onClick(final ClickEvent event) {
-    if (data.getId() != null) {
+    if (data.getId() != null && !"0".equals(data.getId())) {
       SurveyPage page = new SurveyPage();
+      if (detailTitle != null) page.setPageTitle(detailTitle);
       page.setData(data.getId());
       page.show();
     }

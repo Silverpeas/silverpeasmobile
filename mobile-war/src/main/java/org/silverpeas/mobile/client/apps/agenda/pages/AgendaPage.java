@@ -194,6 +194,12 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
     EventBus.getInstance().fireEvent(new CalendarLoadEvent(gridStart, gridEnd));
   }
 
+  private String requestedEvent;
+
+  public void setRequestedEvent(String requestedEvent) {
+    this.requestedEvent = requestedEvent;
+  }
+
   @Override
   public void onCalendarEventsLoaded(CalendarLoadedEvent event) {
     if (getApp() == null || event.getInstance() != instance) return;
@@ -214,6 +220,19 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
       entries.sort((a, b) -> a.start.compareTo(b.start));
     }
     render();
+    if (requestedEvent != null && isVisible()) {
+      String id = requestedEvent;
+      requestedEvent = null;
+      for (CalendarEventDTO item : event.getEvents()) {
+        CalendarDTO calendar = calendarsById.get(item.getCalendarId());
+        if (calendar != null && item.getEventId().endsWith(id)) {
+          EventPage detail = new EventPage();
+          detail.setData(instance, item, calendar);
+          detail.show();
+          return;
+        }
+      }
+    }
     if (!actionsInstalled) {
       installActions();
       actionsInstalled = true;

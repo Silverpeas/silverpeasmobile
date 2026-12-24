@@ -298,7 +298,7 @@ public class MobilFilter implements Filter {
     if (urlRes.toLowerCase().endsWith(".jpg")) {
       return false;
     }
-    if (urlRes.toLowerCase().endsWith(".png")) {
+    if (urlRes.endsWith(".png") || urlRes.endsWith(".svg")) {
       return false;
     }
 

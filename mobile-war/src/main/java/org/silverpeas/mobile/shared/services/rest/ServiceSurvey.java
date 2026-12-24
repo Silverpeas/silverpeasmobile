@@ -25,6 +25,7 @@
 package org.silverpeas.mobile.shared.services.rest;
 
 import elemental2.core.Global;
+import org.silverpeas.mobile.shared.dto.survey.VoteDTO;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
@@ -40,6 +41,14 @@ import java.util.List;
 public class ServiceSurvey extends AbstractService {
 
   private static final String PATH = "/silverpeas/services/mobile/survey";
+
+  public void voteOptions(String instance, RestCallback<List<VoteDTO.Choice>> callback) {
+    get("/silverpeas/services/votes/" + encode(instance), data -> mapArray(data, Js::uncheckedCast), callback);
+  }
+
+  public void createVote(String instance, VoteDTO.Request vote, RestCallback<Void> callback) {
+    post("/silverpeas/services/votes/" + encode(instance), Global.JSON.stringify(Js.asAny(vote)), ignored -> null, callback);
+  }
 
   /**
    * Retrieves all surveys for a given application.
