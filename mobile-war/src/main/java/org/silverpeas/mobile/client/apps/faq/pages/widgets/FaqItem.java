@@ -55,7 +55,10 @@ public class FaqItem extends Composite implements ClickHandler {
     msg = GWT.create(ApplicationMessages.class);
   }
 
-  public void setData(QuestionDTO data) {
+  private String componentId;
+
+  public void setData(QuestionDTO data, String componentId) {
+    this.componentId = componentId;
     this.data = data;
     String html = "<h2 class='title'>" + data.getTitle() + "</h2>";
     content.setHTML(html);
@@ -66,7 +69,7 @@ public class FaqItem extends Composite implements ClickHandler {
   public void onClick(final ClickEvent event) {
     RepliesPage page = new RepliesPage();
     page.setPageTitle(data.getTitle());
-    page.setData(data);
+    page.setData(data, componentId);
     page.show();
   }
 }

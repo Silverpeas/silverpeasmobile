@@ -78,7 +78,7 @@ public class HomePage extends PageContent
 
   @Override
   public void homePageLoaded(final HomePageLoadedEvent event) {
-    if (isVisible() && dataLoaded == false) {
+    if (isVisible() && !dataLoaded && "root".equals(event.getData().getId())) {
       content.setData(event.getData());
       dataLoaded = true;
     }

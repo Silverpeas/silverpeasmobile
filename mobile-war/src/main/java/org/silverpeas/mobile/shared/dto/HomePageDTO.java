@@ -54,6 +54,16 @@ public class HomePageDTO extends BaseDTO implements Serializable {
         this.communityId = communityId;
     }
 
+    private String auroraHomepagePath;
+
+    public String getAuroraHomepagePath() {
+        return auroraHomepagePath;
+    }
+
+    public void setAuroraHomepagePath(String auroraHomepagePath) {
+        this.auroraHomepagePath = auroraHomepagePath;
+    }
+
     private AuroraSpaceHomePageConfig auroraConfig;
 
     private List<SilverpeasObjectDTO> spacesAndApps;
@@ -174,6 +184,8 @@ public class HomePageDTO extends BaseDTO implements Serializable {
             return dto;
         }
         try {
+            dto.fromSuperJSON(json);
+            dto.setAuroraHomepagePath((String) json.get("auroraHomepagePath"));
             dto.setCommunityId((String) json.get("communityId"));
             dto.setSpaceName(json.get("spaceName") != null ? json.get("spaceName").toString() : "");
 

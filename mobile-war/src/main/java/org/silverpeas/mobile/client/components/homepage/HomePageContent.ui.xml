@@ -25,11 +25,14 @@
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
              xmlns:g="urn:import:com.google.gwt.user.client.ui"
+             xmlns:homepage="urn:import:org.silverpeas.mobile.client.components.homepage"
              xmlns:components="urn:import:org.silverpeas.mobile.client.components">
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.resources.ApplicationMessages'/>
 
   <g:HTMLPanel ui:field="container">
+
+      <homepage:AuroraHomepageContent ui:field="auroraHomepage" visible="false"/>
 
       <g:HTML ui:field="introduction" styleName="aurora-introduction"></g:HTML>
       <g:Image ui:field="picture" styleName="aurora-picture"></g:Image>

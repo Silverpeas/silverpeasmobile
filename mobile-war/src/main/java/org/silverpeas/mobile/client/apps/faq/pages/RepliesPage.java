@@ -46,8 +46,6 @@ public class RepliesPage extends PageContent implements FaqPagesEventHandler {
 
   private static RepliesPageUiBinder uiBinder = GWT.create(RepliesPageUiBinder.class);
 
-  private QuestionDTO data;
-
   @UiField(provided = true) protected FaqMessages msg = null;
 
   @UiField
@@ -59,12 +57,11 @@ public class RepliesPage extends PageContent implements FaqPagesEventHandler {
   @UiField
   UnorderedList replies;
 
-  public void setData(final QuestionDTO data) {
-    this.data = data;
+  public void setData(QuestionDTO data, String componentId) {
     description.setHTML(data.getDescription());
     for (ReplyDTO r : data.getReplies()) {
       ReplyItem item = new ReplyItem();
-      item.setData(r);
+      item.setData(r, componentId);
       replies.add(item);
     }
   }

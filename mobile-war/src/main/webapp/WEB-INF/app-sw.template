@@ -123,6 +123,10 @@ self.addEventListener('activate', function(event) {
 });
 
 self.addEventListener('fetch', function(event) {
+  // Published Aurora content is specific to the current user and their groups.
+  if (new URL(event.request.url).pathname.startsWith('/silverpeas/services/aurora/homepages/')) {
+    return;
+  }
   if (event.request.method === 'GET' && event.request.url.startsWith('http') &&
       event.request.url.indexOf("9876") === -1) {
     const networkResponse = fetch(event.request);

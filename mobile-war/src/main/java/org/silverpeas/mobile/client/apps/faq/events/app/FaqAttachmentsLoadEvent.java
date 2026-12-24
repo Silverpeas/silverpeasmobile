@@ -26,10 +26,16 @@ package org.silverpeas.mobile.client.apps.faq.events.app;
 
 public class FaqAttachmentsLoadEvent extends AbstractFaqAppEvent {
 
-  private String contentId;
+  private final String componentId;
+  private final String contentId;
 
-  public FaqAttachmentsLoadEvent(final String contentId) {
+  public FaqAttachmentsLoadEvent(String componentId, String contentId) {
+    this.componentId = componentId;
     this.contentId = contentId;
+  }
+
+  public String getComponentId() {
+    return componentId;
   }
 
   public String getContentId() {

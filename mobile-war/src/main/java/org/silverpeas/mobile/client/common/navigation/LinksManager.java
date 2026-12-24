@@ -24,7 +24,10 @@
 
 package org.silverpeas.mobile.client.common.navigation;
 
+import com.google.gwt.regexp.shared.MatchResult;
+import com.google.gwt.regexp.shared.RegExp;
 import com.google.gwt.user.client.Window;
+import elemental2.dom.DomGlobal;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.contacts.events.app.ContactsFilteredLoadEvent;
 import org.silverpeas.mobile.client.apps.favorites.events.app.GotoAppEvent;
@@ -41,6 +44,12 @@ import org.silverpeas.mobile.shared.dto.hyperlink.HyperLinkDTO;
  * @author svu
  */
 public class LinksManager {
+
+  private static final RegExp FAQ_QUESTION = RegExp.compile(
+      "/RquestionReply/(questionReply[0-9]+)/searchResult[?]Type=Question&Id=([0-9]+)$");
+
+  private static final RegExp CONTRIBUTION_PERMALINK = RegExp.compile(
+      "^(?:https?://[^/]+)?/silverpeas/Contribution/([A-Za-z0-9+]+={0,2})(?:[?#].*)?$");
 
   private static Boolean iosShowIframe = Boolean.parseBoolean(ResourcesManager.getParam("ios.link.open.in.iframe"));
 
@@ -70,7 +79,16 @@ public class LinksManager {
       String shortcutContentRole = null;
       String shortcutAppId = null;
       String shortcutContentId = url.substring(url.lastIndexOf("/") + 1);
-      if (url.contains("/Publication/")) {
+      MatchResult faqQuestion = FAQ_QUESTION.exec(url);
+      String occurrencePermalink = calendarOccurrencePermalink(url);
+      if (occurrencePermalink != null) {
+        shortcutContentType = ContentsTypes.CalendarEventOccurrence.name();
+        shortcutContentId = occurrencePermalink;
+      } else if (faqQuestion != null) {
+        shortcutContentType = ContentsTypes.FaqQuestion.name();
+        shortcutAppId = faqQuestion.getGroup(1);
+        shortcutContentId = faqQuestion.getGroup(2);
+      } else if (url.contains("/Publication/")) {
         shortcutContentType = ContentsTypes.Publication.name();
       } else if (url.contains("/File/")) {
         shortcutContentType = ContentsTypes.Attachment.name();
@@ -129,6 +147,20 @@ public class LinksManager {
       return;
     }
     openExternalLink(url, hyperLinkDTO.getOpenNewWindow(), hyperLinkDTO.getInternalLink());
+  }
+
+  private static String calendarOccurrencePermalink(String url) {
+    MatchResult match = CONTRIBUTION_PERMALINK.exec(url);
+    if (match == null) {
+      return null;
+    }
+    String encoded = match.getGroup(1);
+    try {
+      return DomGlobal.atob(encoded).matches("almanach[0-9]+:CalendarEventOccurrence:.+")
+          ? encoded : null;
+    } catch (RuntimeException e) {
+      return null;
+    }
   }
 
   private static boolean sameContext(String url) {

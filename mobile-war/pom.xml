@@ -30,7 +30,7 @@
   <parent>
     <groupId>org.silverpeas.components</groupId>
     <artifactId>mobile</artifactId>
-    <version>6.5</version>
+    <version>6.5-widgets</version>
   </parent>
 
   <groupId>org.silverpeas.components.mobile</groupId>
@@ -144,6 +144,12 @@
     <dependency>
       <groupId>org.silverpeas.core</groupId>
       <artifactId>silverpeas-core-web</artifactId>
+      <version>${silverpeas.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.silverpeas.core.services</groupId>
+      <artifactId>silverpeas-core-search</artifactId>
       <version>${silverpeas.version}</version>
       <scope>provided</scope>
     </dependency>
