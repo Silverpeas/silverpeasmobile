@@ -25,6 +25,8 @@
 package org.silverpeas.mobile.client.apps.documents.pages.widgets;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JavaScriptObject;
+import org.silverpeas.mobile.client.components.Snackbar;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -89,6 +91,25 @@ public class AddFileButton extends ActionItem {
       url +=  "FileAction";
       upload(this, file.getElement(), instanceIdValue, locationIdValue, locationIsPublication, url, SpMobil.getUserToken());
     }
+
+    void scan(JavaScriptObject settings, String language) {
+      if (!NetworkHelper.isOnline()) {
+        Notification.alert(globalMsg.needToBeOnline());
+        return;
+      }
+      openScanner(settings, language, instanceIdValue, locationIdValue, locationIsPublication,
+          UrlUtils.getUploadLocation() + "FileAction", SpMobil.getUserToken(), () -> {
+            fileUploadedSuccessfully();
+            Snackbar.show(locationIsPublication ? msg.scanSaved() : msg.scanCreated(), Snackbar.DELAY, Snackbar.INFO);
+          });
+    }
+
+    private static native void openScanner(JavaScriptObject settings, String language,
+        String componentId, String locationId, boolean isPublication, String url, String token,
+        com.google.gwt.user.client.Command saved) /*-{
+      $wnd.openDocumentScanner(settings, language, componentId, locationId, url, token,
+          $entry(function() { saved.@com.google.gwt.user.client.Command::execute()(); }), !isPublication);
+    }-*/;
 
     public void fileUploadedSuccessfully() {
         if (locationIsPublication) {

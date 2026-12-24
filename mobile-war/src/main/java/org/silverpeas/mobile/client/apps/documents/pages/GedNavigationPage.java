@@ -34,6 +34,7 @@ import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadGedIt
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadPublicationEvent;
 import org.silverpeas.mobile.client.apps.documents.events.pages.navigation.*;
 import org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton;
+import org.silverpeas.mobile.client.apps.documents.pages.widgets.ScanButton;
 import org.silverpeas.mobile.client.apps.documents.pages.widgets.GedItem;
 import org.silverpeas.mobile.client.apps.documents.pages.widgets.ShareButton;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
@@ -149,6 +150,9 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
 
       if (canImport) {
         addActionShortcut(buttonImport);
+        if (ScanButton.isEnabled()) {
+          addActionMenu(new ScanButton(buttonImport));
+        }
       }
 
       if (event.getSharing() > 0) {

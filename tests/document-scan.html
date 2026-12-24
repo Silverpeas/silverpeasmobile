@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>SPMobile – Test du scanner</title>
+<link rel="stylesheet" href="../mobile-war/src/main/webapp/spmobile/document-scan.css">
+<script src="../mobile-war/src/main/webapp/spmobile/document-scan.js"></script>
+<pre id="result">Running…</pre>
+<script>
+(async () => {
+  const result = document.getElementById('result');
+  const q = selector => document.querySelector('#document-scan ' + selector);
+  const action = key => q('[data-act=' + key + ']');
+  function assert(value, reason) {
+    if (!value) throw new Error(reason);
+  }
+  async function waitFor(condition) {
+    for (let i = 0; i < 200; i++) {
+      if (condition()) return;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    throw new Error('Timeout: ' + condition);
+  }
+  async function add(color) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 1200;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (color === 'black') {
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.moveTo(160,150);
+      ctx.lineTo(740,100);
+      ctx.lineTo(820,1040);
+      ctx.lineTo(80,1100);
+      ctx.fill();
+      ctx.fillStyle = '#d33';
+      ctx.fillRect(250,450,400,300);
+    }
+    const image = await new Promise(resolve => canvas.toBlob(resolve));
+    const data = new DataTransfer();
+    data.items.add(new File([image], 'page.png', {type: 'image/png'}));
+    const input = q('[multiple]');
+    input.files = data.files;
+    input.dispatchEvent(new Event('change'));
+    await waitFor(() => !action('ok').disabled);
+  }
+  try {
+    let saved = false, status = 413, form;
+    window.fetch = async (url, options) => {
+      form = options.body;
+      return new Response(null, {status});
+    };
+    openDocumentScanner({'document.scan.maxPages': '2'}, 'fr', 'kmelia1', '123',
+      '/test', 'test', () => { saved = true; });
+    assert(action('save').disabled, 'Empty scan');
+    await add('black');
+    const select = q('select');
+    select.value = 'gray';
+    select.dispatchEvent(new Event('change'));
+    const canvas = q('.picture canvas');
+    const pixel = () => canvas.getContext('2d').getImageData(canvas.width/2, canvas.height/2,1,1).data;
+    assert(pixel()[0] === pixel()[1] && pixel()[0] > 40, 'Gray preview');
+    select.value = 'bw';
+    select.dispatchEvent(new Event('change'));
+    assert(pixel()[0] === 0, 'Black and white preview');
+    select.value = 'color';
+    select.dispatchEvent(new Event('change'));
+    assert(pixel()[0] > pixel()[1], 'Color restored');
+    q('[type=checkbox]').click();
+    action('rotate').click();
+    action('ok').click();
+    await waitFor(() => action('ok').hidden && q('li img')?.naturalWidth > 0);
+    const img = q('li img');
+    assert(Math.abs(img.naturalWidth-953)<15 && Math.abs(img.naturalHeight-742)<15,
+      'Detection and rotation: ' + img.naturalWidth + 'x' + img.naturalHeight);
+    const corrected = document.createElement('canvas').getContext('2d');
+    corrected.drawImage(img,0,0,100,100);
+    for (const x of [5,95]) for (const y of [5,95]) {
+      assert(corrected.getImageData(x,y,1,1).data[0] > 220, 'Perspective');
+    }
+    action('edit').click();
+    await waitFor(() => !action('ok').disabled);
+    assert(q('[type=checkbox]').checked, 'Edit settings retained');
+    action('reset').click();
+    action('auto').click();
+    action('cancel').click();
+    await add('blue');
+    assert(q('[role=alert]').textContent.includes('Contours'), 'Uniform photo fallback');
+    action('cancel').click();
+    assert(action('photo').disabled && action('gallery').disabled, 'Page limit');
+    action('down').click();
+    q('input').value = 'Test.pdf';
+    action('save').click();
+    await waitFor(() => q('[role=alert]').textContent.includes('taille'));
+    assert(!saved && q('ol').children.length === 2, 'Retry after 413');
+    status = 200;
+    action('save').click();
+    await waitFor(() => saved);
+    assert(form.get('publicationId') === '123' && form.get('componentId') === 'kmelia1', 'Destination');
+    const file = form.get('upload_file0');
+    assert(file.name === 'Test.pdf' && file.type === 'application/pdf', 'File');
+    const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+    const [first, second] = doc.getPages();
+    assert(doc.getPageCount() === 2 && first.getWidth() < first.getHeight() &&
+      second.getWidth() > second.getHeight(), 'Page order');
+    assert(!form.has('folderId'), 'Attachment must not create a publication');
+    for (const folder of ['0', '42']) {
+      saved = false;
+      openDocumentScanner({}, 'fr', 'kmelia1', folder, '/test', 'test', () => { saved = true; }, true);
+      assert(action('save').textContent === 'Créer la publication', 'Folder action');
+      await add('blue');
+      action('cancel').click();
+      q('input').value = 'Rapport';
+      action('save').click();
+      await waitFor(() => saved);
+      assert(form.get('folderId') === folder && !form.has('publicationId'), 'Target folder');
+      assert(form.get('upload_file0').name === 'Rapport.pdf', 'Publication name');
+    }
+    result.textContent = 'PASS';
+  } catch (e) {
+    result.textContent = 'FAIL: ' + e.stack;
+  }
+})();
+</script>
+</html>

@@ -216,6 +216,10 @@ public class PublicationPage extends PageContent
     if (canImport) {
       buttonImport.init(event.getPublication().getInstanceId(), event.getPublication().getId(), true);
       addActionShortcut(buttonImport);
+      if (!ContentsTypes.News.name().equals(event.getType()) &&
+          ScanButton.isEnabled()) {
+        addActionMenu(new ScanButton(buttonImport));
+      }
 
       if (event.getType().equals(ContentsTypes.News.name())) {
         edit.setCallback(new Command() {

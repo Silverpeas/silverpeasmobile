@@ -1,0 +1,140 @@
+#document-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  background: var(--main-bg-color, #ececec);
+  color: #333;
+  line-height: 1.4;
+  font-size: 16px;
+  overscroll-behavior: contain;
+}
+#document-scan [hidden] {display: none !important}
+#document-scan header, #document-scan footer, #document-scan .sources,
+#document-scan li, #document-scan button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#document-scan header, #document-scan footer {
+  background: #000;
+  color: white;
+  padding: 6px;
+  font-size: 18px;
+}
+#document-scan header {
+  flex: 0 0 46px;
+  padding: env(safe-area-inset-top) 0 0;
+  border-bottom: 2px solid #151515;
+  box-shadow: 0 2px 5px rgba(0,0,0,.16), 0 2px 10px rgba(0,0,0,.12);
+  font-size: 1em;
+  z-index: 1;
+}
+#document-scan header button {position: relative; padding: 0; flex: 0 0 44px}
+#document-scan header h1 {
+  margin: 0;
+  padding: 0;
+  font-size: 1.1em;
+  font-weight: normal;
+  line-height: 44px;
+  color: var(--white, white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#document-scan footer {padding-bottom: max(6px, env(safe-area-inset-bottom))}
+#document-scan button {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  min-height: 46px;
+  min-width: 44px;
+  padding: 5px;
+  justify-content: center;
+  cursor: pointer;
+}
+#document-scan button:disabled {opacity: .45}
+#document-scan button:active {background: #ddd}
+#document-scan .sources button, #document-scan footer button {
+  background: var(--main-color, #7eb73b);
+  color: #122006;
+  font-weight: 600;
+  flex: 1;
+}
+#document-scan footer button:not([data-act=save]):not([data-act=ok]) {
+  color: white;
+  background: #222;
+}
+#document-scan li button:not([data-act=edit]) {
+  flex: 0 0 48px;
+  min-height: 48px;
+  padding: 0;
+}
+#document-scan li [data-act=up]::before,
+#document-scan li [data-act=down]::before {
+  content: "";
+  width: 36px;
+  height: 36px;
+  background: url("icons/arrow_back.svg") center no-repeat;
+  filter: invert(1);
+  transform: rotate(90deg);
+}
+#document-scan li [data-act=down]::before {transform: rotate(-90deg)}
+#document-scan li [data-act=remove] {
+  background: url("icons/delete.svg") center / 32px 32px no-repeat;
+}
+#document-scan li [data-act=remove]:active {background-color: #ddd}
+@media (max-width: 339px) {
+  #document-scan li button[data-act=edit] {padding-inline: 0; gap: 2px}
+  #document-scan li button img {width: 42px}
+}
+#document-scan main, #document-scan .editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px;
+}
+#document-scan input[type=text] {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 5px 0 14px;
+  height: 46px;
+  font: inherit;
+  border: 1px solid #bbb;
+  background: white;
+  color: #222;
+  padding: 8px;
+  border-radius: 0;
+}
+#document-scan .summary {margin: 16px 0}
+#document-scan ol {padding: 0; margin: 0}
+#document-scan li {background: white; margin-bottom: 5px; gap: 0; padding: 4px}
+#document-scan li button:first-child {flex: 1; justify-content: start; font-size: 16px}
+#document-scan li small {display: block; color: #477319}
+#document-scan li img {width: 54px; height: 76px; object-fit: contain}
+#document-scan [role=alert]:not(:empty) {padding: 10px; background: #fff3ce; color: #573d00}
+#document-scan .editor {display: flex; flex-direction: column; background: #222; color: white}
+#document-scan .editor p {margin: 0 0 10px; color: white}
+#document-scan .picture {flex: 1; min-height: 0; position: relative}
+#document-scan li img {touch-action: none; user-select: none; -webkit-touch-callout: none}
+#document-scan .picture {min-height: 150px}
+#document-scan .picture canvas {position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none}
+#document-scan .tools {display: flex; gap: 5px; margin-top: 6px; align-items: center}
+#document-scan .tools button, #document-scan .tools label, #document-scan .tools select {
+  flex: 1 1 auto;
+  background: #383838;
+  color: white;
+  font: inherit;
+  font-size: 15px;
+  min-height: 44px;
+  border: none;
+  border-radius: 0;
+}
+#document-scan .tools label {display: flex; align-items: center; justify-content: center}
+#document-scan .tools input {width: 20px; height: 20px; accent-color: #7eb73b}
+#document-scan .tools [data-act=preview] {color: #a9de66}

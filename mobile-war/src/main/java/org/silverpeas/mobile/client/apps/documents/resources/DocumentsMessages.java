@@ -28,6 +28,9 @@ import com.google.gwt.i18n.client.Messages;
 import com.google.gwt.safehtml.shared.SafeHtml;
 
 public interface DocumentsMessages extends Messages {
+  String scanDocument();
+  String scanSaved();
+  String scanCreated();
   String title();
 
   // Publication page

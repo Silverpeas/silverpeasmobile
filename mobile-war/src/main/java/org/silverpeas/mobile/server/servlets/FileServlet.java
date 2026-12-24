@@ -92,7 +92,9 @@ public class FileServlet extends AbstractSilverpeasMobileServlet {
             createPublication(request, fileName, componentId, folderId, file);
           }
         } catch (Exception e) {
-          e.printStackTrace();
+          log("Failed to store mobile attachment", e);
+          response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+          return;
         }
       }
     }
