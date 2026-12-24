@@ -35,6 +35,9 @@ import java.io.Serializable;
  */
 public class CommentDTO implements Serializable {
 
+  // Maximum plain-text length accepted by the Core comment API.
+  public static final int MAX_TEXT_LENGTH = 2000;
+
   public final static String TYPE_PUBLICATION = "Publication";
   public final static String TYPE_PHOTO = "Photo";
   public final static String TYPE_VIDEO = "Video";

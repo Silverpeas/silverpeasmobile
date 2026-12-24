@@ -30,6 +30,7 @@ import elemental2.core.Global;
 import elemental2.core.JsArray;
 import elemental2.dom.AbortController;
 import elemental2.dom.DomGlobal;
+import elemental2.dom.FormData;
 import elemental2.dom.Headers;
 import elemental2.dom.RequestInit;
 import elemental2.dom.Response;
@@ -73,7 +74,9 @@ public class AbstractService {
         init.setCredentials("same-origin");
 
         Headers headers = new Headers();
-        headers.append("Content-Type", contentType);
+        if (contentType != null) {
+            headers.append("Content-Type", contentType);
+        }
         if (useSession) {
             String session = org.silverpeas.mobile.client.common.AuthentificationManager.getInstance()
                     .getHeader(org.silverpeas.mobile.client.common.AuthentificationManager.XSilverpeasSession);
@@ -140,12 +143,15 @@ public class AbstractService {
     private <T> void requestJson(String method, String url, Object body, Function<Object, T> mapper,
             RestCallback<T> callback, boolean useSession, String headerName, String headerValue) {
         DEBUG.log(this, "requestJson " + method + " " + url);
-        RequestInit init = initRequest(method, "application/json", useSession);
+        // Let the browser generate the multipart boundary for FormData.
+        RequestInit init = initRequest(method, body instanceof FormData ? null : "application/json", useSession);
         if (headerName != null && headerValue != null) {
             ((Headers) init.getHeaders()).append(headerName, headerValue);
         }
 
-        if (body != null) {
+        if (body instanceof FormData) {
+            init.setBody((FormData) body);
+        } else if (body != null) {
             init.setBody(body.toString());
         }
 

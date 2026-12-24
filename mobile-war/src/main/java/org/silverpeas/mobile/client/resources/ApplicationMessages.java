@@ -255,6 +255,22 @@ public interface ApplicationMessages extends Messages {
   @DefaultMessage("chargement...")
   String loading();
 
+  @DefaultMessage("S’abonner")
+  String subscribe();
+
+  @DefaultMessage("Se désabonner")
+  String unsubscribe();
+
+  @DefaultMessage("Abonnement confirmé")
+  String subscribed();
+
+  @DefaultMessage("Désabonnement confirmé")
+  String unsubscribed();
+
+  @DefaultMessage("Recharger l’abonnement")
+  String retrySubscription();
+
+
   @DefaultMessage("Média trop volumineux")
   String maxUploadError();
 

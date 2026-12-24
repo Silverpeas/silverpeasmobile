@@ -107,6 +107,12 @@ public class NavigationItem extends Composite {
       } else if (type.equalsIgnoreCase(Apps.pollingStation.name())) {
         setStyleName("app-polling");
         icon.setHTML(resources.poll().getText());
+      } else if (type.equalsIgnoreCase(Apps.discussion.name())) {
+        setStyleName("app-discussion");
+        icon.setHTML(resources.discussion().getText());
+      } else if (type.equalsIgnoreCase(Apps.suggestionBox.name())) {
+        setStyleName("app-suggestionBox");
+        icon.setHTML(resources.suggestionBox().getText());
       } else if (type.equalsIgnoreCase(Apps.questionReply.name())) {
         setStyleName("app-faq");
         icon.setHTML(resources.faq().getText());

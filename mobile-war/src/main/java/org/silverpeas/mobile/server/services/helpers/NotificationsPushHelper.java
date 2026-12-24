@@ -102,6 +102,24 @@ public class NotificationsPushHelper {
     }
   }
 
+  static String mobileLink(String link) {
+    if (link == null) return null;
+    try {
+      String path = java.net.URI.create(link).getRawPath();
+      if (path == null) return link;
+      var match = java.util.regex.Pattern.compile(
+          "/silverpeas/Rdiscussion/(discussion[0-9]+)/(?:Main|channels/([a-zA-Z0-9-]{1,40})/Main|messages/([a-zA-Z0-9-]{1,40}))")
+          .matcher(path);
+      if (!match.matches()) return link;
+      String type = match.group(3) == null ? "DiscussionChannel" : "DiscussionMessage";
+      String target = match.group(3) == null ? java.util.Objects.requireNonNullElse(match.group(2), "main") : match.group(3);
+      return "/silverpeas/spmobile/spmobil.jsp?shortcutAppId=" + match.group(1)
+          + "&shortcutContentType=" + type + "&shortcutContentId=" + target;
+    } catch (IllegalArgumentException invalid) {
+      return link;
+    }
+  }
+
   static String automaticContact(String email, String serverUrl) {
     if (email != null && email.trim().matches(
         "[A-Za-z0-9_+-]+(?:[.][A-Za-z0-9_+-]+)*@(?:[A-Za-z0-9-]+[.])+[A-Za-z]{2,}")) {
@@ -187,7 +205,7 @@ public class NotificationsPushHelper {
         long id = input.path("id").asLong();
         if (id <= 0) throw new WebApplicationException(400);
         var message = SILVERMAILPersistence.getMessageAndMarkAsRead(user, id);
-        result.put("url", message.getUrl()).put("count",count(user));
+        result.put("url", mobileLink(message.getUrl())).put("count",count(user));
       } else {
         if (!"unsubscribe".equals(action)) sender();
         Subscription sub;
