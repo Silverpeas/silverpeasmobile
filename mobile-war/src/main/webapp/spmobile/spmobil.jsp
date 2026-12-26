@@ -118,6 +118,14 @@
         ResourceLocator.getLocalizationBundle("org.silverpeas.mobile.mobileSettings", l);
     Map<String, String> mapConfig = ResourceBundleHelper.convertResourceBundleToMap(resource);
 
+    mapConfig.remove("error.report.email");
+    java.util.Properties build = new java.util.Properties();
+    try (java.io.InputStream in = application.getResourceAsStream("/WEB-INF/classes/spmobile-build.properties")) {
+      if (in != null) build.load(in);
+    }
+    for (String key : build.stringPropertyNames()) mapConfig.put("build." + key, build.getProperty(key));
+    String diagnosticVersion = build.getProperty("timestamp", "dev");
+
     // Trusted device is a global authentication setting, not a mobile-specific setting.
     SettingBundle authenticationSettings =
         ResourceLocator.getSettingBundle("org.silverpeas.authentication.settings.authenticationSettings");
@@ -191,6 +199,8 @@
       window.navigateTo(url);
     }
   </script>
+  <script src="error-report.js?v=<%=diagnosticVersion%>"
+          data-version="<%=diagnosticVersion%>"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/ckeditor/ckeditor.js"></script>
   <link  href="<%=appUrl%>/spmobile/cropjs/cropper.min.css" rel="stylesheet">

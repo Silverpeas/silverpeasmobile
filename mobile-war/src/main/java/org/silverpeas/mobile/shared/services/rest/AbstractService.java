@@ -25,6 +25,7 @@
 package org.silverpeas.mobile.shared.services.rest;
 
 import com.google.gwt.http.client.URL;
+import com.google.gwt.user.client.rpc.StatusCodeException;
 import com.googlecode.gwt.crypto.bouncycastle.util.encoders.Base64;
 import elemental2.core.Global;
 import elemental2.core.JsArray;
@@ -32,6 +33,8 @@ import elemental2.dom.AbortController;
 import elemental2.dom.DomGlobal;
 import elemental2.dom.Headers;
 import elemental2.dom.RequestInit;
+import elemental2.dom.Response;
+import elemental2.promise.Promise;
 import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.client.common.DEBUG;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
@@ -42,9 +45,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
-import static elemental2.dom.DomGlobal.fetch;
-
 public class AbstractService {
+
+    private static native Promise<Response> fetch(String url, RequestInit init) /*-{
+        var request = $wnd.fetch(url, init);
+        if ($wnd.spErrors) $wnd.spErrors.observe(url, init.method, request);
+        return request;
+    }-*/;
+
+    private static RuntimeException failure(RestMethod method, Object error) {
+        // Use the status-zero convention understood by the 6.5 REST callbacks.
+        return method.getStatusCode() == 0
+                ? new StatusCodeException(0, String.valueOf(error))
+                : new RuntimeException(String.valueOf(error));
+    }
 
     private static String token = null;
     public String encode(String param) {
@@ -171,8 +185,7 @@ public class AbstractService {
                     return null;
                 })
                 .catch_(err -> {
-                                   callback.onFailure(restMethod,
-                            new RuntimeException(String.valueOf(err)));
+                    callback.onFailure(restMethod, failure(restMethod, err));
                     return null;
                 });
     }
@@ -214,8 +227,7 @@ public class AbstractService {
                     return null;
                 })
                 .catch_(err -> {
-                    callback.onFailure(restMethod,
-                            new RuntimeException(String.valueOf(err)));
+                    callback.onFailure(restMethod, failure(restMethod, err));
                     return null;
                 });
     }

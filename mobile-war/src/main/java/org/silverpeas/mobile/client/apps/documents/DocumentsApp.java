@@ -38,6 +38,7 @@ import org.silverpeas.mobile.client.apps.documents.events.pages.publication.Publ
 import org.silverpeas.mobile.client.apps.documents.events.pages.publication.PublicationPublishedEvent;
 import org.silverpeas.mobile.client.apps.documents.pages.GedNavigationPage;
 import org.silverpeas.mobile.client.apps.documents.pages.PublicationPage;
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.AbstractNavigationEvent;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
@@ -274,6 +275,7 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
    */
   @Override
   public void loadPublication(final DocumentsLoadPublicationEvent event) {
+    ErrorPage.location("contributionId", event.getContent().getId(), getApplicationInstance().getId());
 
     RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<PublicationDTO>() {
       @Override

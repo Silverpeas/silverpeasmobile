@@ -30,6 +30,7 @@ import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Anchor;
 import org.silverpeas.mobile.client.common.Notification;
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import org.silverpeas.mobile.client.common.mobil.MobilUtils;
 import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.components.IframePage;
@@ -40,6 +41,7 @@ import org.silverpeas.mobile.client.components.IframePage;
 public class AttachmentsManager {
 
   public static void viewDocument(String id, String lang, String title) {
+    ErrorPage.interaction("openAttachment", id);
     IframePage page = new IframePage("/silverpeas/services/media/viewer/embed/pdf?documentId=" + id + "" +
             "&documentType=attachment&language=" + lang + "&embedPlayer=true");
     page.setPageTitle(title);
@@ -59,6 +61,7 @@ public class AttachmentsManager {
       url += title;
 
       link.setHref(url);
+      link.addClickHandler(event -> ErrorPage.interaction("downloadAttachment", id));
       if (MobilUtils.isIOS()) {
         //link.setTarget("_blank");
         link.addClickHandler(new ClickHandler() {

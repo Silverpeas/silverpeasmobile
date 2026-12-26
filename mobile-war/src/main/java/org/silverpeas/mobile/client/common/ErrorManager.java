@@ -24,54 +24,67 @@
 
 package org.silverpeas.mobile.client.common;
 
+import com.google.gwt.dom.client.Document;
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.logging.impl.StackTracePrintStream;
+import org.silverpeas.mobile.client.common.event.ErrorEvent;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.common.event.ErrorEventHandler;
 import org.silverpeas.mobile.client.common.event.ExceptionEvent;
 import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
+import com.google.gwt.user.client.rpc.StatusCodeException;
 import org.silverpeas.mobile.shared.exceptions.AuthenticationException;
 
 
 public class ErrorManager implements ErrorEventHandler {
 
-    private ApplicationMessages msg = GWT.create(ApplicationMessages.class);
+  private final ApplicationMessages msg = GWT.create(ApplicationMessages.class);
+  private boolean displaying;
 
-    public void onError(ExceptionEvent event) {
-      String message = msg.systemError() + "<br/><br/>" + getStackTrace(event);
-
-      if (event.getException() instanceof AuthenticationException) {
-          AuthenticationException ae = (AuthenticationException) event.getException();
-          if (ae.getError() == null) {
-            message = msg.badAuthentification();
-          } else if (ae.getError().name().equals(AuthenticationException.AuthenticationError.LoginNotAvailable.name())) {
-            message = msg.badLoginOrPassword();
-          } else if (ae.getError().name().equals(AuthenticationException.AuthenticationError.PwdNotAvailable.name())) {
-            message = msg.badPassword();
-          }
-        }
-
-        Notification.activityStop();
-        Notification.progressStop();
-        Html5Utils.vibrate();
-
-        // Affichage du message
-        ErrorPage page = new ErrorPage();
-        page.setText(message);
-        SpMobil.showFullScreen(page, false, "ui-panel-wrapper", "error");
-    }
-
-  private String getStackTrace(final ExceptionEvent event) {
-    String message;
-    StringBuilder msgEx = new StringBuilder();
-    StackTracePrintStream ps = new StackTracePrintStream(msgEx);
-    event.getException().printStackTrace(ps);
-
-    message = msgEx.toString();
-    message = message.replaceAll("\n", "<br/>");
-
-    return message;
+  public void install() {
+    EventBus.getInstance().addHandler(ExceptionEvent.TYPE, this);
+    GWT.setUncaughtExceptionHandler(t -> onError(new ErrorEvent(t)));
+    listen();
   }
 
+  private native void listen() /*-{
+    var self = this;
+    if ($wnd.spErrors) $wnd.spErrors.listen($entry(function() {
+      self.@org.silverpeas.mobile.client.common.ErrorManager::scriptError()();
+    }));
+  }-*/;
+
+  private void scriptError() {
+    onError(new ErrorEvent(new RuntimeException("JavaScript")));
+  }
+
+  @Override
+  public void onError(ExceptionEvent event) {
+    if (displaying || "error".equals(Document.get().getBody().getId())) return;
+    Throwable cause = event.getException();
+    Notification.activityStop();
+    Notification.progressStop();
+    if (cause instanceof StatusCodeException && ((StatusCodeException) cause).getStatusCode() == 0) {
+      Notification.alert(msg.needToBeOnline());
+      return;
+    }
+    displaying = true;
+    try {
+      String message = null;
+      if (cause instanceof AuthenticationException) {
+        AuthenticationException.AuthenticationError code = ((AuthenticationException) cause).getError();
+        message = msg.badAuthentification();
+        if (code == AuthenticationException.AuthenticationError.LoginNotAvailable) {
+          message = msg.badLoginOrPassword();
+        } else if (code == AuthenticationException.AuthenticationError.PwdNotAvailable) {
+          message = msg.badPassword();
+        }
+      }
+      ErrorPage page = new ErrorPage();
+      SpMobil.showFullScreen(page, false, "ui-panel-wrapper", "error");
+      page.display(message, cause);
+    } finally {
+      displaying = false;
+    }
+  }
 }

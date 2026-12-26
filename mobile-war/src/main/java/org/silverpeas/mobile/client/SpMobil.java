@@ -62,7 +62,6 @@ import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.auth.BiometricAuthHelper;
 import org.silverpeas.mobile.client.common.auth.resources.BiometricMessages;
 import org.silverpeas.mobile.client.common.event.ErrorEvent;
-import org.silverpeas.mobile.client.common.event.ExceptionEvent;
 import org.silverpeas.mobile.client.common.event.authentication.AbstractAuthenticationErrorEvent;
 import org.silverpeas.mobile.client.common.event.authentication.AuthenticationEventHandler;
 import org.silverpeas.mobile.client.common.mobil.MobilUtils;
@@ -82,6 +81,7 @@ import org.silverpeas.mobile.client.components.base.events.window.OrientationCha
 import org.silverpeas.mobile.client.pages.connexion.ConnexionPage;
 import org.silverpeas.mobile.client.pages.cookies.CookiesPage;
 import org.silverpeas.mobile.client.pages.main.HomePage;
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import org.silverpeas.mobile.client.pages.search.SearchResultPage;
 import org.silverpeas.mobile.client.pages.termsofservice.TermsOfServicePage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
@@ -135,6 +135,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
   }
 
   public static void setUser(final DetailUserDTO user, boolean displayPersonnalApps) {
+    if (user != SpMobil.user) ErrorPage.resetHistory();
     SpMobil.user = user;
     if(displayPersonnalApps) displayPersonnalApps();
   }
@@ -187,7 +188,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
       token = AuthentificationManager.getInstance().getHeader("X-STKN");
     }
 
-    EventBus.getInstance().addHandler(ExceptionEvent.TYPE, new ErrorManager());
+    new ErrorManager().install();
     EventBus.getInstance().addHandler(AbstractAuthenticationErrorEvent.TYPE, this);
 
     SSO = !ResourcesManager.getSSOPath().isEmpty();

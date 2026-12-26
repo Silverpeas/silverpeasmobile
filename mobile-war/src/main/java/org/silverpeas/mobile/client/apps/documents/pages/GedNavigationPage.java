@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.documents.pages;
 
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -101,6 +102,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
   public void setTopicId(String rootTopicId) {
     Notification.activityStart();
     this.setRootTopicId(rootTopicId);
+    ErrorPage.location("folderId", rootTopicId == null ? "0" : rootTopicId, instanceId);
     if (rootTopicId == null) {
       introduction.setHTML(getApp().getApplicationInstance().getIntroduction());
     }
@@ -165,6 +167,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
   public void onGedItemClicked(GedItemClickEvent event) {
     if (isVisible()) {
       if (event.getGedItem() instanceof TopicDTO) {
+        ErrorPage.interaction("selectFolder", ((TopicDTO) event.getGedItem()).getId());
         GedNavigationPage page = new GedNavigationPage();
         page.setApp(getApp());
         page.setInstanceId(instanceId);
@@ -172,6 +175,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         page.setCanImport(canImport);
         page.show();
       } else if (event.getGedItem() instanceof PublicationDTO) {
+        ErrorPage.interaction("selectPublication", ((PublicationDTO) event.getGedItem()).getId());
         PublicationPage page = new PublicationPage();
         page.setApp(getApp());
         page.setPageTitle(msg.publicationTitle());

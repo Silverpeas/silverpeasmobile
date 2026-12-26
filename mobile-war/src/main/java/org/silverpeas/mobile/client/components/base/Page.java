@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.components.base;
 
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.DivElement;
@@ -74,6 +75,7 @@ public class Page extends Composite implements Window.ScrollHandler {
 
   public void setContent(PageContent content, boolean newContent) {
     if (this.content != null && this.content.hashCode() == content.hashCode()) return;
+    ErrorPage.navigate(content);
     String transitionClass;
     if (newContent) {
       transitionClass = "opening-page";

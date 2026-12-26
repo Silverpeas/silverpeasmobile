@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.documents.pages;
 
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.dom.client.*;
@@ -164,6 +165,11 @@ public class PublicationPage extends PageContent
     EventBus.getInstance().removeHandler(SwipeEndEvent.getType(), this);
   }
 
+  public String getPublicationId() {
+    if (publication != null) return publication.getId();
+    return contentDTO == null ? null : contentDTO.getId();
+  }
+
   public void setContent(final ContentDTO content) {
     this.contentDTO = content;
   }
@@ -189,6 +195,7 @@ public class PublicationPage extends PageContent
     attachments.clear();
     setCanImport(event.isCanImport());
     this.publication = event.getPublication();
+    ErrorPage.location("contributionId", publication.getId(), publication.getInstanceId());
     this.notifiable = event.isNotifiable();
     display(event.isCommentable(), event.isAbleToStoreContent(), event.getType());
     addActionMenu(favorite);
