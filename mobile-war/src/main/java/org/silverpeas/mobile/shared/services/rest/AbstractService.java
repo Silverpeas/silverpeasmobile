@@ -49,7 +49,9 @@ public class AbstractService {
 
     // Cache approved reads from the first request, even before service worker activation.
     private static native Promise<Response> fetch(String url, RequestInit init) /*-{
-        return $wnd.spOffline ? $wnd.spOffline.request(url, init) : $wnd.fetch(url, init);
+        var request = $wnd.spOffline ? $wnd.spOffline.request(url, init) : $wnd.fetch(url, init);
+        if ($wnd.spErrors) $wnd.spErrors.observe(url, init.method, request);
+        return request;
     }-*/;
 
     private static Throwable failure(RestMethod method, Object error) {

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.navigation.pages;
 
+import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -105,8 +106,13 @@ public class NavigationPage extends PageContent implements NavigationPagesEventH
     setRootSpaceId(rootSpaceId);
   }
 
+  public String getRootSpaceId() {
+    return rootSpaceId;
+  }
+
   public void setRootSpaceId(String rootSpaceId) {
     this.rootSpaceId = rootSpaceId;
+    ErrorPage.location("spaceId", rootSpaceId, null);
     EventBus.getInstance().fireEvent(new LoadSpacesAndAppsEvent(rootSpaceId));
   }
 

@@ -41,6 +41,16 @@ public class EventBus extends HandlerManager {
     return instance;
   }
 
+  @Override
+  public void fireEvent(com.google.gwt.event.shared.GwtEvent<?> event) {
+    recordAction(event.getClass().getSimpleName());
+    super.fireEvent(event);
+  }
+
+  private static native void recordAction(String name) /*-{
+    if ($wnd.spErrors) $wnd.spErrors.action(name);
+  }-*/;
+
   private EventBus() {
     super(null);
   }

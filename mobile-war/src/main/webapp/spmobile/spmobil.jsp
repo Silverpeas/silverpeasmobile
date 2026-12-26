@@ -144,6 +144,12 @@
     Map<String, String> mapConfig = ResourceBundleHelper.convertResourceBundleToMap(resource);
 
     mapConfig.remove("push.notification.contact");
+    mapConfig.remove("error.report.email");
+    java.util.Properties build = new java.util.Properties();
+    try (java.io.InputStream in = application.getResourceAsStream("/WEB-INF/classes/spmobile-build.properties")) {
+      if (in != null) build.load(in);
+    }
+    for (String key : build.stringPropertyNames()) mapConfig.put("build." + key, build.getProperty(key));
 
     // Trusted device is a global authentication setting, not a mobile-specific setting.
     SettingBundle authenticationSettings =
@@ -210,6 +216,7 @@
     }
   </script>
   <meta name="gwt:onLoadErrorFn" content="window.spOffline && window.spOffline.recoverModule">
+  <script src="error-report.js?v=<%=mobileVersion%>" data-version="<%=mobileVersion%>"></script>
   <script src="biometric-lock.js"></script>
   <script src="refresh-guard.js"></script>
   <script src="app-update.js" data-version="<%=mobileVersion%>"></script>

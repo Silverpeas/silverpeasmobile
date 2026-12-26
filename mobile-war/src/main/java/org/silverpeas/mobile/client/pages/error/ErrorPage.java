@@ -24,42 +24,71 @@
 
 package org.silverpeas.mobile.client.pages.error;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.ParagraphElement;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.uibinder.client.UiBinder;
-import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.ui.Anchor;
-import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.Button;
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.HTMLPanel;
+import org.silverpeas.mobile.client.apps.documents.pages.GedNavigationPage;
+import org.silverpeas.mobile.client.apps.documents.pages.PublicationPage;
+import org.silverpeas.mobile.client.apps.navigation.pages.NavigationPage;
+import org.silverpeas.mobile.client.common.AuthentificationManager;
+import org.silverpeas.mobile.client.components.base.PageContent;
 
-/**
- * @author: svu
- */
-public class ErrorPage extends Composite {
-  interface ErrorPageUiBinder extends
-      UiBinder<HTMLPanel, ErrorPage> {
-  }
-
-  @UiField ParagraphElement textError;
-  @UiField Anchor button;
-
-  private static ErrorPageUiBinder uiBinder = GWT.create(ErrorPageUiBinder.class);
-
+public class ErrorPage extends HTMLPanel {
   public ErrorPage() {
-    initWidget(uiBinder.createAndBindUi(this));
+    super("");
+    setStyleName("sp-error");
+    Button reload = new Button("SPMobile ↻");
+    reload.addClickHandler(event -> Window.Location.reload());
+    add(reload);
   }
 
-  public void setText(String text) {
-    textError.setId("text-error");
-    textError.setInnerHTML(text);
+  public static native void resetHistory() /*-{
+    if ($wnd.spErrors) $wnd.spErrors.reset();
+  }-*/;
+
+  public static void navigate(PageContent page) {
+    String component = null;
+    if (page.getApp() != null && page.getApp().getApplicationInstance() != null) {
+      component = page.getApp().getApplicationInstance().getId();
+    }
+    String space = page instanceof NavigationPage ? ((NavigationPage) page).getRootSpaceId() : null;
+    String folder = page instanceof GedNavigationPage ? ((GedNavigationPage) page).getRootTopicId() : null;
+    String publication = page instanceof PublicationPage ? ((PublicationPage) page).getPublicationId() : null;
+    record(page.getClass().getName(), component, space, folder, publication);
   }
 
-  @UiHandler("button")
-  void close(ClickEvent event) {
-    Window.Location.reload();
+  private static native void record(String name, String component, String space, String folder,
+      String publication) /*-{
+    if ($wnd.spErrors) $wnd.spErrors.navigate(name, component, space, folder, publication);
+  }-*/;
+
+  public static native void interaction(String action, String id) /*-{
+    if ($wnd.spErrors && $wnd.spErrors.interaction) $wnd.spErrors.interaction(action, id);
+  }-*/;
+
+  public static native void location(String kind, String id, String component) /*-{
+    if ($wnd.spErrors) $wnd.spErrors.location(kind, id, component);
+  }-*/;
+
+  public void display(String message, Throwable cause) {
+    StringBuilder trace = new StringBuilder();
+    // Only the diagnostic formatter may select a safe message for the report.
+    String exceptionMessage = cause == null ? null : cause.getMessage();
+    for (int i = 0; i < 5 && cause != null; i++, cause = cause.getCause()) {
+      trace.append(cause.getClass().getName()).append("\n");
+      for (StackTraceElement frame : cause.getStackTrace()) {
+        if (trace.length() > 16000) break;
+        trace.append(" at ").append(frame).append("\n");
+      }
+    }
+    render(getElement(), message, trace.toString(), GWT.getPermutationStrongName(),
+        AuthentificationManager.getInstance().getHeader(AuthentificationManager.XSilverpeasSession),
+        exceptionMessage);
   }
 
+  private static native void render(com.google.gwt.dom.client.Element root, String message,
+      String trace, String permutation, String session, String exceptionMessage) /*-{
+    if ($wnd.spErrors) $wnd.spErrors.render(root, message, trace, permutation, session, exceptionMessage);
+  }-*/;
 }
