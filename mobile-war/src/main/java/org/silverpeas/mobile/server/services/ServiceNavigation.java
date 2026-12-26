@@ -39,6 +39,7 @@ import org.silverpeas.core.admin.component.model.SilverpeasComponentInstance;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.service.OrganizationController;
+import org.silverpeas.core.admin.service.SpaceWithSubSpacesAndComponents;
 import org.silverpeas.core.admin.space.SpaceInst;
 import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.annotation.WebService;
@@ -663,49 +664,43 @@ public class ServiceNavigation extends AbstractRestWebService {
             if (rootSpaceId != null && !allowedSpaces.allows(rootSpaceId, parents)) {
                 return results;
             }
-            if (rootSpaceId == null) {
-                List<String> spaceIds = !allowedSpaces.hasAllowedRoots()
-                    ? Arrays.asList(Administration.get().getAllRootSpaceIds(getUser().getId()))
-                    : allowedSpaces.navigationRoots(
-                        Arrays.asList(Administration.get().getAllSpaceIds(getUser().getId())), parents);
-                for (String spaceId : spaceIds) {
-                    SpaceInst space = getNavigationSpace(spaceId, spaces);
-                    if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
-                        if (allowedSpaces.hasAllowedRoots() || space.getLevel() == 0) {
-                            if (containApp(space)) {
-                                results.add(populate(space));
-                            }
-                        }
+            String userId = getUser().getId();
+            SpaceWithSubSpacesAndComponents tree = rootSpaceId == null
+                    ? Administration.get().getAllowedFullTreeview(userId)
+                    : Administration.get().getAllowedFullTreeview(userId, rootSpaceId);
+            Map<String, SpaceWithSubSpacesAndComponents> candidates = new LinkedHashMap<>();
+            boolean customRoots = rootSpaceId == null && allowedSpaces.hasAllowedRoots();
+            indexSpaces(tree, candidates, customRoots);
+            Collection<String> ids = customRoots
+                    ? allowedSpaces.navigationRoots(candidates.keySet(), parents) : candidates.keySet();
+            for (String id : ids) {
+                if (!allowedSpaces.allows(id, parents) || !containsApp(candidates.get(id))) continue;
+                SpaceInst child = getNavigationSpace(id, spaces);
+                if (child != null && !child.isRemoved() &&
+                        (rootSpaceId != null || customRoots || child.getLevel() == 0)) {
+                    results.add(populate(child));
+                }
+            }
+            Collections.sort(results);
+
+            if (rootSpaceId != null) {
+                List<ComponentInstLight> visible = new ArrayList<>();
+                for (SilverpeasComponentInstance component : tree.getComponents()) {
+                    if (!(component instanceof ComponentInstLight)) continue;
+                    ComponentInstLight app = (ComponentInstLight) component;
+                    if (!isSupportedApp(app)) continue;
+                    if (Apps.community.name().equals(app.getName())) {
+                        if (home != null) home.setCommunityId(app.getId());
+                    } else if (!app.isHidden()) {
+                        visible.add(app);
                     }
                 }
-                Collections.sort(results);
-            } else {
-                String[] spaceIds =
-                        Administration.get().getAllowedSubSpaceIds(getUser().getId(), rootSpaceId);
-                for (String spaceId : spaceIds) {
-                    SpaceInst space = getNavigationSpace(spaceId, spaces);
-                    if (space != null && !space.isRemoved() && allowedSpaces.allows(space.getId(), parents)) {
-                        if (("WA" + space.getDomainFatherId()).equals(rootSpaceId) ||
-                                space.getDomainFatherId().equals(rootSpaceId)) {
-                            if (containApp(space)) {
-                                results.add(populate(space));
-                            }
-                        }
-                    }
-                }
-                Collections.sort(results);
-                ArrayList<SilverpeasObjectDTO> partialResults = new ArrayList<>();
-                String[] appsIds = Administration.get().getAvailCompoIds(rootSpaceId, getUser().getId());
-                for (String appId : appsIds) {
-                    ComponentInstLight app = Administration.get().getComponentInstLight(appId);
-                    if (isSupportedApp(app) && app.getDomainFatherId().equals(rootSpaceId)) {
-                        if (Apps.community.name().equals(app.getName())) {
-                            // Community is the space entrance, not a second item in the list.
-                            if (home != null) home.setCommunityId(appId);
-                        } else if (!app.isHidden()) {
-                            SpaceInst space = Administration.get().getSpaceInstById(app.getDomainFatherId());
-                            partialResults.add(populate(app, space.isPersonalSpace()));
-                        }
+                List<SilverpeasObjectDTO> partialResults = new ArrayList<>();
+                if (!visible.isEmpty()) {
+                    boolean personal = getNavigationSpace(rootSpaceId, spaces).isPersonalSpace();
+                    ApplicationSettings settings = ApplicationSettings.load(userId, visible);
+                    for (ComponentInstLight app : visible) {
+                        partialResults.add(populate(app, personal, settings));
                     }
                 }
                 Collections.sort(partialResults);
@@ -764,22 +759,26 @@ public class ServiceNavigation extends AbstractRestWebService {
         try {
             ComponentInstLight app = Administration.get().getComponentInstLight(instanceId);
             SpaceInst space = Administration.get().getSpaceInstById(app.getDomainFatherId());
-            dto = populate(app, space.isPersonalSpace());
+            dto = populate(app, space.isPersonalSpace(), null);
         } catch (Exception e) {
             SilverLogger.getLogger(this).error(e);
         }
         return dto;
     }
 
-    private boolean containApp(SpaceInst space) throws Exception {
-        String[] appsIds = Administration.get().getAvailCompoIds(space.getId(), getUser().getId());
-        for (String appId : appsIds) {
-            ComponentInstLight app = Administration.get().getComponentInstLight(appId);
-            if (isSupportedApp(app)) {
-                return true;
-            }
+    private void indexSpaces(SpaceWithSubSpacesAndComponents tree,
+            Map<String, SpaceWithSubSpacesAndComponents> index, boolean recursive) {
+        for (SpaceWithSubSpacesAndComponents child : tree.getSubSpaces()) {
+            index.put(child.getSpace().getId(), child);
+            if (recursive) indexSpaces(child, index, true);
         }
-        return false;
+    }
+
+    private boolean containsApp(SpaceWithSubSpacesAndComponents space) {
+        for (SilverpeasComponentInstance app : space.getComponents()) {
+            if (app instanceof ComponentInstLight && isSupportedApp((ComponentInstLight) app)) return true;
+        }
+        return space.getSubSpaces().stream().anyMatch(this::containsApp);
     }
 
     private String[] getUserRoles(String componentId, String userId) {
@@ -851,7 +850,8 @@ public class ServiceNavigation extends AbstractRestWebService {
         dto.setParameters(params);
     }
 
-    private ApplicationInstanceDTO populate(ComponentInstLight app, boolean personal) {
+    private ApplicationInstanceDTO populate(ComponentInstLight app, boolean personal,
+            ApplicationSettings navigationSettings) {
         ApplicationInstanceDTO dto = new ApplicationInstanceDTO();
         dto.setId(app.getId());
         dto.setLabel(app.getLabel());
@@ -859,6 +859,11 @@ public class ServiceNavigation extends AbstractRestWebService {
         dto.setOrderNum(app.getOrderNum());
         dto.setWorkflow(isWorkflowApp(app));
         dto.setPersonnal(personal);
+        if (navigationSettings != null) {
+            dto.setIntroduction(loadNavigationIntroduction(app));
+            navigationSettings.applyTo(dto);
+            return dto;
+        }
         dto.setIntroduction(loadIntroduction(app));
 
         RightDTO rights = new RightDTO();
@@ -937,6 +942,17 @@ public class ServiceNavigation extends AbstractRestWebService {
 
         return dto;
     }
+    private String loadNavigationIntroduction(ComponentInstLight app) {
+        String key = "Intro";
+        if (app.getId().startsWith("classifieds") || app.getId().startsWith("kmelia")) {
+            key = "Node_0";
+        } else if (isWorkflowApp(app)) {
+            key = app.getId();
+        }
+        String intro = WysiwygController.load(app.getId(), key, getUser().getUserPreferences().getLanguage());
+        return StringUtil.isDefined(intro) ? intro : "";
+    }
+
     private String loadIntroduction(ComponentInstLight app) {
         String intro = WysiwygController.load(app.getId(), "Intro", getUser().getUserPreferences().getLanguage());
         if (app.getId().startsWith("classifieds") || app.getId().startsWith("kmelia")) {
