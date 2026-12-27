@@ -3,9 +3,18 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync('mobile-war/src/main/webapp/spmobile/error-report.js', 'utf8');
 
-function page(params = {}) {
+const labels = Object.fromEntries(require('node:fs').readFileSync(
+  'mobile-configuration/src/main/config/properties/org/silverpeas/mobile/multilang/mobileBundle_fr.properties',
+  'utf8').split(/\r?\n/).filter(line => line.startsWith('error.report.')).map(line => {
+    const idx = line.indexOf('=');
+    return [line.slice(0, idx).trim(), line.slice(idx + 1).trim()
+      .replace(/\\u([0-9a-f]{4})/gi, (_, code) => String.fromCharCode(parseInt(code, 16)))];
+  }));
+
+function page(params = {}, fetch) {
+  params = {'error.report.enabled':'true', 'error.report.history.size':'20', ...params};
   const events = {}, elements = [];
-  const window = {params, addEventListener(name, fn) { events[name] = fn; }};
+  const window = {params, labels, addEventListener(name, fn) { events[name] = fn; }};
   const document = {
     currentScript: {dataset: {version:'test'}},
     querySelector() { return null; },
@@ -19,7 +28,7 @@ function page(params = {}) {
   vm.runInNewContext(source, {
     document, window, navigator: {language:'fr', userAgent:'Chrome/120', onLine:true},
     screen: {}, innerWidth:360, innerHeight:760, devicePixelRatio:1,
-    crypto:require('node:crypto').webcrypto, matchMedia:() => ({}), setTimeout
+    crypto:require('node:crypto').webcrypto, matchMedia:() => ({}), setTimeout, clearTimeout, AbortController, fetch
   });
   return {api:window.spErrors, events, elements, render(message = null, session = 'private-session') {
     window.spErrors.render({replaceChildren() {}}, message,
@@ -135,4 +144,13 @@ test('safe messages are retained, dynamic values and free text are removed', () 
     assert.equal(data.error.message, expected);
     assert.doesNotMatch(JSON.stringify(data), /private/);
   }
+});
+
+test('a queued report displays the localized acknowledgement and its reference', async () => {
+  const {render, elements} = page({}, async () => ({status:204}));
+  const report = render();
+  await elements.find(e => e.textContent === labels['error.report.send']).onclick();
+  const status = elements.find(e => e.className === 'success');
+  assert.ok(status.textContent.startsWith(labels['error.report.sent']));
+  assert.ok(status.textContent.endsWith(report.errorId));
 });
