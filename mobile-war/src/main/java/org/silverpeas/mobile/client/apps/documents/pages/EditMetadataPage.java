@@ -40,9 +40,10 @@ import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.documents.PublicationDTO;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
+import org.silverpeas.mobile.shared.dto.documents.TopicDTO;
 
 final class EditMetadataPage extends PageContent {
-  private final DocumentsMessages msg = GWT.create(DocumentsMessages.class);
+  private static final DocumentsMessages msg = GWT.create(DocumentsMessages.class);
   private final TextBox name = new TextBox();
   private final TextArea description = new TextArea();
   private final Button save = new Button(msg.metadataSave());
@@ -52,27 +53,51 @@ final class EditMetadataPage extends PageContent {
   private boolean saved;
 
   EditMetadataPage(PublicationDTO pub, SimpleDocumentDTO file, Command refresh) {
-    boolean publication = file == null;
-    setPageTitle(publication ? msg.editPublication() : msg.editFile());
+    this(file == null ? msg.editPublication() : msg.editFile(),
+        file == null ? pub.getEditableName() : file.getTitle(),
+        file == null ? pub.getDescription() : file.getDescription(),
+        file == null ? pub.getDescriptionMode() : "1", file, false, false, refresh,
+        (title, text, oldTitle, oldText, callback) -> ServicesLocator.getServiceDocuments()
+            .editMetadata(pub.getInstanceId(), pub.getId(), file == null ? null : file.getId(),
+                title, text, oldTitle, oldText, callback));
+  }
+
+  EditMetadataPage(String instance, TopicDTO topic, boolean create, Command refresh) {
+    this(create ? msg.createFolder() : msg.editFolder(), create ? "" : topic.getName(),
+        create ? "" : topic.getDescription(), "1", null, true, create, refresh,
+        (title, text, oldTitle, oldText, callback) -> ServicesLocator.getServiceDocuments()
+            .saveFolder(instance, topic.getId() == null ? "0" : topic.getId(), create,
+                title, text, oldTitle, oldText, callback));
+  }
+
+  private interface SaveAction {
+    void send(String title, String text, String oldTitle, String oldText, RestCallback<Boolean> callback);
+  }
+
+  private EditMetadataPage(String pageTitle, String initialName, String initialText, String mode,
+      SimpleDocumentDTO file, boolean folder, boolean create, Command refresh, SaveAction action) {
+    boolean nameRequired = file == null;
+    setPageTitle(pageTitle);
+    if (create) save.setText(msg.createFolderSubmit());
     FlowPanel form = new FlowPanel();
     form.setStyleName("content ui-body-a guard-unsaved ged-metadata");
     initWidget(form);
-    if (!publication) form.add(new Label(file.getFileName()));
-    String label = publication ? msg.metadataName() + " *" : msg.metadataTitle();
+    if (file != null) form.add(new Label(file.getFileName()));
+    String label = nameRequired ? msg.metadataName() + " *" : msg.metadataTitle();
     form.add(new Label(label));
     name.getElement().setAttribute("aria-label", label);
-    name.setMaxLength(400);
-    name.setText(publication ? pub.getEditableName() : file.getTitle());
+    name.setMaxLength(folder ? TopicDTO.NAME_LIMIT : 400);
+    name.setText(initialName);
     originalName = name.getText();
     form.add(name);
-    boolean required = publication && "2".equals(pub.getDescriptionMode());
-    description.setText(publication ? pub.getDescription() : file.getDescription());
+    boolean required = "2".equals(mode);
+    description.setText(initialText);
     originalDescription = description.getText();
-    if (!publication || !"0".equals(pub.getDescriptionMode())) {
+    if (!"0".equals(mode)) {
       String caption = msg.metadataDescription() + (required ? " *" : "");
       form.add(new Label(caption));
       description.getElement().setAttribute("aria-label", caption);
-      description.getElement().setAttribute("maxlength", "2000");
+      description.getElement().setAttribute("maxlength", folder ? String.valueOf(TopicDTO.DESCRIPTION_LIMIT) : "2000");
       description.setVisibleLines(5);
       form.add(description);
     }
@@ -81,13 +106,13 @@ final class EditMetadataPage extends PageContent {
     save.setStyleName("btn-validate ui-link");
     form.add(save);
     save.addClickHandler(event -> {
-      if ((publication && name.getText().trim().isEmpty()) ||
+      if ((nameRequired && name.getText().trim().isEmpty()) ||
           (required && description.getText().trim().isEmpty())) {
         error.setText(msg.metadataInvalid());
       } else if (!changed()) {
         back();
       } else {
-        submit(pub, file, refresh);
+        submit(action, refresh, create ? msg.folderCreated() : msg.metadataSaved());
       }
     });
   }
@@ -101,12 +126,11 @@ final class EditMetadataPage extends PageContent {
     return saved || (save.isEnabled() && (!changed() || Window.confirm(msg.metadataDiscard())));
   }
 
-  private void submit(PublicationDTO pub, SimpleDocumentDTO file, Command refresh) {
+  private void submit(SaveAction action, Command refresh, String successMessage) {
     save.setEnabled(false);
     name.setEnabled(false);
     description.setEnabled(false);
-    ServicesLocator.getServiceDocuments().editMetadata(pub.getInstanceId(), pub.getId(),
-        file == null ? null : file.getId(), name.getText(), description.getText(),
+    action.send(name.getText(), description.getText(),
         originalName, originalDescription, new RestCallback<Boolean>() {
           @Override
           public void onFailure(RestMethod method, Throwable cause) {
@@ -126,7 +150,7 @@ final class EditMetadataPage extends PageContent {
             saved = true;
             if (EditMetadataPage.this.isVisible()) back();
             refresh.execute();
-            Snackbar.show(msg.metadataSaved(), Snackbar.DELAY, Snackbar.INFO);
+            Snackbar.show(successMessage, Snackbar.DELAY, Snackbar.INFO);
           }
         });
   }

@@ -188,11 +188,23 @@ public class ServiceDocuments extends AbstractService {
       String originalName, String originalDescription, RestCallback<Boolean> callback) {
     String url = PATH + "/" + encode(appId) + "/publication/" + encode(id);
     if (fileId != null) url += "/files/" + encode(fileId);
+    saveMetadata(url + "/metadata", name, description, originalName, originalDescription, callback);
+  }
+
+  public void saveFolder(String appId, String id, boolean create, String name, String description,
+      String originalName, String originalDescription, RestCallback<Boolean> callback) {
+    String url = PATH + "/" + encode(appId) + "/folders/" + encode(id)
+        + (create ? "/children" : "/metadata");
+    saveMetadata(url, name, description, originalName, originalDescription, callback);
+  }
+
+  private void saveMetadata(String url, String name, String description, String originalName,
+      String originalDescription, RestCallback<Boolean> callback) {
     JsPropertyMap<Object> data = JsPropertyMap.of();
     data.set("name", name);
     data.set("description", description);
     data.set("originalName", originalName);
     data.set("originalDescription", originalDescription);
-    post(url + "/metadata", Global.JSON.stringify(Js.asAny(data)), this::asBoolean, callback);
+    post(url, Global.JSON.stringify(Js.asAny(data)), this::asBoolean, callback);
   }
 }

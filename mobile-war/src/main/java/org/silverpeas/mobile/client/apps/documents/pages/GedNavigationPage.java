@@ -29,6 +29,8 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.HTML;
+import com.google.gwt.safehtml.shared.SafeHtmlUtils;
+import org.silverpeas.mobile.client.apps.documents.pages.widgets.EditButton;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadGedItemsEvent;
@@ -65,6 +67,8 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
   HTML introduction;
 
   private TopicDTO root;
+  private GedNavigationPage parent;
+  private boolean refreshOnReturn;
   private String rootTopicId, instanceId;
   private boolean dataLoaded = false;
   private AddToFavoritesButton buttonFavorite = new AddToFavoritesButton();
@@ -124,14 +128,15 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
       setCanImport(event.isCanImport());
       Notification.activityStart();
       list.clear();
+      if (dataLoaded) resetPageActions();
       List<BaseDTO> dataItems = event.getTopicsAndPublications();
       for (Object dataItem : dataItems) {
         if (dataItem instanceof TopicDTO && ((TopicDTO) dataItem).isRoot()) {
           if (personnal) {
             setPageTitle(globalMsg.myDocuments());
           } else {
-            setPageTitle(((TopicDTO) dataItem).getName());
-            if (!dataLoaded) addActionMenu(buttonFavorite);
+            setPageTitle(SafeHtmlUtils.htmlEscape(((TopicDTO) dataItem).getName()));
+            addActionMenu(buttonFavorite);
           }
           root = (TopicDTO) dataItem;
         } else {
@@ -139,10 +144,6 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
           item.setData(dataItem);
           list.add(item);
         }
-      }
-      if (dataLoaded) {
-        Notification.activityStop();
-        return;
       }
       dataLoaded = true;
 
@@ -154,6 +155,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         buttonImport.init(instanceId, rootTopicId, false);
       }
 
+      if (!personnal && root.isFolderCreationAllowed()) addFolderAction(true);
       if (canImport) {
         addActionShortcut(buttonImport);
         if (ScanButton.isEnabled()) {
@@ -165,6 +167,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         share.init(event.getSharing(), instanceId, root.getId(),"Node", "","");
         addActionMenu(share);
       }
+      if (!personnal && root.isFolderEditionAllowed()) addFolderAction(false);
       if (root.isRemovable()) {
         addActionMenu(new DeleteAction(this, instanceId, root.getId(), true,
             msg.confirmFolder(root.getName()), msg.removedFolder()));
@@ -183,6 +186,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         GedNavigationPage page = new GedNavigationPage();
         page.setApp(getApp());
         page.setInstanceId(instanceId);
+        page.parent = this;
         page.setTopicId(((TopicDTO)event.getGedItem()).getId());
         page.setCanImport(canImport);
         page.show();
@@ -224,5 +228,24 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
 
   void refreshItems() {
     EventBus.getInstance().fireEvent(new DocumentsLoadGedItemsEvent(instanceId, rootTopicId, true));
+  }
+
+  private void addFolderAction(boolean create) {
+    EditButton action = new EditButton(create ? msg.createFolder() : msg.edit());
+    action.setId(create ? "ged-create-folder" : "edit");
+    action.setCallback(() -> new EditMetadataPage(instanceId, root, create, () -> {
+      if (!create && parent != null) parent.refreshOnReturn = true;
+      if (isVisible()) refreshItems();
+    }).show());
+    addActionMenu(action);
+  }
+
+  @Override
+  public void setVisible(boolean visible) {
+    super.setVisible(visible);
+    if (visible && refreshOnReturn) {
+      refreshOnReturn = false;
+      refreshItems();
+    }
   }
 }

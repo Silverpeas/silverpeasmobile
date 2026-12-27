@@ -98,4 +98,9 @@ public interface DocumentsMessages extends Messages {
   String metadataFailed();
   String metadataConflict();
   String metadataDiscard();
+
+  String createFolder();
+  String editFolder();
+  String createFolderSubmit();
+  String folderCreated();
 }

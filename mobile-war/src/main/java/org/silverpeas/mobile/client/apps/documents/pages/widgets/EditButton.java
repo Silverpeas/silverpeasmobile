@@ -56,6 +56,11 @@ public class EditButton extends ActionItem {
         initWidget(uiBinder.createAndBindUi(this));
     }
 
+    public EditButton(String label) {
+        this();
+        link.setText(label);
+    }
+
     @UiHandler("link")
     void upload(ClickEvent event) {
         getCallback().execute();

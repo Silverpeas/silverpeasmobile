@@ -109,4 +109,16 @@ class ServiceDocumentsTest {
     assertFalse(ServiceDocuments.validMetadata("a".repeat(401), "", false, "1"));
     assertFalse(ServiceDocuments.validMetadata("Name", "b".repeat(2001), true, "1"));
   }
+
+  @Test
+  void validatesFolderNameAndDescriptionUsingKmeliaLimits() {
+    assertTrue(ServiceDocuments.validFolderMetadata("Documents", ""));
+    assertTrue(ServiceDocuments.validFolderMetadata("a".repeat(60), "b".repeat(200)));
+    assertFalse(ServiceDocuments.validFolderMetadata("a".repeat(61), ""));
+    assertFalse(ServiceDocuments.validFolderMetadata("Documents", "a".repeat(201)));
+    assertFalse(ServiceDocuments.validFolderMetadata("  ", ""));
+    assertFalse(ServiceDocuments.validFolderMetadata("a\nb", ""));
+    assertFalse(ServiceDocuments.validFolderMetadata(null, ""));
+    assertFalse(ServiceDocuments.validFolderMetadata("Documents", null));
+  }
 }

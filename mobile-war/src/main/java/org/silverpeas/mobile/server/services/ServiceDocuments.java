@@ -126,6 +126,10 @@ public class ServiceDocuments extends AbstractRestWebService {
     NodeDetail root = getNodeBm().getDetail(pk);
     TopicDTO header = new TopicDTO();
     header.setRoot(true);
+    boolean manager = canManageFolder(root);
+    header.setFolderCreationAllowed(manager);
+    header.setFolderEditionAllowed(manager && !root.isRoot());
+    if (header.isFolderEditionAllowed()) header.setDescription(root.getDescription());
     if (root.hasFather()) {
       header.setName(root.getName());
       header.setId(root.getId());
@@ -1003,6 +1007,65 @@ public class ServiceDocuments extends AbstractRestWebService {
     file.setUpdatedBy(getUser().getId());
     file.setLastUpdateDate(new Date());
     service.updateAttachment(file, true, true);
+    return true;
+  }
+
+  private boolean canManageFolder(NodeDetail folder) {
+    return folder != null && isGed(folder.getNodePK().getInstanceId())
+        && isTreeStructure(componentId) && !folder.isRemoved()
+        && !NodeDetail.FILE_LINK_TYPE.equals(folder.getNodeType())
+        && (folder.isRoot() || (folder.hasFather() &&
+            isRegularFolder(folder.getNodePK(), folder.getPath())))
+        && folder.canBeAccessedBy(getUser()) && isManager(folder.getId());
+  }
+
+  static boolean validFolderMetadata(String name, String description) {
+    return validMetadata(name, description, false, "1") && name.length() <= TopicDTO.NAME_LIMIT
+        && description.length() <= TopicDTO.DESCRIPTION_LIMIT;
+  }
+
+  private NodeDetail managedFolder(String id, Map<String, String> fields, boolean creating) {
+    NodePK pk = new NodePK(id, componentId);
+    if (!isGed(componentId) || (!creating && pk.isRoot()) || pk.isTrash() || pk.isUnclassed()) {
+      throw new ForbiddenException();
+    }
+    NodeDetail folder = getNodeBm().getHeader(pk, true);
+    if (!canManageFolder(folder) || !id.equals(folder.getId()) || inTrash(pk)) {
+      throw new ForbiddenException();
+    }
+    if (fields == null || !validFolderMetadata(fields.get("name"), fields.get("description"))) {
+      throw new BadRequestException();
+    }
+    return folder;
+  }
+
+  @POST
+  @Path("folders/{id:[0-9]+}/children")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean createFolder(@PathParam("id") String id, Map<String, String> fields) {
+    NodeDetail parent = managedFolder(id, fields, true);
+    NodeDetail child = new NodeDetail(NodePK.UNDEFINED_NODE_ID, fields.get("name").strip(),
+        fields.get("description"), 0, id);
+    child.getNodePK().setComponentName(componentId);
+    child.getNodePK().setSpace(organizationController.getComponentInstLight(componentId).getDomainFatherId());
+    child.setCreatorId(getUser().getId());
+    // Match Kmelia's "father" option, including rights inherited from an ancestor.
+    child.setRightsDependsOn(parent.getRightsDependsOn());
+    KmeliaService.get().addSubTopic(parent.getNodePK(), child, "None");
+    return true;
+  }
+
+  @POST
+  @Path("folders/{id:[0-9]+}/metadata")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean editFolder(@PathParam("id") String id, Map<String, String> fields) {
+    NodeDetail folder = managedFolder(id, fields, false);
+    checkMetadata(fields, false, "1", folder.getName(), folder.getDescription());
+    folder.setName(fields.get("name").strip());
+    folder.setDescription(fields.get("description"));
+    KmeliaService.get().updateTopic(folder, "None");
     return true;
   }
 }

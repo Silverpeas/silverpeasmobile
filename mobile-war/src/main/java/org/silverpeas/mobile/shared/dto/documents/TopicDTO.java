@@ -28,6 +28,8 @@ import jsinterop.base.JsPropertyMap;
 
 public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
+    public static final int NAME_LIMIT = 60;
+    public static final int DESCRIPTION_LIMIT = 200;
     public static final int COUNT_DISABLED = -1;
 
     private String name;
@@ -89,6 +91,9 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
         dto.setClassName(dto.getClass().getSimpleName());
         dto.fromSuperJSON(json);
+        dto.setFolderCreationAllowed(Boolean.TRUE.equals(json.get("folderCreationAllowed")));
+        dto.setFolderEditionAllowed(Boolean.TRUE.equals(json.get("folderEditionAllowed")));
+        dto.setDescription(json.get("description") == null ? "" : json.get("description").toString());
         dto.setRemovable(Boolean.TRUE.equals(json.get("removable")));
 
         dto.setName(json.get("name") != null ? json.get("name").toString() : null);
@@ -111,4 +116,15 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
     public boolean isRemovable() { return removable; }
 
     public void setRemovable(boolean removable) { this.removable = removable; }
+
+    private boolean folderCreationAllowed;
+    private boolean folderEditionAllowed;
+    private String description;
+
+    public boolean isFolderCreationAllowed() { return folderCreationAllowed; }
+    public void setFolderCreationAllowed(boolean allowed) { folderCreationAllowed = allowed; }
+    public boolean isFolderEditionAllowed() { return folderEditionAllowed; }
+    public void setFolderEditionAllowed(boolean allowed) { folderEditionAllowed = allowed; }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 }
