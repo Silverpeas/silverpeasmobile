@@ -89,6 +89,7 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
         dto.setClassName(dto.getClass().getSimpleName());
         dto.fromSuperJSON(json);
+        dto.setRemovable(Boolean.TRUE.equals(json.get("removable")));
 
         dto.setName(json.get("name") != null ? json.get("name").toString() : null);
 
@@ -104,4 +105,10 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
         return dto;
     }
+
+    private boolean removable;
+
+    public boolean isRemovable() { return removable; }
+
+    public void setRemovable(boolean removable) { this.removable = removable; }
 }

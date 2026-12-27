@@ -175,4 +175,11 @@ public class ServiceDocuments extends AbstractService {
     }
     return array;
   }
+
+  public void removeDocument(String appId, String id, boolean folder, String fileId,
+      RestCallback<Boolean> callback) {
+    String url = PATH + "/" + encode(appId) + (folder ? "/folders/" : "/publication/") + encode(id);
+    if (fileId != null) url += "/files/" + encode(fileId);
+    delete(url, null, this::asBoolean, callback);
+  }
 }

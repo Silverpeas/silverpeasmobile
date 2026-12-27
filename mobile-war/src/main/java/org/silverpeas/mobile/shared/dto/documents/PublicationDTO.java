@@ -215,6 +215,7 @@ public class PublicationDTO extends DocumentDTO implements Comparable<Publicatio
         }
 
         dto.fromSuperJSON(json);
+        dto.setRemovable(Boolean.TRUE.equals(json.get("removable")));
 
         dto.setName(json.get("name") != null ? json.get("name").toString() : "");
         dto.setDescription(json.get("description") != null ? json.get("description").toString() : "");
@@ -249,6 +250,12 @@ public class PublicationDTO extends DocumentDTO implements Comparable<Publicatio
         }
 
         // ===== not allowed downloads =====
+        if (json.get("removableFiles") != null) {
+            JsArray<Object> ids = (JsArray<Object>) json.get("removableFiles");
+            for (int i = 0; i < ids.length; i++) {
+                dto.getRemovableFiles().add(ids.getAt(i).toString());
+            }
+        }
         if (json.get("notAllowedDownloads") != null) {
             JsArray<Object> list = (JsArray<Object>) json.get("notAllowedDownloads");
 
@@ -263,4 +270,14 @@ public class PublicationDTO extends DocumentDTO implements Comparable<Publicatio
 
         return dto;
     }
+
+    private boolean removable;
+
+    public boolean isRemovable() { return removable; }
+
+    public void setRemovable(boolean removable) { this.removable = removable; }
+
+    private final List<String> removableFiles = new ArrayList<>();
+
+    public List<String> getRemovableFiles() { return removableFiles; }
 }

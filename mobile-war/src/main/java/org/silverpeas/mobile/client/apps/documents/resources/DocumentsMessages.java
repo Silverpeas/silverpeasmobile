@@ -77,4 +77,13 @@ public interface DocumentsMessages extends Messages {
   String fileInfectedError();
 
   String linkedPublicationsTitle();
+
+  String deleteItem();
+  String confirmFolder(String name);
+  String confirmPublication(String name);
+  String confirmFile(String name);
+  String removedFolder();
+  String removedPublication();
+  String removedFile();
+  String removeFailed();
 }

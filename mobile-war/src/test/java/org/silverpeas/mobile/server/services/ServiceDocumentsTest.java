@@ -25,6 +25,7 @@
 package org.silverpeas.mobile.server.services;
 
 import org.junit.jupiter.api.Test;
+import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.mobile.shared.dto.documents.TopicDTO;
 
@@ -77,5 +78,17 @@ class ServiceDocumentsTest {
     assertTrue(ServiceDocuments.isListed(hidden, "42", true, true));
     assertTrue(ServiceDocuments.isListed(publication(PublicationDetail.VALID_STATUS, true),
         "42", false, false));
+  }
+
+  @Test
+  void protectsSystemFoldersAndEntireTrashTree() {
+    for (String id : new String[]{"-1", "0", "1", "2", "01"}) {
+      assertFalse(ServiceDocuments.isRegularFolder(new NodePK(id, "kmelia1"), "/0/"));
+    }
+    NodePK folder = new NodePK("12", "kmelia1");
+    assertFalse(ServiceDocuments.isRegularFolder(folder, null));
+    assertFalse(ServiceDocuments.isRegularFolder(folder, "/0/1/"));
+    assertFalse(ServiceDocuments.isRegularFolder(folder, "/0/1/51/"));
+    assertTrue(ServiceDocuments.isRegularFolder(folder, "/0/11/51/"));
   }
 }

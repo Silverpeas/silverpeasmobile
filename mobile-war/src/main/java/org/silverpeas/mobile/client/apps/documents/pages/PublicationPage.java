@@ -251,6 +251,10 @@ public class PublicationPage extends PageContent
       });
       addActionMenu(buttonDraftOut);
     }
+    if (publication.isRemovable()) {
+      addActionMenu(new DeleteAction(this, publication.getInstanceId(), publication.getId(), false,
+          msg.confirmPublication(publication.getName()), msg.removedPublication()));
+    }
   }
 
   private void addSpeakingCapacity() {
@@ -275,6 +279,8 @@ public class PublicationPage extends PageContent
   @Override
   public void onLoadedPublicationAttachments(final PublicationAttachmentsLoadedEvent event) {
     if (!isVisible()) return;
+    attachments.clear();
+    files.setVisible(!event.getAttachments().isEmpty());
     for (SimpleDocumentDTO attachment : event.getAttachments()) {
       if (!publication.getNotAllowedDownloads().isEmpty()) {
         attachment.setDownloadable(true);
@@ -290,6 +296,17 @@ public class PublicationPage extends PageContent
       a.setNotifiable(this.notifiable);
       a.setAttachment(attachment);
       a.setSharing(event.getShare());
+      if (publication.getRemovableFiles().contains(attachment.getId())) {
+        PublicationDTO current = publication;
+        a.enableRemoval(msg.deleteItem(), () -> DeleteAction.confirm(current.getInstanceId(),
+            current.getId(), false, attachment.getId(), msg.confirmFile(attachment.getFileName()),
+            msg.removedFile(), () -> {
+              if (isVisible() && publication == current) {
+                EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(
+                    current.getId(), current.getInstanceId()));
+              }
+            }));
+      }
       attachments.add(a);
     }
     if (event.getAttachments().isEmpty()) {

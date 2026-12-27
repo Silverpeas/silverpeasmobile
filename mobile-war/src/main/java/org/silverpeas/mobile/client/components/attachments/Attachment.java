@@ -260,4 +260,13 @@ public class Attachment extends Composite {
       app.start();
     }
   }
+
+  public void enableRemoval(String label, com.google.gwt.user.client.Command action) {
+    Button remove = new Button();
+    remove.setStyleName("ged-remove-file");
+    remove.setTitle(label);
+    remove.getElement().setAttribute("aria-label", label);
+    remove.addClickHandler(event -> action.execute());
+    operations.add(remove);
+  }
 }

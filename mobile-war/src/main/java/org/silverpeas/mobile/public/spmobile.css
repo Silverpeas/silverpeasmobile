@@ -4127,3 +4127,33 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
   border: 1px solid var(--main-color);
   background: var(--white);
 }
+
+/* GED */
+#action-bloc a.ged-remove {
+  /* Compensate for the inverted colors of #actions, including the trash icon. */
+  filter: invert(1);
+  color: #ff5252;
+  text-decoration: none;
+}
+.ged-remove::before, .ged-remove-file::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 24px;
+  height: 24px;
+  background-color: #b3261e;
+  -webkit-mask: url(icons/delete.svg) center no-repeat;
+  mask: url(icons/delete.svg) center no-repeat;
+}
+#action-bloc a.ged-remove::before {
+  background-color: currentColor;
+  margin-right: .5em;
+}
+.ops-closed .ged-remove-file { display: none; }
+.ops-open .ged-remove-file {
+  float: left;
+  background: transparent;
+  border: none;
+  padding: 10px;
+  margin: -7px 0 0 .25em;
+}

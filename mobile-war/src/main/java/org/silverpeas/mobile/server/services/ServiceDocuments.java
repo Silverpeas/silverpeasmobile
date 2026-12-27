@@ -26,6 +26,8 @@ package org.silverpeas.mobile.server.services;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.*;
+import org.silverpeas.core.admin.user.model.SilverpeasRole;
+import org.silverpeas.core.contribution.attachment.model.DocumentType;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import org.silverpeas.components.kmelia.KmeliaPublicationHelper;
@@ -38,6 +40,7 @@ import org.silverpeas.core.ResourceReference;
 import org.silverpeas.core.security.authorization.AccessControlContext;
 import org.silverpeas.core.security.authorization.AccessControlOperation;
 import org.silverpeas.core.security.authorization.PublicationAccessControl;
+import org.silverpeas.core.security.authorization.SimpleDocumentAccessControl;
 import org.silverpeas.core.admin.ProfiledObjectId;
 import org.silverpeas.core.admin.component.model.ComponentInstLight;
 import org.silverpeas.core.admin.service.Administration;
@@ -126,6 +129,7 @@ public class ServiceDocuments extends AbstractRestWebService {
     if (root.hasFather()) {
       header.setName(root.getName());
       header.setId(root.getId());
+      header.setRemovable(canRemoveFolder(root));
     } else {
       header.setName(Administration.get().getComponentInstLight(instanceId).getLabel());
     }
@@ -459,7 +463,13 @@ public class ServiceDocuments extends AbstractRestWebService {
         ResourceReference foreignKey = new ResourceReference(id, componentId);
         SimpleDocumentList<SimpleDocument> attachements = AttachmentServiceProvider.getAttachmentService().listAllDocumentsByForeignKey(foreignKey, null);
         ArrayList<String> notAllowedDownloads = new ArrayList<>();
+        NodePK main = activeLocation(pub);
+        boolean editable = main != null && pub.canBeModifiedBy(getUser());
+        dto.setRemovable(main != null && canRemovePublication(pub, main));
         for (SimpleDocument attachement : attachements) {
+          if (editable && canRemoveFile(pub, attachement)) {
+            dto.getRemovableFiles().add(attachement.getId());
+          }
           if (!attachement.isDownloadAllowedForReaders() && !attachement.canBeModifiedBy(getUser())) {
             notAllowedDownloads.add(attachement.getId());
           }
@@ -818,5 +828,90 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Override
   public String getComponentId() {
     return this.componentId;
+  }
+
+  private boolean isGed(String instance) {
+    return instance != null && instance.equals(componentId) && instance.matches("kmelia[0-9]+");
+  }
+
+  private boolean inTrash(NodePK pk) {
+    return pk.isTrash() || (!pk.isRoot() && getNodeBm().getPath(pk).stream().anyMatch(NodeDetail::isBin));
+  }
+
+  // Node paths already contain the ancestor ids. Avoid a query per level on navigation.
+  static boolean isRegularFolder(NodePK pk, String path) {
+    return pk != null && pk.getId() != null && pk.getId().matches("[1-9][0-9]*")
+        && !pk.isTrash() && !pk.isUnclassed() && path != null
+        && !("/" + path + "/").contains("/" + NodePK.BIN_NODE_ID + "/");
+  }
+
+  private boolean canRemoveFolder(NodeDetail folder) {
+    if (!isGed(folder.getNodePK().getInstanceId()) || !folder.hasFather()
+        || !isRegularFolder(folder.getNodePK(), folder.getPath()) || folder.isRemoved()
+        || !folder.canBeAccessedBy(getUser())) return false;
+    return isManager(folder.getId()) || isManager(NodePK.ROOT_NODE_ID)
+        || isManager(folder.getFatherPK().getId());
+  }
+
+  private boolean isManager(String id) {
+    return SilverpeasRole.ADMIN.isInRole(getUserTopicProfile(id, componentId));
+  }
+
+  private NodePK activeLocation(PublicationDetail pub) {
+    if (!isGed(pub.getInstanceId()) || pub.isRemoved() || !pub.canBeAccessedBy(getUser())) {
+      return null;
+    }
+    NodePK main = getPubBm().getMainLocation(pub.getPK()).orElse(null);
+    return main != null && isGed(main.getInstanceId()) && !main.isUnclassed()
+        && !inTrash(main) ? main : null;
+  }
+
+  private boolean canRemovePublication(PublicationDetail pub, NodePK main) {
+    return KmeliaPublicationHelper.isRemovable(componentId, getUser().getId(),
+        getUserTopicProfile(main.getId(), componentId), pub.getCreator());
+  }
+
+  private boolean canRemoveFile(PublicationDetail pub, SimpleDocument file) {
+    return file.getDocumentType() == DocumentType.attachment && isGed(file.getInstanceId())
+        && pub.getId().equals(file.getForeignId()) && !file.isEdited()
+        && SimpleDocumentAccessControl.get().isUserAuthorized(getUser().getId(), file,
+            AccessControlContext.init().onOperationsOf(AccessControlOperation.DELETION));
+  }
+
+  @DELETE
+  @Path("folders/{id:[0-9]+}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean removeFolder(@PathParam("id") String id) {
+    NodePK pk = new NodePK(id, componentId);
+    NodeDetail folder = getNodeBm().getHeader(pk, false);
+    if (!canRemoveFolder(folder) || inTrash(pk)) throw new ForbiddenException();
+    KmeliaService.get().deleteTopic(pk, getUser().getId());
+    return inTrash(pk);
+  }
+
+  @DELETE
+  @Path("publication/{id:[0-9]+}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean removePublication(@PathParam("id") String id) {
+    PublicationDetail pub = getPubBm().getDetail(new PublicationPK(id));
+    NodePK main = activeLocation(pub);
+    if (main == null || !canRemovePublication(pub, main)) throw new ForbiddenException();
+    // Never pass a client-supplied folder or the bin to the bulk deletion API.
+    return KmeliaService.get().deletePublications(List.of(id), main, getUser().getId()).contains(id);
+  }
+
+  @DELETE
+  @Path("publication/{id:[0-9]+}/files/{fileId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean removeFile(@PathParam("id") String id, @PathParam("fileId") String fileId) {
+    PublicationDetail pub = getPubBm().getDetail(new PublicationPK(id));
+    if (activeLocation(pub) == null || !pub.canBeModifiedBy(getUser())) throw new ForbiddenException();
+    var service = AttachmentServiceProvider.getAttachmentService();
+    var files = service.listAllDocumentsByForeignKey(new ResourceReference(id, componentId), null);
+    SimpleDocument file = files.stream().filter(f -> fileId.equals(f.getId()))
+        .filter(f -> canRemoveFile(pub, f)).findFirst().orElseThrow(ForbiddenException::new);
+    file.setUpdatedBy(getUser().getId());
+    service.deleteAttachment(file);
+    return true;
   }
 }

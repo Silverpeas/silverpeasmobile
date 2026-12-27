@@ -131,7 +131,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
             setPageTitle(globalMsg.myDocuments());
           } else {
             setPageTitle(((TopicDTO) dataItem).getName());
-            addActionMenu(buttonFavorite);
+            if (!dataLoaded) addActionMenu(buttonFavorite);
           }
           root = (TopicDTO) dataItem;
         } else {
@@ -139,6 +139,10 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
           item.setData(dataItem);
           list.add(item);
         }
+      }
+      if (dataLoaded) {
+        Notification.activityStop();
+        return;
       }
       dataLoaded = true;
 
@@ -160,6 +164,10 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
       if (event.getSharing() > 0) {
         share.init(event.getSharing(), instanceId, root.getId(),"Node", "","");
         addActionMenu(share);
+      }
+      if (root.isRemovable()) {
+        addActionMenu(new DeleteAction(this, instanceId, root.getId(), true,
+            msg.confirmFolder(root.getName()), msg.removedFolder()));
       }
 
       Notification.activityStop();
@@ -212,5 +220,9 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
 
   public void setRootTopicId(String rootTopicId) {
     this.rootTopicId = rootTopicId;
+  }
+
+  void refreshItems() {
+    EventBus.getInstance().fireEvent(new DocumentsLoadGedItemsEvent(instanceId, rootTopicId, true));
   }
 }
