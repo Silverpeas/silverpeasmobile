@@ -27,12 +27,8 @@ package org.silverpeas.mobile.server.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.activation.DataHandler;
-import jakarta.mail.Message;
-import jakarta.mail.Session;
-import jakarta.mail.Transport;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeBodyPart;
-import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 import jakarta.mail.util.ByteArrayDataSource;
 import jakarta.ws.rs.Consumes;
@@ -42,11 +38,11 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import org.silverpeas.core.annotation.WebService;
-import org.silverpeas.core.mail.engine.SmtpConfiguration;
+import org.silverpeas.core.mail.MailAddress;
+import org.silverpeas.core.mail.MailSending;
 import org.silverpeas.core.util.MailSettings;
 import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
@@ -123,33 +119,19 @@ public class ServiceErrorReport extends AbstractRestWebService {
     return parts;
   }
 
-  // Core's asynchronous mail queue cannot confirm acceptance by the SMTP server.
   private void send(JsonNode report, String recipient) throws Exception {
-    SmtpConfiguration smtp = SmtpConfiguration.fromDefaultSettings();
-    String protocol = smtp.isSecure() ? "smtps" : "smtp";
-    Properties props = new Properties();
-    String prefix = "mail." + protocol + ".";
-    props.setProperty(prefix + "connectiontimeout", "5000");
-    props.setProperty(prefix + "timeout", "10000");
-    props.setProperty(prefix + "writetimeout", "10000");
-    props.setProperty(prefix + "ssl.checkserveridentity", "true");
-    props.setProperty(prefix + "auth", String.valueOf(smtp.isAuthenticate()));
-    Session session = Session.getInstance(props);
-    MimeMessage message = new MimeMessage(session);
-    message.setFrom(new InternetAddress(MailSettings.configuration.getString("NotificationAddress"), true));
-    message.setRecipient(Message.RecipientType.TO, new InternetAddress(recipient, true));
     LocalizationBundle labels = ResourceLocator.getLocalizationBundle(
         "org.silverpeas.mobile.multilang.mobileBundle", getUser().getUserPreferences().getLanguage());
-    message.setSubject(String.format(labels.getString("error.report.mail.subject"),
-        report.path("errorId").asText()), "UTF-8");
-    message.setContent(content(report, labels));
-    message.saveChanges();
-    try (Transport transport = session.getTransport(protocol)) {
-      transport.connect(smtp.getServer(), smtp.getPort(),
-          smtp.isAuthenticate() ? smtp.getUsername() : null,
-          smtp.isAuthenticate() ? smtp.getPassword() : null);
-      transport.sendMessage(message, message.getAllRecipients());
-    }
+    String sender = MailSettings.configuration.getString("NotificationAddress");
+    // Reject invalid addresses before handing the report to Core's asynchronous queue.
+    new InternetAddress(sender, true).validate();
+    new InternetAddress(recipient, true).validate();
+    MailSending.from(MailAddress.eMail(sender))
+        .to(MailAddress.eMail(recipient))
+        .withSubject(String.format(labels.getString("error.report.mail.subject"),
+            report.path("errorId").asText()))
+        .withContent(content(report, labels))
+        .send();
   }
 
   @Override
