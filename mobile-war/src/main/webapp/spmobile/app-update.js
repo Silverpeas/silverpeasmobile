@@ -16,6 +16,15 @@
         editor.status === 'ready' && editor.checkDirty());
   }
 
+  async function fetchVersion(controller) {
+    const response = await fetch('/silverpeas/spmobile/spmobil.jsp?appVersion=true', {
+      cache: 'no-store', redirect: 'error', signal: controller.signal
+    });
+    const version = response.ok && (await response.text()).trim();
+    if (!version || !/^[a-f0-9]{64}$/.test(version)) throw Error('Invalid application version');
+    return version;
+  }
+
   async function check(reload = false) {
     clearTimeout(timer);
     if (!offer || request || shown || document.hidden || !navigator.onLine) return;
@@ -25,14 +34,9 @@
       const timeout = setTimeout(() => controller.abort(), 10000);
       pending = null;
       try {
-        const response = await fetch('/silverpeas/spmobile/spmobil.jsp?appVersion=true', {
-          cache: 'no-store', redirect: 'error', signal: controller.signal
-        });
-        if (response.ok) {
-          const version = (await response.text()).trim();
-          if (request !== controller) return;
-          if (/^[a-f0-9]{64}$/.test(version) && version !== current) pending = version;
-        }
+        const version = await fetchVersion(controller);
+        if (request !== controller) return;
+        if (version !== current) pending = version;
       } catch (_) {
         // A temporary outage or a login redirect must never cause a reload.
       } finally {
@@ -59,6 +63,22 @@
 
   function resume() { check(); }
   window.spUpdate = {
+    async manual() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+      try {
+        const version = await fetchVersion(controller);
+        if (version === current) return false;
+        if (offer && !shown) {
+          pending = version;
+          next = Date.now() + interval;
+          check();
+        }
+        return true;
+      } finally {
+        clearTimeout(timeout);
+      }
+    },
     start(callback) {
       if (offer) return;
       offer = callback;

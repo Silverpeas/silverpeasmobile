@@ -24,11 +24,13 @@
 
 package org.silverpeas.mobile.server.servlets;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.io.IOUtils;
+import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.logging.SilverLogger;
 
 import java.io.File;
@@ -39,6 +41,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 
 @SuppressWarnings("serial")
 public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
@@ -48,7 +51,7 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       throws ServletException, IOException {
     try {
       checkUserInSession(request, response);
-      response.setContentType("text/javascript");
+      response.setContentType("text/javascript;charset=UTF-8");
       response.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate");
       response.setHeader("Pragma", "no-cache");
       ServletContext context = getServletContext();
@@ -78,6 +81,11 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       } else {
         lang = "en";
       }
+      var labels = ResourceLocator.getLocalizationBundle(
+          "org.silverpeas.mobile.multilang.mobileBundle", lang);
+      out.println("const PUSH_LABELS = " + new ObjectMapper().writeValueAsString(Map.of(
+          "test", labels.getString("push.workerTest"),
+          "message", labels.getString("push.workerMessage"))) + ";");
       if (lang.equalsIgnoreCase("fr")) lang = "default";
 
       String userAgent = request.getHeader("User-Agent").toLowerCase();

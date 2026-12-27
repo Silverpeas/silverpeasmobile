@@ -103,3 +103,16 @@ test('server rollback or failure after acceptance never reloads', async()=>{
     assert.equal(p.reloads,0);
   }
 });
+
+test('manual check distinguishes current, invalid and newer versions without a reload', async () => {
+  const p = page();
+  p.server = 'a'.repeat(64);
+  await flush();
+  assert.equal(await p.spUpdate.manual(), false);
+  p.server = '<html>';
+  await assert.rejects(p.spUpdate.manual());
+  p.server = 'b'.repeat(64);
+  assert.equal(await p.spUpdate.manual(), true);
+  assert.equal(p.offers, 1);
+  assert.equal(p.reloads, 0);
+});

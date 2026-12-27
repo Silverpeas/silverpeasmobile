@@ -109,7 +109,7 @@ public class BiometricAuthHelper {
     public static native void registerLocal(
             String appName,
             String successMessage,
-            String errorMessage
+            String errorMessage, AuthCallback callback
     ) /*-{
         if (!@org.silverpeas.mobile.client.common.auth.BiometricAuthHelper::isSupported()()) {
             $wnd.alert(errorMessage);
@@ -158,15 +158,39 @@ public class BiometricAuthHelper {
                 };
 
                 $wnd.localStorage.setItem("localCredential", JSON.stringify(stored));
-                $wnd.alert(successMessage);
-            }, function(err) {
+                $wnd.localStorage.removeItem("spmobile.biometricDisabled");
+                if (callback) callback.@org.silverpeas.mobile.client.common.auth.AuthCallback::onResult(Z)(true);
+                else $wnd.alert(successMessage);
+            })['catch'](function(err) {
+                if (callback) { callback.@org.silverpeas.mobile.client.common.auth.AuthCallback::onResult(Z)(false); return; }
                 console.error("[Silverpeas Mobile][Biometrics] registerLocal() - registration failed", err);
                 $wnd.alert(errorMessage);
         });
 
     }-*/;
 
+    public static native boolean disabled() /*-{
+        return $wnd.localStorage.getItem("spmobile.biometricDisabled") === "true";
+    }-*/;
+
+    private static native boolean disable() /*-{
+        try {
+            $wnd.localStorage.setItem("spmobile.biometricDisabled", "true");
+            $wnd.localStorage.removeItem("localCredential");
+            return true;
+        } catch (e) { return false; }
+    }-*/;
+
+    public static void changeRegistration(boolean enable, AuthCallback callback) {
+        if (enable) {
+            registerLocal(MESSAGES.appName(), MESSAGES.successMessage(), MESSAGES.errorMessage(), callback);
+        } else {
+            loginLocal(success -> callback.onResult(success && disable()));
+        }
+    }
+
     public static void register() {
+        if (disabled()) return;
         if (!isSupported()) {
             com.google.gwt.user.client.Window.alert(MESSAGES.unavailable());
             return;
@@ -174,7 +198,7 @@ public class BiometricAuthHelper {
         registerLocal(
                 MESSAGES.appName(),
                 MESSAGES.successMessage(),
-                MESSAGES.errorMessage()
+                MESSAGES.errorMessage(), null
         );
     }
 

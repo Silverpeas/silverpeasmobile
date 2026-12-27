@@ -1,12 +1,34 @@
 (() => {
   'use strict';
+  const key = 'authentification.biometrics.timeout';
+  function parseDelay(value) {
+    const seconds = Number(value);
+    return /^\d+$/.test(String(value).trim()) && seconds <= 2147483647 ? seconds : -1;
+  }
+  const initial = parseDelay(window.params[key]);
+  const values = String(window.params[key + '.values'] || '').split(',').map(parseDelay);
+  const preferred = parseDelay(window.params[key + '.default']);
+  const choices = [...new Set([...values, initial, preferred].filter(n => n >= 0))].sort((a,b) => a-b);
+  window.spLockOptions = {
+    choices,
+    defaultDelay: preferred >= 0 ? preferred : (initial >= 0 ? initial : choices[0])
+  };
+  window.spLockDelay = () => {
+    try {
+      const value = localStorage.getItem('spmobile.lockDelay');
+      if (value === '-1') return -1;
+      const seconds = parseDelay(value);
+      if (choices.includes(seconds)) return seconds;
+    } catch (_) { /* Use the configured delay if storage is unavailable. */ }
+    return initial;
+  };
+
   window.spBiometricLock = (label, authenticate) => {
-    const seconds = Number(window.params['authentification.biometrics.timeout']);
-    const watch = Number.isFinite(seconds) && seconds >= 0;
+    let seconds;
     let hiddenAt = null;
     let pending = false;
-    let required = registered();
     const root = document.documentElement;
+    let required = registered();
     const retry = document.createElement('button');
     retry.id = 'sp-biometric-retry';
     retry.type = 'button';
@@ -52,7 +74,9 @@
     };
 
     function hide() {
-      if (hiddenAt !== null || (!required && (!watch || !registered()))) return;
+      if (hiddenAt !== null) return;
+      seconds = window.spLockDelay();
+      if (!required && (seconds < 0 || !registered())) return;
       hiddenAt = Date.now();
       mask(true);
     }
@@ -61,7 +85,7 @@
       if (document.hidden || hiddenAt === null) return;
       const elapsed = Date.now() - hiddenAt;
       hiddenAt = null;
-      if (watch && (elapsed < 0 || elapsed >= seconds * 1000)) required = true;
+      if (seconds >= 0 && (elapsed < 0 || elapsed >= seconds * 1000)) required = true;
       mask(required);
       if (required && !retry.isConnected) request();
     }

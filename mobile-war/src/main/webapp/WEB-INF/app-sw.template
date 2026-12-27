@@ -1,10 +1,8 @@
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data.json() || {}; } catch (_) {}
-  const fr = self.navigator.language.toLowerCase().startsWith('fr');
   const id = /^\d+$/.test(data.notificationId) ? data.notificationId : null;
-  const body = data.test ? (fr ? 'Notification de test' : 'Test notification') :
-      (fr ? 'Vous avez une nouvelle notification.' : 'You have a new notification.');
+  const body = data.test ? PUSH_LABELS.test : PUSH_LABELS.message;
   event.waitUntil((async () => {
     await self.registration.showNotification('Silverpeas', {
       body, icon: 'iconh.png', data: {id}, tag: id ? 'silverpeas-'+id : 'silverpeas-test'

@@ -705,6 +705,24 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     mainPage = null;
   }
 
+  private static int fontLimit(String key) {
+    try {
+      int value = Integer.parseInt(ResourcesManager.getParam("display.font.size." + key).trim());
+      if (value > 0) return value;
+    } catch (NumberFormatException ignored) {
+      // Older configurations may not yet define the range.
+    }
+    return Config.getDefaultConfig().getFontSize();
+  }
+
+  public static int minFontSize() {
+    return Math.min(fontLimit("min"), fontLimit("max"));
+  }
+
+  public static int maxFontSize() {
+    return Math.max(fontLimit("min"), fontLimit("max"));
+  }
+
   public static Config getConfiguration() {
     AutoBean<IConfig> conf = LocalStorageHelper.getInstance().load("config", IConfig.class);
     Config config = null;
@@ -714,6 +732,7 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
       config = Config.getBean(conf);
     }
 
+    config.setFontSize(Math.max(minFontSize(), Math.min(maxFontSize(), config.getFontSize())));
     return config;
   }
 

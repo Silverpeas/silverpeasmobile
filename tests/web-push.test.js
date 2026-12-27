@@ -3,6 +3,10 @@ const test = require('node:test');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = name => fs.readFileSync(__dirname + '/../mobile-war/src/main/webapp/WEB-INF/app-' + name + '.template','utf8');
+const bundle = fs.readFileSync(__dirname +
+  '/../mobile-configuration/src/main/config/properties/org/silverpeas/mobile/multilang/mobileBundle_fr.properties', 'utf8');
+const pushLabels = Object.fromEntries([...bundle.matchAll(/^(push\.\w+) = (.*)$/gm)]
+  .map(([, key, value]) => [key, JSON.parse('"' + value + '"')]));
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 async function open({ios=false, enabled=true, permission='granted', messageUrl}={}) {
@@ -14,7 +18,7 @@ async function open({ios=false, enabled=true, permission='granted', messageUrl}=
     pushManager:{getSubscription:async()=>null,subscribe:async()=>sub}
   };
   const page = {
-    spPushUser:'42',spPushFrench:true,isSecureContext:true,PushManager:{},
+    spPushUser:'42',labels:pushLabels,isSecureContext:true,PushManager:{},
     Notification:{permission:'default',requestPermission:async()=>{
       calls.push('permission');
       return page.Notification.permission=permission;
@@ -79,10 +83,13 @@ test('push displays generic text and badge, click stays in the app',async()=>{
     navigator:{language:'fr',setAppBadge:n=>badge=n},
     registration:{scope,showNotification:(title,options)=>notification=options},
     clients:{matchAll:async()=>[],openWindow:url=>destination=url}};
-  vm.runInNewContext(source('sw'),{self,URL});
+  vm.runInNewContext(source('sw'),{self,URL,PUSH_LABELS:{
+    test:pushLabels['push.workerTest'],message:pushLabels['push.workerMessage']
+  }});
   handlers.push({data:{json:()=>({notificationId:'35',count:4,body:'private'})},waitUntil:p=>work=p});
   await work;
   assert.equal(badge,4);
+  assert.equal(notification.body, 'Vous avez une nouvelle notification.');
   assert.doesNotMatch(notification.body,/private/);
   handlers.notificationclick({notification:{...notification,close(){}},waitUntil:p=>work=p});
   await work;
@@ -151,4 +158,21 @@ test('publication click resolves the application and opens the mobile shortcut',
 test('external notification links fall back to the inbox',async()=>{
   const {calls}=await open({messageUrl:'https://other.example.org/silverpeas/Publication/81'});
   assert.deepEqual(calls,['worker','status','open','inbox']);
+});
+
+test('settings switch reflects the actual subscription on this device', async () => {
+  const {page, controls} = await open();
+  const button = controls['.push-toggle'];
+  button.getAttribute = () => 'switch';
+  button.setAttribute = (name, value) => button[name] = value;
+  let visible;
+  page.spPushPanel.classList = {toggle: (_, active) => visible = active};
+  page.spPush.render();
+  assert.equal(button['aria-checked'], 'false');
+  await button.onclick();
+  assert.equal(button['aria-checked'], 'true');
+  assert.ok(page.spPush.isActive() && visible);
+  await button.onclick();
+  assert.equal(button['aria-checked'], 'false');
+  assert.ok(!page.spPush.isActive() && !visible);
 });

@@ -60,9 +60,8 @@ public final class PushNotificationsManager {
     if ($wnd.spPush) $wnd.spPush.refresh();
   }-*/;
 
-  public static native void configure(com.google.gwt.dom.client.Element panel, boolean french) /*-{
+  public static native void configure(com.google.gwt.dom.client.Element panel) /*-{
     $wnd.spPushPanel = panel;
-    $wnd.spPushFrench = french;
     if ($wnd.spPush) $wnd.spPush.render();
   }-*/;
 

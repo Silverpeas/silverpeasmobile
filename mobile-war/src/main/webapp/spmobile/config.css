@@ -1,0 +1,241 @@
+.content.sp-config {
+  --cfg-green: #80b53b;
+  --cfg-dark: #486f1a;
+  background: #eee;
+  color: #202421;
+  padding: 0 0 24px;
+  line-height: 1.35;
+  text-shadow: none;
+}
+.sp-config button, .sp-config .cfg-line, .sp-config .cfg-filter label {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: white;
+  border: none;
+  border-bottom: 1px solid #d5d8d2;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+  text-decoration: none;
+  color: inherit;
+  font: inherit;
+  text-shadow: none;
+  margin: 0;
+  padding: 13px 17px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sp-config button { cursor: pointer; }
+.sp-config button:active { background: #edf5e3; }
+.sp-config button:disabled { opacity: .6; }
+.sp-config .cfg-entry {
+  display: block;
+  position: relative;
+  min-height: 88px;
+  padding: 14px 40px 14px 76px;
+  font-weight: 500;
+  font-size: 1.13em;
+}
+.sp-config .cfg-entry::before, .sp-config .cfg-action::before, .sp-config .cfg-brand::before {
+  content: "";
+  background: var(--icon) center / 26px 26px no-repeat;
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.sp-config .cfg-entry::before {
+  position: absolute;
+  left: 16px;
+  top: calc(50% - 23px);
+  width: 46px;
+  height: 46px;
+  background-color: #eff6e7;
+  border-radius: 50%;
+}
+.sp-config .cfg-entry::after {
+  content: "";
+  position: absolute;
+  right: 20px;
+  top: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  border: solid #777;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.sp-config .cfg-entry small {
+  display: block;
+  font-size: .79em;
+  color: #60655e;
+  font-weight: 400;
+  margin-top: 3px;
+}
+.sp-config .cfg-switch::after {
+  content: "";
+  flex: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 13px 13px, white 9px, transparent 10px), #91988e;
+}
+.sp-config .cfg-switch[aria-checked=true]::after {
+  background: radial-gradient(circle at 33px 13px, white 9px, transparent 10px), #709f30;
+}
+.sp-config .cfg-heading {
+  padding: 10px 17px;
+  background: var(--cfg-green);
+  color: #152507;
+  font-weight: 600;
+}
+.sp-config .cfg-heading:not(:first-child) { margin-top: 18px; }
+.sp-config .cfg-note { padding: 13px 17px; color: #535850; font-size: .9em; }
+.sp-config .cfg-note:empty, .sp-config:not(.cfg-active) .push-status ~ *,
+.sp-config .push-toggle:not([style]) { display: none; }
+.sp-config .cfg-action, .sp-config .cfg-filter label {
+  justify-content: flex-start;
+  font-weight: 500;
+}
+.sp-config .cfg-action { color: var(--cfg-dark); }
+.sp-config .cfg-range, .sp-config .cfg-preview, .sp-config .cfg-brand, .sp-config .cfg-version {
+  padding: 16px 18px;
+  text-align: center;
+  background: white;
+}
+.sp-config .cfg-preview { padding-bottom: 0; }
+.sp-config .cfg-range {
+  position: relative;
+  padding: 66px 40px 49px;
+  --cfg-accent: #669a29;
+}
+.sp-config .cfg-rail {
+  position: relative;
+  height: 5px;
+  background: linear-gradient(to right, var(--cfg-accent) var(--progress), #ced3ca var(--progress));
+  pointer-events: none;
+}
+.sp-config .cfg-tick, .sp-config .cfg-rail::after {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 10px;
+  height: 10px;
+  background: #99a292;
+}
+.sp-config .cfg-tick.cfg-past { background: var(--cfg-accent); }
+.sp-config .cfg-rail::after {
+  content: "";
+  left: var(--progress);
+  width: 21px;
+  height: 21px;
+  border: 3px solid white;
+  background: var(--cfg-accent);
+  box-shadow: 0 0 0 1px var(--cfg-accent), 0 2px 4px #0002;
+}
+.sp-config .cfg-mark, .sp-config .cfg-bubble {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 14px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.sp-config .cfg-mark { top: 21px; color: #565e51; }
+.sp-config .cfg-bubble {
+  bottom: 23px;
+  padding: 5px 8px;
+  background: #24341a;
+  color: white;
+  font-weight: bold;
+}
+.sp-config .cfg-bubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-top-color: #24341a;
+}
+/* Native range remains the touch and keyboard target, with its thumb centred on each stop. */
+.sp-config .cfg-range input[type=range] {
+  position: absolute;
+  top: 41px;
+  left: 26px;
+  width: calc(100% - 52px);
+  height: 55px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sp-config .cfg-range input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 44px;
+}
+.sp-config .cfg-range input::-moz-range-thumb { width: 28px; height: 44px; border: 0; }
+.sp-config .cfg-range:focus-within .cfg-rail::after { outline: 2px solid #24341a; outline-offset: 3px; }
+.sp-config .cfg-filter { display: block; position: relative; }
+.sp-config .cfg-filter label {
+  cursor: pointer;
+  padding-right: 56px;
+}
+.sp-config .cfg-filter label::before {
+  content: "";
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(120deg,#81b53c 50%,#35546c 50%);
+}
+.sp-config .cfg-filter-grayscale label::before { filter: grayscale(1); }
+.sp-config .cfg-filter-sepia label::before { filter: sepia(1); }
+.sp-config .cfg-filter-inverse label::before { filter: invert(1); }
+.sp-config .cfg-filter input[type=radio] {
+  position: absolute;
+  top: 50%;
+  right: 17px;
+  transform: translateY(-50%);
+  margin: 0;
+  width: 21px;
+  height: 21px;
+  cursor: pointer;
+  accent-color: #638f27;
+}
+.sp-config .cfg-line > :last-child { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.sp-config select { font: inherit; max-width: 49%; border: none; background: white; color: var(--cfg-dark); min-height: 40px; }
+.sp-config .cfg-brand { font-size: 1.45em; font-weight: 500; padding-bottom: 0; }
+.sp-config .cfg-brand::before { display: block; margin: auto auto 6px; width: 46px; height: 46px; background-size: 46px; }
+.sp-config .cfg-version { padding-top: 4px; color: var(--cfg-dark); font-size: .9em; }
+.sp-config .cfg-home {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-push {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2M18 16v-5c0-3.1-1.6-5.7-4.5-6.4V3a1.5 1.5 0 00-3 0v1.6C7.6 5.3 6 7.9 6 11v5l-2 2v1h16v-1z'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-display {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20m0 2v16a8 8 0 010-16'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-security {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M17 8h-1V6a4 4 0 00-8 0v2H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V10a2 2 0 00-2-2M10 6a2 2 0 014 0v2h-4zm2 11a2 2 0 110-4 2 2 0 010 4'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-about, .sp-config .cfg-brand, .sp-config .cfg-info {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M12 2a10 10 0 100 20 10 10 0 000-20M11 6h2v2h-2zm0 4h2v8h-2z'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-refresh {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M17.65 6.35A8 8 0 1019.75 14h-2.1a6 6 0 11-1.42-6.23L13 11h7V4z'/%3E%3C/svg%3E");
+}
+.sp-config .cfg-qr {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v5h-3zm-5 5h5v3h-5zm6 1h2v2h-2z'/%3E%3C/svg%3E");
+}
+.sp-config .push-test {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E");
+}

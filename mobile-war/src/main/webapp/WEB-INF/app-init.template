@@ -5,7 +5,7 @@
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const install = ios && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
-  const text = (fr, en) => window.spPushFrench === false ? en : fr;
+  const text = key => window.labels['push.' + key];
   const supported = window.isSecureContext && navigator.serviceWorker && window.PushManager && window.Notification;
   const owner = 'spmobile.push.owner';
   let registration, subscription, user, publicKey, busy = false, info = '', active = false;
@@ -46,20 +46,21 @@
     const toggle = panel.querySelector('.push-toggle');
     const test = panel.querySelector('.push-test');
     const denied = window.Notification?.permission === 'denied';
-    let status = info || (active ? text('Notifications activées sur cet appareil.', 'Notifications enabled on this device.')
-        : text('Recevoir les notifications sur cet appareil.', 'Receive notifications on this device.'));
-    if (install) status = text('Ajoutez SPMobile à l’écran d’accueil et ouvrez son icône.',
-        'Add SPMobile to your Home Screen and open its icon.');
-    else if (!supported) status = text('Web Push nécessite HTTPS et un navigateur compatible.',
-        'Web Push requires HTTPS and a supported browser.');
-    else if (denied) status = text('Autorisez les notifications dans les réglages de votre appareil.',
-        'Allow notifications in your device settings.');
+    let status = info || (active ? text('active')
+        : text('inactive'));
+    if (install) status = text('install');
+    else if (!supported) status = text('unsupported');
+    else if (denied) status = text('denied');
     panel.querySelector('.push-status').textContent = status;
-    toggle.textContent = active ? text('Désactiver les notifications','Disable notifications')
-        : text('Activer les notifications','Enable notifications');
-    test.textContent = text('Envoyer une notification de test','Send a test notification');
-    toggle.style.display = !install && supported && (!denied || active) ? 'block' : 'none';
-    test.style.display = active ? 'block' : 'none';
+    const display = toggle.getAttribute?.('role') === 'switch' ? 'flex' : 'block';
+    if (display === 'flex') {
+      toggle.setAttribute('aria-checked', String(active));
+      panel.classList.toggle('cfg-active', active);
+    } else toggle.textContent = active ? text('disable')
+        : text('enable');
+    test.textContent = text('test');
+    toggle.style.display = !install && supported && (!denied || active) ? display : 'none';
+    test.style.display = active ? display : 'none';
     toggle.hidden = test.hidden = false;
     toggle.disabled = test.disabled = busy || !publicKey || !registration;
     toggle.onclick = () => perform(active ? disable : subscribe);
@@ -67,12 +68,11 @@
       const response = await api('test',{subscription});
       if (response.status === 404 || response.status === 410) {
         await disable();
-        info = text('Abonnement expiré. Réactivez les notifications.',
-            'Subscription expired. Enable notifications again.');
+        info = text('expired');
         return;
       }
       if (response.status < 200 || response.status >= 300) throw Error('HTTP '+response.status);
-      info = text('Test accepté par le relais.','Test accepted by the push service.');
+      info = text('accepted');
     });
   }
 
@@ -84,7 +84,7 @@
     render();
     try { pending = task(); await pending; }
     catch (e) {
-      info = text('Notifications indisponibles. Réessayez.','Notifications unavailable. Try again.') +
+      info = text('failed') +
         (/^HTTP \d+$/.test(e.message) ? ' ('+e.message+')' : '');
     } finally { busy = false; render(); }
   }
@@ -247,7 +247,7 @@
     user = publicKey = null;
     if (supported && !install && (enabled || localStorage.getItem(owner))) await disable();
   }
-  window.spPush = {start,logout,refresh,render};
+  window.spPush = {start,logout,refresh,render,isActive: () => active};
   document.addEventListener('visibilitychange', () => {
     if (document.hidden || busy || !user || !enabled || install || !supported) return;
     if (!publicKey) return start(user);

@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const source = require('node:fs').readFileSync(
   'mobile-war/src/main/webapp/spmobile/biometric-lock.js', 'utf8');
 
-function page(timeout, enrolled = true) {
+function page(timeout, enrolled = true, values = "0,60,120,300,600,900", preferred = "300") {
   const events = {};
   const button = {
     addEventListener(name, fn) { this[name] = fn; },
@@ -12,7 +12,9 @@ function page(timeout, enrolled = true) {
     focus() {}
   };
   const ctx = {
-    params: {'authentification.biometrics.timeout': timeout},
+    params: {'authentification.biometrics.timeout': timeout,
+      'authentification.biometrics.timeout.values': values,
+      'authentification.biometrics.timeout.default': preferred},
     now: 0, requests: 0, enrolled, button,
     Date: {now: () => ctx.now},
     localStorage: {getItem: () => ctx.enrolled ? 'credential' : null},
@@ -97,4 +99,33 @@ test('a late result cannot unlock a hidden page', () => {
   p.spUnlockResult(true);
   p.resume(16000);
   assert.ok(p.button.isConnected && p.inert && p.blur);
+});
+
+test('device delay applies on the next absence and invalid settings use the server value', () => {
+  const p = page(15);
+  p.spUnlockResult(true);
+  let delay = '60';
+  p.localStorage.getItem = key => key === 'spmobile.lockDelay' ? delay : 'credential';
+  p.hide();
+  p.resume(16000);
+  assert.equal(p.requests, 1);
+  delay = '-1';
+  p.hide();
+  p.resume(65000);
+  assert.equal(p.requests, 1);
+  delay = 'invalid';
+  p.hide();
+  p.resume(15000);
+  assert.equal(p.requests, 2);
+});
+
+test('custom delays are validated and keep the configured initial timeout', () => {
+  const p = page(15, true, ' 90, 30,30, -5, bad, ,0', '45');
+  assert.deepEqual(Array.from(p.spLockOptions.choices), [0,15,30,45,90]);
+  assert.equal(p.spLockOptions.defaultDelay,45);
+  p.localStorage.getItem = () => '90';
+  assert.equal(p.spLockDelay(),90);
+  p.localStorage.getItem = () => '300';
+  assert.equal(p.spLockDelay(),15);
+  assert.equal(page(15, true, '', 'bad').spLockOptions.defaultDelay,15);
 });

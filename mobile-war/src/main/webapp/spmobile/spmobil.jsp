@@ -227,6 +227,7 @@
   <script src="ticket-share.js"></script>
   <script src="app-qr.js"></script>
   <script src="document-scan.js?v=4"></script>
+  <link rel="stylesheet" href="config.css">
   <link rel="stylesheet" href="document-scan.css?v=4">
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>
   <script type="text/javascript" src="<%=appUrl%>/spmobile/ckeditor/ckeditor.js"></script>
