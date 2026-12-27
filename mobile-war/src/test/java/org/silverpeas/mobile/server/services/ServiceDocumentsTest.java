@@ -91,4 +91,22 @@ class ServiceDocumentsTest {
     assertFalse(ServiceDocuments.isRegularFolder(folder, "/0/1/51/"));
     assertTrue(ServiceDocuments.isRegularFolder(folder, "/0/11/51/"));
   }
+
+  @Test
+  void requiresPublicationNameButAllowsClearingFileTitle() {
+    assertFalse(ServiceDocuments.validMetadata("  ", "Summary", false, "1"));
+    assertTrue(ServiceDocuments.validMetadata("", "Summary", true, "1"));
+    assertFalse(ServiceDocuments.validMetadata(null, "", true, "1"));
+    assertFalse(ServiceDocuments.validMetadata("Two\nlines", "", false, "1"));
+  }
+
+  @Test
+  void respectsDescriptionModeAndSizeLimits() {
+    assertFalse(ServiceDocuments.validMetadata("Name", "  ", false, "2"));
+    assertTrue(ServiceDocuments.validMetadata("Name", "", false, "1"));
+    assertTrue(ServiceDocuments.validMetadata("Name", "", false, "0"));
+    assertTrue(ServiceDocuments.validMetadata("a".repeat(400), "b".repeat(2000), false, "2"));
+    assertFalse(ServiceDocuments.validMetadata("a".repeat(401), "", false, "1"));
+    assertFalse(ServiceDocuments.validMetadata("Name", "b".repeat(2001), true, "1"));
+  }
 }

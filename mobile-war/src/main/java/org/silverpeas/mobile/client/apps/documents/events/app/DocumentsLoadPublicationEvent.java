@@ -29,11 +29,20 @@ import org.silverpeas.mobile.shared.dto.ContentDTO;
 
 public class DocumentsLoadPublicationEvent extends AbstractDocumentsAppEvent {
 
-  private ContentDTO content;
+  private final ContentDTO content;
+  private final boolean refresh;
 
   public DocumentsLoadPublicationEvent(ContentDTO content) {
-    super();
+    this(content, false);
+  }
+
+  public DocumentsLoadPublicationEvent(ContentDTO content, boolean refresh) {
     this.content = content;
+    this.refresh = refresh;
+  }
+
+  public boolean isRefresh() {
+    return refresh;
   }
 
   @Override

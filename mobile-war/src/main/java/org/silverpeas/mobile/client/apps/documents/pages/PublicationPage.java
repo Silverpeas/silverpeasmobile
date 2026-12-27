@@ -41,6 +41,7 @@ import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.comments.pages.widgets.CommentsButton;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadAttachmentsEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadPublicationEvent;
+import org.silverpeas.mobile.client.apps.documents.events.pages.navigation.GedItemPublishedEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsNextPublicationEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsPublishEvent;
 import org.silverpeas.mobile.client.apps.documents.events.pages.publication.*;
@@ -178,14 +179,14 @@ public class PublicationPage extends PageContent
     this.canImport = canImport;
   }
 
-  public void setPublicationId(String id, String type) {
+  private void refreshPublication(String id) {
     // send event to controler for retrieve pub infos
     Notification.activityStart();
 
     ContentDTO content = new ContentDTO();
     content.setId(id);
-    content.setType(type);
-    EventBus.getInstance().fireEvent(new DocumentsLoadPublicationEvent(content));
+    content.setType(ContentsTypes.Publication.name());
+    EventBus.getInstance().fireEvent(new DocumentsLoadPublicationEvent(content, true));
   }
 
   @Override
@@ -194,7 +195,12 @@ public class PublicationPage extends PageContent
     Notification.activityStop();
     attachments.clear();
     setCanImport(event.isCanImport());
+    boolean refreshed = publication != null && publication.getId().equals(event.getPublication().getId());
+    if (publication != null) resetPageActions();
     this.publication = event.getPublication();
+    if (refreshed) {
+      EventBus.getInstance().fireEvent(new GedItemPublishedEvent(publication));
+    }
     ErrorPage.location("contributionId", publication.getId(), publication.getInstanceId());
     this.notifiable = event.isNotifiable();
     display(event.isCommentable(), event.isAbleToStoreContent(), event.getType());
@@ -251,10 +257,28 @@ public class PublicationPage extends PageContent
       });
       addActionMenu(buttonDraftOut);
     }
+    if (publication.getEditableName() != null) {
+      edit.setCallback(() -> editMetadata(null));
+      addActionMenu(edit);
+    }
     if (publication.isRemovable()) {
       addActionMenu(new DeleteAction(this, publication.getInstanceId(), publication.getId(), false,
           msg.confirmPublication(publication.getName()), msg.removedPublication()));
     }
+  }
+
+  private void editMetadata(SimpleDocumentDTO file) {
+    PublicationDTO current = publication;
+    new EditMetadataPage(current, file, () -> {
+      if (isVisible() && publication == current) {
+        if (file == null) {
+          refreshPublication(current.getId());
+        } else {
+          EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(
+              current.getId(), current.getInstanceId()));
+        }
+      }
+    }).show();
   }
 
   private void addSpeakingCapacity() {
@@ -296,6 +320,9 @@ public class PublicationPage extends PageContent
       a.setNotifiable(this.notifiable);
       a.setAttachment(attachment);
       a.setSharing(event.getShare());
+      if (publication.getEditableFiles().contains(attachment.getId())) {
+        a.enableEdit(msg.editFile(), () -> editMetadata(attachment));
+      }
       if (publication.getRemovableFiles().contains(attachment.getId())) {
         PublicationDTO current = publication;
         a.enableRemoval(msg.deleteItem(), () -> DeleteAction.confirm(current.getInstanceId(),
@@ -322,9 +349,9 @@ public class PublicationPage extends PageContent
 
   @Override
   public void publishedPublication(PublicationPublishedEvent event) {
-    title.setInnerHTML(event.getPublication().getName());
+    title.setInnerText(event.getPublication().getName());
     publication.setName(event.getPublication().getName());
-    setPageTitle(event.getPublication().getName());
+    setPageTitle(SafeHtmlUtils.htmlEscape(event.getPublication().getName()));
   }
 
   /**
@@ -333,9 +360,10 @@ public class PublicationPage extends PageContent
   private void display(boolean commentable, boolean ableToStoreContent, String type) {
     if (isVisible()) {
       EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(publication.getId(), publication.getInstanceId()));
-      setPageTitle(publication.getName());
-      title.setInnerHTML(publication.getName());
-      desc.setInnerHTML(publication.getDescription());
+      setPageTitle(SafeHtmlUtils.htmlEscape(publication.getName()));
+      title.setInnerText(publication.getName());
+      desc.setInnerText(publication.getDescription());
+      desc.getStyle().setProperty("whiteSpace", "pre-line");
       vignette.setVisible(false);
       String vignetteUrl = publication.getVignette();
       if (vignetteUrl != null && !vignetteUrl.trim().isEmpty()) {

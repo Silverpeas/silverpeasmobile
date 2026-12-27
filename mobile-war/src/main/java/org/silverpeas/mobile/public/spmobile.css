@@ -4149,11 +4149,27 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
   background-color: currentColor;
   margin-right: .5em;
 }
-.ops-closed .ged-remove-file { display: none; }
-.ops-open .ged-remove-file {
+.ops-closed .ged-edit-file, .ops-closed .ged-remove-file { display: none; }
+.ops-open .ged-edit-file, .ops-open .ged-remove-file {
   float: left;
   background: transparent;
   border: none;
   padding: 10px;
   margin: -7px 0 0 .25em;
 }
+.ops-open .ged-edit-file {
+  width: 44px;
+  height: 44px;
+  background: transparent url(icons/edit.svg) center / 24px no-repeat;
+}
+.ged-metadata { padding: 1em; overflow-wrap: anywhere; }
+.ged-metadata > * { margin-bottom: .65em; }
+.ged-metadata input, .ged-metadata textarea, .ged-metadata button {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  font: inherit;
+  border-radius: 0;
+}
+.ged-metadata input, .ged-metadata textarea { padding: .5em; border: 1px solid #999; }
+.ged-metadata [role="alert"] { color: #a32020; }

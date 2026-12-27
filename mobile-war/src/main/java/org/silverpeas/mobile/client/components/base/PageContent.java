@@ -125,6 +125,15 @@ public abstract class PageContent extends Composite implements View, NativePrevi
     return PageHistory.getInstance().isVisible(this);
   }
 
+  public boolean canLeave() {
+    return true;
+  }
+
+  protected void resetPageActions() {
+    actionsMenu.clear();
+    clearActions();
+  }
+
   public void back() {
     PageHistory.getInstance().back();
   }

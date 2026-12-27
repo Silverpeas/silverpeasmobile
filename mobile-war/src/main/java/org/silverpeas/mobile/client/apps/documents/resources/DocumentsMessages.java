@@ -86,4 +86,16 @@ public interface DocumentsMessages extends Messages {
   String removedPublication();
   String removedFile();
   String removeFailed();
+
+  String editPublication();
+  String editFile();
+  String metadataName();
+  String metadataTitle();
+  String metadataDescription();
+  String metadataSave();
+  String metadataSaved();
+  String metadataInvalid();
+  String metadataFailed();
+  String metadataConflict();
+  String metadataDiscard();
 }

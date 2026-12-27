@@ -284,7 +284,7 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
         super.attempt();
         ServicesLocator.getServiceDocuments()
             .getPublication(getApplicationInstance().getId(), event.getContent().getId(),
-                event.getContent().getContributionId(), event.getContent().getType(), this);
+                event.getContent().getContributionId(), event.getContent().getType(), event.isRefresh(), this);
       }
 
       @Override

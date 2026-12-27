@@ -215,6 +215,16 @@ public class PublicationDTO extends DocumentDTO implements Comparable<Publicatio
         }
 
         dto.fromSuperJSON(json);
+        if (json.get("editableName") != null) {
+            dto.setEditableName(json.get("editableName").toString());
+            dto.setDescriptionMode(json.get("descriptionMode").toString());
+        }
+        if (json.get("editableFiles") != null) {
+            JsArray<Object> ids = (JsArray<Object>) json.get("editableFiles");
+            for (int i = 0; i < ids.length; i++) {
+                dto.getEditableFiles().add(ids.getAt(i).toString());
+            }
+        }
         dto.setRemovable(Boolean.TRUE.equals(json.get("removable")));
 
         dto.setName(json.get("name") != null ? json.get("name").toString() : "");
@@ -280,4 +290,15 @@ public class PublicationDTO extends DocumentDTO implements Comparable<Publicatio
     private final List<String> removableFiles = new ArrayList<>();
 
     public List<String> getRemovableFiles() { return removableFiles; }
+
+    // Unlike the display name this never includes the localized draft suffix.
+    private String editableName;
+    private String descriptionMode;
+    private final List<String> editableFiles = new ArrayList<>();
+
+    public String getEditableName() { return editableName; }
+    public void setEditableName(String name) { editableName = name; }
+    public String getDescriptionMode() { return descriptionMode; }
+    public void setDescriptionMode(String mode) { descriptionMode = mode; }
+    public List<String> getEditableFiles() { return editableFiles; }
 }

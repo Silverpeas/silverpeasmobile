@@ -84,6 +84,7 @@ public class PageHistory implements ValueChangeHandler<String> {
   }
 
   public PageContent back() {
+    if (!pages.isEmpty() && getCurrent() != null && !getCurrent().canLeave()) return null;
     String url = Window.Location.getHref();
     String query = Window.Location.getQueryString();
     if (url.contains("?") && pages.size() == 2) {
@@ -138,6 +139,10 @@ public class PageHistory implements ValueChangeHandler<String> {
   }
 
   private void back(String token) {
+    if (!pages.isEmpty() && getCurrent() != null && !getCurrent().canLeave()) {
+      browserGoto(String.valueOf(getCurrent().hashCode()));
+      return;
+    }
     String url = Window.Location.getHref();
     String query = Window.Location.getQueryString();
     if (url.contains("?")) {

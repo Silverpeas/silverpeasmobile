@@ -87,10 +87,11 @@ public class ServiceDocuments extends AbstractService {
    * @param type The type of the publication.
    * @param callback The callback to handle the response (PublicationDTO).
    */
-  public void getPublication(String appId, String id, String contributionId, String type, RestCallback<PublicationDTO> callback) {
+  public void getPublication(String appId, String id, String contributionId, String type,
+      boolean refresh, RestCallback<PublicationDTO> callback) {
     String url = PATH + "/" + encode(appId) + "/publication/" + encode(id) +
             "?contributionId=" + encode(contributionId) +
-            "&type=" + encode(type);
+            "&type=" + encode(type) + (refresh ? "&refresh=true" : "");
     get(url, result -> PublicationDTO.fromJSON((JsPropertyMap<Object>) result), callback);
   }
 
@@ -181,5 +182,17 @@ public class ServiceDocuments extends AbstractService {
     String url = PATH + "/" + encode(appId) + (folder ? "/folders/" : "/publication/") + encode(id);
     if (fileId != null) url += "/files/" + encode(fileId);
     delete(url, null, this::asBoolean, callback);
+  }
+
+  public void editMetadata(String appId, String id, String fileId, String name, String description,
+      String originalName, String originalDescription, RestCallback<Boolean> callback) {
+    String url = PATH + "/" + encode(appId) + "/publication/" + encode(id);
+    if (fileId != null) url += "/files/" + encode(fileId);
+    JsPropertyMap<Object> data = JsPropertyMap.of();
+    data.set("name", name);
+    data.set("description", description);
+    data.set("originalName", originalName);
+    data.set("originalDescription", originalDescription);
+    post(url + "/metadata", Global.JSON.stringify(Js.asAny(data)), this::asBoolean, callback);
   }
 }

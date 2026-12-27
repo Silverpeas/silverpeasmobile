@@ -415,7 +415,8 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   @Path("publication/{id}")
   public PublicationDTO getPublication(@PathParam("id") String id,
-      @QueryParam("contributionId") String contributionId, @QueryParam("type") String type) {
+      @QueryParam("contributionId") String contributionId, @QueryParam("type") String type,
+      @QueryParam("refresh") boolean refresh) {
     SilverLogger.getLogger(this)
         .debug("ServiceDocumentsImpl.getPublication", "getPublication for id " + id);
 
@@ -465,8 +466,16 @@ public class ServiceDocuments extends AbstractRestWebService {
         ArrayList<String> notAllowedDownloads = new ArrayList<>();
         NodePK main = activeLocation(pub);
         boolean editable = main != null && pub.canBeModifiedBy(getUser());
+        boolean editMetadata = editable && supportsDirectEdit(pub, main);
+        if (editMetadata) {
+          dto.setEditableName(pub.getName());
+          dto.setDescriptionMode(descriptionMode());
+        }
         dto.setRemovable(main != null && canRemovePublication(pub, main));
         for (SimpleDocument attachement : attachements) {
+          if (editMetadata && canEditFile(pub, attachement)) {
+            dto.getEditableFiles().add(attachement.getId());
+          }
           if (editable && canRemoveFile(pub, attachement)) {
             dto.getRemovableFiles().add(attachement.getId());
           }
@@ -512,8 +521,10 @@ public class ServiceDocuments extends AbstractRestWebService {
       }
       dto.setLinkedPublications(linkedPub);
 
-      ResourceReference resourceReference = new ResourceReference(id, pub.getInstanceId());
-      getStatisticService().addStat(getUser().getId(), resourceReference, 1, "Publication");
+      if (!refresh) {
+        ResourceReference resourceReference = new ResourceReference(id, pub.getInstanceId());
+        getStatisticService().addStat(getUser().getId(), resourceReference, 1, "Publication");
+      }
 
       return dto;
     } catch (Throwable e) {
@@ -702,9 +713,7 @@ public class ServiceDocuments extends AbstractRestWebService {
     if (attachment.getTitle() == null || attachment.getTitle().isEmpty()) {
       attach.setTitle(attachment.getFilename());
     }
-    if (attachment.getDescription() == null || attachment.getDescription().isEmpty()) {
-      attach.setDescription(attachment.getDescription());
-    }
+    attach.setDescription(attachment.getDescription());
 
     attach.setInstanceId(attachment.getInstanceId());
     attach.setId(attachment.getId());
@@ -912,6 +921,88 @@ public class ServiceDocuments extends AbstractRestWebService {
         .filter(f -> canRemoveFile(pub, f)).findFirst().orElseThrow(ForbiddenException::new);
     file.setUpdatedBy(getUser().getId());
     service.deleteAttachment(file);
+    return true;
+  }
+
+  // The desktop workflow needs a separate working copy in these cases.
+  private boolean supportsDirectEdit(PublicationDetail pub, NodePK main) {
+    return !pub.isClone() && !pub.haveGotClone() && !(pub.isValid() &&
+        StringUtil.getBooleanValue(getMainSessionController()
+            .getComponentParameterValue(componentId, "publicationAlwaysVisible")) &&
+        "writer".equals(getUserTopicProfile(main.getId(), componentId)));
+  }
+
+  private String descriptionMode() {
+    String mode = getMainSessionController().getComponentParameterValue(componentId, "useDescription");
+    return "0".equals(mode) || "2".equals(mode) ? mode : "1";
+  }
+
+  private boolean canEditFile(PublicationDetail pub, SimpleDocument file) {
+    return file.getDocumentType() == DocumentType.attachment && isGed(file.getInstanceId())
+        && pub.getId().equals(file.getForeignId()) && !file.isEdited()
+        && file.canBeModifiedBy(getUser());
+  }
+
+  private PublicationDetail editablePublication(String id) {
+    PublicationDetail pub = getPubBm().getDetail(new PublicationPK(id));
+    NodePK main = activeLocation(pub);
+    if (main == null || !pub.canBeModifiedBy(getUser()) || !supportsDirectEdit(pub, main)) {
+      throw new ForbiddenException();
+    }
+    return pub;
+  }
+
+  static boolean validMetadata(String name, String description, boolean file, String mode) {
+    return name != null && (file || !name.isBlank()) && name.length() <= 400
+        && !name.contains("\n") && !name.contains("\r") && description != null
+        && description.length() <= 2000 && (!"2".equals(mode) || !description.isBlank());
+  }
+
+  private void checkMetadata(Map<String, String> fields, boolean file, String mode,
+      String name, String description) {
+    if (fields == null || !validMetadata(fields.get("name"), fields.get("description"), file, mode)) {
+      throw new BadRequestException();
+    }
+    if (!java.util.Objects.toString(name, "").equals(fields.get("originalName")) ||
+        !java.util.Objects.toString(description, "").replace("\r\n", "\n")
+            .equals(fields.get("originalDescription"))) {
+      throw new WebApplicationException(409);
+    }
+  }
+
+  @POST
+  @Path("publication/{id:[0-9]+}/metadata")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean editPublication(@PathParam("id") String id, Map<String, String> fields) {
+    PublicationDetail pub = editablePublication(id);
+    String mode = descriptionMode();
+    checkMetadata(fields, false, mode, pub.getName(), pub.getDescription());
+    pub.setName(fields.get("name").strip());
+    if (!"0".equals(mode)) pub.setDescription(fields.get("description"));
+    pub.setUpdaterId(getUser().getId());
+    KmeliaService.get().updatePublication(pub);
+    return true;
+  }
+
+  @POST
+  @Path("publication/{id:[0-9]+}/files/{fileId}/metadata")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public boolean editFile(@PathParam("id") String id, @PathParam("fileId") String fileId,
+      Map<String, String> fields) {
+    PublicationDetail pub = editablePublication(id);
+    var service = AttachmentServiceProvider.getAttachmentService();
+    var files = service.listAllDocumentsByForeignKey(new ResourceReference(id, componentId),
+        getUser().getUserPreferences().getLanguage());
+    SimpleDocument file = files.stream().filter(f -> fileId.equals(f.getId()))
+        .filter(f -> canEditFile(pub, f)).findFirst().orElseThrow(ForbiddenException::new);
+    checkMetadata(fields, true, "1", file.getTitle(), file.getDescription());
+    file.setTitle(fields.get("name").strip());
+    file.setDescription(fields.get("description"));
+    file.setUpdatedBy(getUser().getId());
+    file.setLastUpdateDate(new Date());
+    service.updateAttachment(file, true, true);
     return true;
   }
 }

@@ -80,7 +80,7 @@ public class GedItem extends Composite {
       link.setStyleName("ui-btn ui-btn-icon-right ui-icon-carat-r");
     } else if (data instanceof PublicationDTO) {
       dataPublication = (PublicationDTO) data;
-      link.setHTML(dataPublication.getName());
+      link.setText(dataPublication.getName());
       setStyleName("publication");
       icon.setHTML(resources.publication().getText());
       String vignette = dataPublication.getVignette();
@@ -99,7 +99,7 @@ public class GedItem extends Composite {
     if (dataPublication != null) {
       dataPublication.setName(name);
       ((PublicationDTO) data).setName(name);
-      link.setHTML(name);
+      link.setText(name);
     }
   }
 

@@ -130,9 +130,11 @@ public class Attachment extends Composite {
     if (data.getTitle() != null && !data.getTitle().isEmpty()) {
       title = data.getTitle();
     }
-    name.setInnerHTML(title);
+    name.setInnerText(title);
     if (data.getDescription() != null && !data.getDescription().isEmpty()){
-      description.setInnerHTML("<br/>"+data.getDescription());
+      description.setInnerText(data.getDescription());
+      description.getStyle().setDisplay(Style.Display.BLOCK);
+      description.getStyle().setProperty("whiteSpace", "pre-line");
     } else {
       description.getStyle().setDisplay(Style.Display.NONE);
     }
@@ -262,11 +264,19 @@ public class Attachment extends Composite {
   }
 
   public void enableRemoval(String label, com.google.gwt.user.client.Command action) {
-    Button remove = new Button();
-    remove.setStyleName("ged-remove-file");
-    remove.setTitle(label);
-    remove.getElement().setAttribute("aria-label", label);
-    remove.addClickHandler(event -> action.execute());
-    operations.add(remove);
+    addOperation("ged-remove-file", label, action);
+  }
+
+  public void enableEdit(String label, com.google.gwt.user.client.Command action) {
+    addOperation("ged-edit-file", label, action);
+  }
+
+  private void addOperation(String style, String label, com.google.gwt.user.client.Command action) {
+    Button button = new Button();
+    button.setStyleName(style);
+    button.setTitle(label);
+    button.getElement().setAttribute("aria-label", label);
+    button.addClickHandler(event -> action.execute());
+    operations.add(button);
   }
 }
