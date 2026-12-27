@@ -35,6 +35,9 @@ import org.silverpeas.components.kmelia.service.KmeliaService;
 import org.silverpeas.components.quickinfo.model.News;
 import org.silverpeas.components.quickinfo.model.QuickInfoService;
 import org.silverpeas.core.ResourceReference;
+import org.silverpeas.core.security.authorization.AccessControlContext;
+import org.silverpeas.core.security.authorization.AccessControlOperation;
+import org.silverpeas.core.security.authorization.PublicationAccessControl;
 import org.silverpeas.core.admin.ProfiledObjectId;
 import org.silverpeas.core.admin.component.model.ComponentInstLight;
 import org.silverpeas.core.admin.service.Administration;
@@ -74,7 +77,11 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Service de gestion des GED.
@@ -101,117 +108,118 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Path("topics/{rootTopicId}")
   public List<TopicDTO> getTopics(@PathParam("appId") String instanceId,
       @PathParam("rootTopicId") String rootTopicId) throws Exception {
-    List<TopicDTO> topicsList = new ArrayList<>();
-    boolean coWriting = false;
-    try {
-      coWriting = isCoWritingEnabled(instanceId);
-    } catch (Exception e) {
+    return listTopics(new FolderAccess(instanceId), rootTopicId);
+  }
+
+  private List<TopicDTO> listTopics(FolderAccess access, String rootTopicId) throws Exception {
+    String instanceId = access.instanceId;
+    NodePK pk = new NodePK(rootTopicId == null || rootTopicId.isEmpty() ? "0" : rootTopicId, instanceId);
+    NodeDetail root = getNodeBm().getDetail(pk);
+    TopicDTO header = new TopicDTO();
+    header.setRoot(true);
+    if (root.hasFather()) {
+      header.setName(root.getName());
+      header.setId(root.getId());
+    } else {
+      header.setName(Administration.get().getComponentInstLight(instanceId).getLabel());
     }
-    try {
-      if (rootTopicId == null || rootTopicId.isEmpty()) {
-        rootTopicId = "0";
+    List<TopicDTO> topics = new ArrayList<>();
+    topics.add(header);
+    // getDetail already loads the ordered, translated direct children.
+    Collection<NodeDetail> children = root.getChildrenDetails();
+    if (children == null || children.isEmpty()) return topics;
+
+    boolean count = getSettings().getBoolean("ged.folder.publicationCount.enabled", false);
+    boolean coWriting = count && isCoWritingEnabled(instanceId);
+    Map<String, NodeDetail> branches = new HashMap<>();
+    if (count) {
+      // Core builds the entire subtree in one pass. Keep the direct branches for counting.
+      for (NodeDetail node : getNodeBm().getSubTree(pk)) {
+        if (!node.getId().equals(pk.getId()) && pk.getId().equals(node.getFatherPK().getId())) {
+          branches.put(node.getId(), node);
+        }
       }
-      NodePK pk = new NodePK(rootTopicId, instanceId);
-      NodeDetail rootNode = getNodeBm().getDetail(pk);
-      TopicDTO rootTopic = new TopicDTO();
-      rootTopic.setRoot(true);
-      if (rootNode.hasFather()) {
-        rootTopic.setName(rootNode.getName());
-        rootTopic.setId(rootNode.getId());
+    }
+    TopicDTO trash = null;
+    for (NodeDetail child : children) {
+      if (child.isUnclassified() || !access.allows(child) ||
+          (child.isBin() && isSingleReader(access.profiles()))) continue;
+      TopicDTO topic = new TopicDTO();
+      topic.setId(child.getId());
+      topic.setName(child.getName());
+      // As in the previous one-level response, children are not embedded in this DTO.
+      topic.setTerminal(true);
+      topic.setPubCount(count
+          ? countPublications(branches.getOrDefault(child.getId(), child), access, coWriting)
+          : TopicDTO.COUNT_DISABLED);
+      if (child.isBin()) {
+        trash = topic;
       } else {
-        ComponentInstLight app = Administration.get().getComponentInstLight(instanceId);
-        rootTopic.setName(app.getLabel());
+        topics.add(topic);
       }
-      topicsList.add(rootTopic);
-      List<NodeDetail> nodes = getNodeBm().getSubTreeByLevel(pk, rootNode.getLevel() + 1);
-      TopicDTO trash = null;
-      for (NodeDetail nodeDetail : nodes) {
-        if (rootTopicId.equals(nodeDetail.getFatherPK().getId())) {
-          TopicDTO topic = new TopicDTO();
-          if (!nodeDetail.isUnclassified()) {
-
-            if (isCurrentTopicAvailable(nodeDetail)) {
-              topic.setId(nodeDetail.getId());
-              topic.setName(nodeDetail.getName());
-              int childrenNumber = nodeDetail.getChildrenNumber();
-
-              // count publications
-              Collection<NodePK> pks = getAllSubNodePKs(nodeDetail.getNodePK());
-              List<String> ids = new ArrayList<>();
-              ids.add(nodeDetail.getId());
-              if (isRightsOnTopicsEnabled(instanceId)) {
-                for (NodePK onePk : pks) {
-                  NodeDetail oneNode = getNodeBm().getDetail(onePk);
-                  if (isCurrentTopicAvailable(oneNode)) {
-                    ids.add(onePk.getId());
-                  }
-                }
-              } else {
-                for (NodePK onePk : pks) {
-                  NodeDetail oneNode = getNodeBm().getDetail(onePk);
-                  ids.add(onePk.getId());
-                }
-              }
-              PublicationPK pubPK = new PublicationPK("useless", instanceId);
-              List<PublicationDetail> publications =
-                  (List<PublicationDetail>) getPubBm().getDetailsByFatherIds(ids,
-                      pubPK.getInstanceId(), false);
-              int nbPubNotVisible = 0;
-              for (PublicationDetail publication : publications) {
-                if (coWriting) {
-                  if (isRightsOnTopicsEnabled(instanceId)) {
-                    NodePK f = KmeliaService.get()
-                        .getBestLocationOfPublicationForUser(publication.getPK(),
-                            getUser().getId());
-                    NodeDetail node = NodeService.get().getHeader(f, false);
-                    ProfiledObjectId profiledObjectId =
-                        ProfiledObjectId.fromNode(node.getRightsDependsOn());
-                    String[] profiles =
-                        organizationController.getUserProfiles(getUser().getId(), instanceId,
-                            profiledObjectId);
-                    if (isSingleReader(profiles) && publication.isDraft()) {
-                      nbPubNotVisible++;
-                    }
-                  } else {
-                    String[] profiles =
-                        organizationController.getUserProfiles(getUser().getId(), instanceId);
-                    if (isSingleReader(profiles) && publication.isDraft()) {
-                      nbPubNotVisible++;
-                    }
-                  }
-                } else {
-                  if (publication.isDraft() &&
-                      !publication.getUpdaterId().equals(getUser().getId())) {
-                    nbPubNotVisible++;
-                  }
-                }
-              }
-              topic.setPubCount(publications.size() - nbPubNotVisible);
-              topic.setTerminal(childrenNumber == 0);
-              if (nodeDetail.isBin()) {
-                trash = topic;
-              } else {
-                topicsList.add(topic);
-              }
-            }
-          }
-        }
-      }
-      String[] profiles =
-              organizationController.getUserProfiles(getUser().getId(), instanceId);
-      if (trash != null && !isSingleReader(profiles)) {
-        boolean atfirst = getSettings().getBoolean("ged.trash.display.atfirst", true);
-        if (atfirst) {
-          topicsList.add(0, trash);
-        } else {
-          topicsList.add(trash);
-        }
-      }
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
-      throw e;
     }
-    return topicsList;
+    if (trash != null) {
+      topics.add(getSettings().getBoolean("ged.trash.display.atfirst", true) ? 0 : topics.size(), trash);
+    }
+    return topics;
+  }
+
+  private int countPublications(NodeDetail branch, FolderAccess access, boolean coWriting) {
+    List<String> ids = new ArrayList<>();
+    ids.add(branch.getId());
+    ArrayDeque<NodeDetail> pending = new ArrayDeque<>();
+    if (branch.getChildrenDetails() != null) pending.addAll(branch.getChildrenDetails());
+    while (!pending.isEmpty()) {
+      NodeDetail node = pending.removeFirst();
+      if (access.allows(node)) ids.add(node.getId());
+      // A child can have its own permissions even if its parent is restricted.
+      if (node.getChildrenDetails() != null) pending.addAll(node.getChildrenDetails());
+    }
+    int total = 0;
+    for (PublicationDetail publication : getPubBm().getDetailsByFatherIds(ids, access.instanceId, false)) {
+      if (!publication.isDraft() || (coWriting
+          ? access.canCoWrite(publication)
+          : access.userId.equals(publication.getUpdaterId()))) {
+        total++;
+      }
+    }
+    return total;
+  }
+
+  /** Shared only by the two lists built for the current request. */
+  private final class FolderAccess {
+    private final String instanceId;
+    private final String userId = getUser().getId();
+    private final boolean rightsOnTopics;
+    private final Map<String, String[]> profilesByDependency = new HashMap<>();
+    private String[] profiles;
+
+    FolderAccess(String instanceId) throws Exception {
+      this.instanceId = instanceId;
+      rightsOnTopics = isRightsOnTopicsEnabled(instanceId);
+    }
+
+    boolean allows(NodeDetail node) {
+      return !rightsOnTopics || !node.haveRights() || node.canBeAccessedBy(getUser());
+    }
+
+    String[] profiles() {
+      if (profiles == null) profiles = organizationController.getUserProfiles(userId, instanceId);
+      return profiles;
+    }
+
+    String[] profilesFor(NodePK pk) {
+      if (!rightsOnTopics) return profiles();
+      String dependency = getNodeBm().getHeader(pk, false).getRightsDependsOn();
+      return profilesByDependency.computeIfAbsent(dependency, id ->
+          organizationController.getUserProfiles(userId, instanceId, ProfiledObjectId.fromNode(id)));
+    }
+
+    boolean canCoWrite(PublicationDetail publication) {
+      if (!rightsOnTopics) return !isSingleReader(profiles());
+      NodePK location = KmeliaService.get().getBestLocationOfPublicationForUser(publication.getPK(), userId);
+      return !isSingleReader(profilesFor(location));
+    }
   }
 
   private boolean isSingleReader(final String[] profiles) {
@@ -253,17 +261,6 @@ public class ServiceDocuments extends AbstractRestWebService {
     return false;
   }
 
-  private Collection<NodePK> getAllSubNodePKs(final NodePK pk) throws Exception {
-    CopyOnWriteArrayList<NodePK> subNodes = new CopyOnWriteArrayList<>();
-    if (pk != null) {
-      subNodes.addAll(getNodeBm().getChildrenPKs(pk));
-      for (NodePK subNode : subNodes) {
-        subNodes.addAll(getAllSubNodePKs(subNode));
-      }
-    }
-    return subNodes;
-  }
-
   public String getUserTopicProfile(String nodeId, String componentId) {
     return KmeliaService.get()
         .getUserTopicProfile(new NodePK(nodeId, componentId), getUser().getId());
@@ -299,6 +296,11 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   public List<PublicationDTO> getPublications(@PathParam("appId") String instanceId,
       @PathParam("topicId") String topicId) throws Exception {
+    return listPublications(new FolderAccess(instanceId), topicId);
+  }
+
+  private List<PublicationDTO> listPublications(FolderAccess access, String topicId) throws Exception {
+    String instanceId = access.instanceId;
     final String userLanguage = getUser().getUserPreferences().getLanguage();
     LocalizationBundle resource =
         ResourceLocator.getLocalizationBundle("org.silverpeas.mobile.multilang.mobileBundle",
@@ -325,51 +327,34 @@ public class ServiceDocuments extends AbstractRestWebService {
       }
       new KmeliaPublicationSort(sort).withContentLanguage(userLanguage).sort(publications);
 
-      String[] profiles;
+      if (publications.isEmpty()) return pubs;
+      String[] profiles = access.profilesFor(nodePK);
+      boolean manager = isManager(profiles);
+      boolean contributor = isManagerOrPublisherOrWriter(profiles);
+      List<PublicationDetail> visible = publications.stream().map(KmeliaPublication::getDetail)
+          .filter(p -> isListed(p, access.userId, manager, contributor)).toList();
+      if (visible.isEmpty()) return pubs;
 
-      if (isRightsOnTopicsEnabled(instanceId)) {
-        NodeDetail node = NodeService.get().getHeader(nodePK, false);
-        ProfiledObjectId nodeRef = ProfiledObjectId.fromNode(node.getRightsDependsOn());
-        profiles = organizationController.getUserProfiles(getUser().getId(), instanceId, nodeRef);
-      } else {
-        profiles = organizationController.getUserProfiles(getUser().getId(), instanceId);
-      }
-
-      for (KmeliaPublication publication : publications) {
-        PublicationDetail publicationDetail = publication.getDetail();
-        boolean visible = publicationDetail.isVisible();
-        if (isManager(profiles)) {
-          visible = true;
-        }
+      // Same operation as PublicationDetail.canBeModifiedBy, with Core's batched access checks.
+      Set<PublicationRef> editable = PublicationAccessControl.get().filterAuthorizedByUser(
+          access.userId, visible, AccessControlContext.init().onOperationsOf(AccessControlOperation.MODIFICATION))
+          .map(PublicationRef::new).collect(Collectors.toSet());
+      for (PublicationDetail publication : visible) {
         PublicationDTO dto = new PublicationDTO();
-        dto.setId(publicationDetail.getId());
-        dto.setVignette(getVignetteUrl(publicationDetail));
-        dto.setDraft(publicationDetail.isDraft());
-        dto.setPublishable(isPublishable(publicationDetail));
-
-        if (publicationDetail.isDraft()) {
-          if (publicationDetail.getUpdaterId().equals(getUser().getId())) {
-            dto.setName(
-                publicationDetail.getName() + " (" + resource.getString("publication.draft") + ")");
-          } else {
-            visible = false;
-          }
-        } else if (publicationDetail.isValid()) {
-          dto.setName(publicationDetail.getName());
-        } else if (publicationDetail.isValidationRequired()) {
-          visible = isManagerOrPublisherOrWriter(profiles);
-          dto.setName(
-              publicationDetail.getName() + " (" + resource.getString("publication.tovalidate") +
-                  ")");
-        } else if (publicationDetail.isRefused()) {
-          visible = isManagerOrPublisherOrWriter(profiles); //TODO manage other cases than coediting
-          dto.setName(
-              publicationDetail.getName() + " (" + resource.getString("publication.unvalidate") +
-                  ")");
+        dto.setId(publication.getId());
+        dto.setVignette(getVignetteUrl(publication));
+        dto.setDraft(publication.isDraft());
+        dto.setPublishable(editable.contains(new PublicationRef(publication)));
+        String name = publication.getName();
+        if (publication.isDraft()) {
+          name += " (" + resource.getString("publication.draft") + ")";
+        } else if (publication.isValidationRequired()) {
+          name += " (" + resource.getString("publication.tovalidate") + ")";
+        } else if (publication.isRefused()) {
+          name += " (" + resource.getString("publication.unvalidate") + ")";
         }
-        if (visible) {
-          pubs.add(dto);
-        }
+        dto.setName(name);
+        pubs.add(dto);
       }
     } catch (Exception e) {
       SilverLogger.getLogger(this)
@@ -380,13 +365,17 @@ public class ServiceDocuments extends AbstractRestWebService {
     return pubs;
   }
 
-  private boolean isCurrentTopicAvailable(NodeDetail node) throws Exception {
-    if (isRightsOnTopicsEnabled(node.getNodePK().getInstanceId())) {
-      if (node.haveRights()) {
-        return node.canBeAccessedBy(getUser());
-      }
+  // PublicationPK.equals compares the publication ID alone, including for aliases.
+  private record PublicationRef(String instanceId, String id) {
+    PublicationRef(PublicationDetail publication) {
+      this(publication.getInstanceId(), publication.getId());
     }
-    return true;
+  }
+
+  static boolean isListed(PublicationDetail pub, String userId, boolean manager, boolean contributor) {
+    if (pub.isDraft() && !userId.equals(pub.getUpdaterId())) return false;
+    if (pub.isValidationRequired() || pub.isRefused()) return contributor;
+    return manager || pub.isVisible();
   }
 
   private boolean isRightsOnTopicsEnabled(String instanceId) throws Exception {
@@ -519,6 +508,10 @@ public class ServiceDocuments extends AbstractRestWebService {
   }
 
   private String getVignetteUrl(PublicationDetail pub) {
+    if (!StringUtil.isDefined(pub.getImage())) {
+      return null;
+    }
+
     SettingBundle publicationSettings =
         ResourceLocator.getSettingBundle("org.silverpeas.publication.publicationSettings");
     SettingBundle kmeliaSettings =
@@ -532,10 +525,6 @@ public class ServiceDocuments extends AbstractRestWebService {
     String vignetteUrl;
     String w = String.valueOf(thumbnailSettings.getWidth());
     String h = String.valueOf(thumbnailSettings.getHeight());
-
-    if (!StringUtil.isDefined(pub.getImage())) {
-      return null;
-    }
 
     if (pub.getImage().startsWith("/")) {
       vignetteUrl = pub.getImage();
@@ -628,8 +617,9 @@ public class ServiceDocuments extends AbstractRestWebService {
   public List<BaseDTO> getTopicsAndPublications(@PathParam("appId") String instanceId,
       @PathParam("rootTopicId") String rootTopicId) throws Exception {
     ArrayList<BaseDTO> list = new ArrayList<>();
-    list.addAll(getTopics(instanceId, rootTopicId));
-    list.addAll(getPublications(instanceId, rootTopicId));
+    FolderAccess access = new FolderAccess(instanceId);
+    list.addAll(listTopics(access, rootTopicId));
+    list.addAll(listPublications(access, rootTopicId));
     return list;
   }
 

@@ -72,12 +72,11 @@ public class GedItem extends Composite {
       if (dataTopic.getId().equals("1")) {
         setStyleName("trash");
         icon.setHTML(resources.trash().getText());
-        link.setText(dataTopic.getName());
       } else {
         setStyleName("folder-ged");
         icon.setHTML(resources.folder().getText());
       }
-      link.setText(dataTopic.getName() + " (" + dataTopic.getPubCount() + ")");
+      link.setText(dataTopic.displayName());
       link.setStyleName("ui-btn ui-btn-icon-right ui-icon-carat-r");
     } else if (data instanceof PublicationDTO) {
       dataPublication = (PublicationDTO) data;

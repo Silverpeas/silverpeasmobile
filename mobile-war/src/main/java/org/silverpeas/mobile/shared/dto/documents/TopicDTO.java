@@ -28,6 +28,8 @@ import jsinterop.base.JsPropertyMap;
 
 public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
+    public static final int COUNT_DISABLED = -1;
+
     private String name;
 
     private boolean terminal;
@@ -61,6 +63,10 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
     public void setRoot(boolean root) {
         this.root = root;
+    }
+
+    public String displayName() {
+        return pubCount == COUNT_DISABLED ? name : name + " (" + pubCount + ")";
     }
 
     public int getPubCount() {
