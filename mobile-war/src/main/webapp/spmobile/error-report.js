@@ -5,11 +5,11 @@
   for (const key of ['version', 'core', 'gwt', 'commit', 'dirty', 'timestamp']) {
     build[key] = config['build.' + key];
   }
-  const enabled = String(config['error.report.enabled']).toLowerCase() !== 'false';
-  const size = Number(config['error.report.history.size'] ?? 20);
-  const limit = Number.isInteger(size) ? Math.max(0, Math.min(50, size)) : 20;
+  const enabled = String(config['error.report.enabled']).toLowerCase() === 'true';
+  const size = Number(config['error.report.history.size']);
+  const limit = Number.isInteger(size) ? Math.max(0, Math.min(50, size)) : 0;
   const locale = document.querySelector('meta[content^="locale="]')?.content.slice(7) || navigator.language;
-  const t = (fr, en) => locale.startsWith('fr') ? fr : en;
+  const t = key => window.labels['error.report.' + key];
   let context = {}, history = [], scriptError, generation = 0;
   const now = () => new Date().toISOString();
   function record(data) {
@@ -222,14 +222,13 @@
       return el;
     }
     const header = document.createElement('header');
-    header.textContent = t('Erreur', 'Error');
+    header.textContent = t('header');
     const warning = add('div');
     warning.className = 'warning-icon';
     warning.setAttribute('aria-hidden', 'true');
-    add('h1', authentication || t('Une erreur est survenue', 'Something went wrong'));
-    if (!authentication) add('p', t('L’application n’a pas pu terminer cette opération.',
-      'The application could not complete this operation.'));
-    const reload = add('button', t('Relancer l’application', 'Restart the application'));
+    add('h1', authentication || t('title'));
+    if (!authentication) add('p', t('description'));
+    const reload = add('button', t('restart'));
     reload.className = 'primary';
     reload.onclick = () => window.location.reload();
     root.replaceChildren(header, page);
@@ -241,31 +240,30 @@
     // The server also checks the same-origin session cookie.
     let comment;
     if (enabled) {
-      add('h2', t('Signaler cette erreur', 'Report this error'), form);
-      add('p', t('Le support recevra le rapport technique et votre commentaire. Évitez les informations confidentielles.',
-        'Support will receive the technical report and your comment. Avoid confidential information.'), form);
-      const label = add('label', t('Que faisiez-vous ? (facultatif)', 'What were you doing? (optional)'), form);
+      add('h2', t('formTitle'), form);
+      add('p', t('privacy'), form);
+      const label = add('label', t('comment'), form);
       comment = add('textarea', '', label);
       comment.maxLength = 1000;
       comment.rows = 2;
     }
-    const send = enabled && add('button', t('Envoyer le rapport', 'Send report'), form);
+    const send = enabled && add('button', t('send'), form);
     const details = add('details');
-    add('summary', t('Détails techniques', 'Technical details'), details);
+    add('summary', t('details'), details);
     const pre = add('pre', json(), details);
     pre.tabIndex = 0;
-    const copy = add('button', t('Copier le rapport', 'Copy report'), details);
+    const copy = add('button', t('copy'), details);
     const status = add('p');
     page.append(details);
     status.setAttribute('role', 'status');
     copy.onclick = async () => {
       try {
         await navigator.clipboard.writeText(json());
-        status.textContent = t('Rapport copié', 'Report copied');
+        status.textContent = t('copied');
       } catch (_) {
         const selection = window.getSelection();
         selection.selectAllChildren(pre);
-        status.textContent = t('Copiez le texte sélectionné.', 'Copy the selected text.');
+        status.textContent = t('select');
       }
     };
     if (!enabled) return;
@@ -277,7 +275,7 @@
     send.onclick = async () => {
       if (send.disabled) return;
       send.disabled = comment.disabled = true;
-      status.textContent = t('Envoi en cours…', 'Sending…');
+      status.textContent = t('sending');
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 30000);
       try {
@@ -301,24 +299,22 @@
         if (response.status === 204) {
           form.hidden = true;
           status.className = 'success';
-          status.textContent = t('✓ Rapport envoyé. Merci pour votre contribution !', '✓ Report sent. Thank you!') +
-            '\n' + t('Référence : ', 'Reference: ') + data.errorId;
+          status.textContent = t('sent') +
+            '\n' + t('reference') + ' ' + data.errorId;
           return;
         }
         if (response.status === 401 || response.status === 403) {
           status.textContent = response.status === 401
-            ? t('Connexion requise (401). Copiez le rapport puis reconnectez-vous.',
-              'Sign in required (401). Copy the report and sign in again.')
-            : t('Signalement non autorisé (403). Vous pouvez copier le rapport.',
-              'Reporting not permitted (403). You can copy the report.');
+            ? t('unauthorized')
+            : t('forbidden');
           send.disabled = comment.disabled = false;
           return;
         }
         throw new Error(String(response.status));
       } catch (e) {
         send.disabled = comment.disabled = false;
-        status.textContent = e.message === '429' ? t('Réessayez dans 30 secondes.', 'Retry in 30 seconds.') :
-          t('Envoi impossible. Vous pouvez copier le rapport.', 'Unable to send. You can copy the report.');
+        status.textContent = e.message === '429' ? t('retry') :
+          t('failed');
       } finally {
         clearTimeout(timer);
         status.scrollIntoView({block: 'nearest'});

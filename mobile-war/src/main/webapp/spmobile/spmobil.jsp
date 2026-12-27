@@ -118,7 +118,10 @@
         ResourceLocator.getLocalizationBundle("org.silverpeas.mobile.mobileSettings", l);
     Map<String, String> mapConfig = ResourceBundleHelper.convertResourceBundleToMap(resource);
 
-    mapConfig.remove("error.report.email");
+    String reportRecipient = mapConfig.remove("error.report.email");
+    if (reportRecipient == null || reportRecipient.isBlank()) {
+      mapConfig.put("error.report.enabled", "false");
+    }
     java.util.Properties build = new java.util.Properties();
     try (java.io.InputStream in = application.getResourceAsStream("/WEB-INF/classes/spmobile-build.properties")) {
       if (in != null) build.load(in);
