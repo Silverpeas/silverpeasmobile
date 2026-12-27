@@ -50,6 +50,8 @@ import org.silverpeas.core.mail.engine.SmtpConfiguration;
 import org.silverpeas.core.util.MailSettings;
 import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
+import org.silverpeas.kernel.bundle.LocalizationBundle;
+import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.logging.SilverLogger;
 
 @WebService
@@ -64,7 +66,9 @@ public class ServiceErrorReport extends AbstractRestWebService {
   @POST
   @Consumes(MediaType.APPLICATION_JSON)
   public Response report(InputStream stream) throws IOException {
-    if (!getSettings().getBoolean("error.report.enabled", true) || getUser().isAnonymous()) {
+    String recipient = getSettings().getString("error.report.email", "").trim();
+    if (recipient.isEmpty() || !getSettings().getBoolean("error.report.enabled", false)
+        || getUser().isAnonymous()) {
       return Response.status(403).build();
     }
     byte[] body = stream.readNBytes(MAX_BYTES + 1);
@@ -82,7 +86,7 @@ public class ServiceErrorReport extends AbstractRestWebService {
     String user = getUser().getId();
     if (NEXT.putIfAbsent(user, now + 30000) != null) return Response.status(429).build();
     try {
-      send(report, getSettings().getString("error.report.email", "support@silverpeas.com"));
+      send(report, recipient);
       return Response.noContent().build();
     } catch (Exception e) {
       SilverLogger.getLogger(this).error("SPMobile report " + report.path("errorId").asText()
@@ -100,17 +104,15 @@ public class ServiceErrorReport extends AbstractRestWebService {
         && report.path("userComment").asText().length() <= 1000;
   }
 
-  static MimeMultipart content(JsonNode report) throws Exception {
+  private static MimeMultipart content(JsonNode report, LocalizationBundle labels) throws Exception {
     String id = report.path("errorId").asText();
     JsonNode context = report.path("context");
     MimeBodyPart summary = new MimeBodyPart();
-    summary.setText("SPMobile — " + id + "\nVersion : " + report.at("/application/version").asText()
-        + "\nCommit : " + report.at("/application/commit").asText()
-        + "\nÉcran : " + context.path("page").asText()
-        + "\nApplication : " + context.path("componentId").asText()
-        + "\nAction : " + context.path("action").asText()
-        + "\nErreur : " + report.at("/error/type").asText()
-        + "\n\nCommentaire utilisateur :\n" + report.path("userComment").asText(), "UTF-8");
+    summary.setText(String.format(labels.getString("error.report.mail.body"), id,
+        report.at("/application/version").asText(), report.at("/application/commit").asText(),
+        context.path("page").asText(), context.path("componentId").asText(),
+        context.path("action").asText(), report.at("/error/type").asText(),
+        report.path("userComment").asText()), "UTF-8");
     MimeBodyPart file = new MimeBodyPart();
     file.setDataHandler(new DataHandler(new ByteArrayDataSource(
         JSON.writerWithDefaultPrettyPrinter().writeValueAsBytes(report), "application/json")));
@@ -136,8 +138,11 @@ public class ServiceErrorReport extends AbstractRestWebService {
     MimeMessage message = new MimeMessage(session);
     message.setFrom(new InternetAddress(MailSettings.configuration.getString("NotificationAddress"), true));
     message.setRecipient(Message.RecipientType.TO, new InternetAddress(recipient, true));
-    message.setSubject("[SPMobile] Signalement " + report.path("errorId").asText(), "UTF-8");
-    message.setContent(content(report));
+    LocalizationBundle labels = ResourceLocator.getLocalizationBundle(
+        "org.silverpeas.mobile.multilang.mobileBundle", getUser().getUserPreferences().getLanguage());
+    message.setSubject(String.format(labels.getString("error.report.mail.subject"),
+        report.path("errorId").asText()), "UTF-8");
+    message.setContent(content(report, labels));
     message.saveChanges();
     try (Transport transport = session.getTransport(protocol)) {
       transport.connect(smtp.getServer(), smtp.getPort(),

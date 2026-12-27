@@ -27,6 +27,7 @@ package org.silverpeas.mobile.client.pages.error;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.core.client.GWT;
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import org.silverpeas.mobile.client.apps.documents.pages.GedNavigationPage;
 import org.silverpeas.mobile.client.apps.documents.pages.PublicationPage;
@@ -38,7 +39,7 @@ public class ErrorPage extends HTMLPanel {
   public ErrorPage() {
     super("");
     setStyleName("sp-error");
-    Button reload = new Button("SPMobile ↻");
+    Button reload = new Button(ResourcesManager.getLabel("error.report.restart"));
     reload.addClickHandler(event -> Window.Location.reload());
     add(reload);
   }
