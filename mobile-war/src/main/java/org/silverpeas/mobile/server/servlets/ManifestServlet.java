@@ -25,6 +25,8 @@
 package org.silverpeas.mobile.server.servlets;
 
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,7 +38,6 @@ import org.silverpeas.kernel.util.StringUtil;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -50,20 +51,37 @@ public class ManifestServlet extends AbstractSilverpeasMobileServlet {
       response.setHeader("Cache-Control", "private, no-store, no-cache, must-revalidate");
       response.setHeader("Pragma", "no-cache");
 
-      PrintWriter out = response.getWriter();
-
-      ServletContext context = getServletContext();
-      String path = getSettings().getString("manifest.json.path", "");
-      InputStream template;
-      if (StringUtil.isDefined(path)) {
-        template = new FileInputStream(path);
-      } else {
-        template =
-            context.getResourceAsStream("/WEB-INF/manifest.json.template");
-      }
-      out.println(IOUtils.toString(template, StandardCharsets.UTF_8));
+      response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+      response.getWriter().println(readManifest(getServletContext()));
     } catch (Exception e) {
       SilverLogger.getLogger(this).error(e);
     }
+  }
+
+  private static String readManifest(ServletContext context) throws IOException {
+    String path = getSettings().getString("manifest.json.path", "");
+    try (InputStream input = StringUtil.isDefined(path) ? new FileInputStream(path)
+        : context.getResourceAsStream("/WEB-INF/manifest.json.template")) {
+      if (input == null) throw new IOException("Missing PWA manifest");
+      return IOUtils.toString(input, StandardCharsets.UTF_8);
+    }
+  }
+
+  public static String applicationName(ServletContext context, String fallback) {
+    try {
+      return displayName(readManifest(context), fallback);
+    } catch (IOException e) {
+      SilverLogger.getLogger(ManifestServlet.class).warn("Unable to read PWA manifest", e);
+      return fallback;
+    }
+  }
+
+  static String displayName(String manifest, String fallback) throws IOException {
+    JsonNode root = new ObjectMapper().readTree(manifest);
+    for (String key : new String[]{"name", "short_name"}) {
+      JsonNode value = root.path(key);
+      if (value.isTextual() && !value.textValue().isBlank()) return value.textValue().strip();
+    }
+    return fallback;
   }
 }

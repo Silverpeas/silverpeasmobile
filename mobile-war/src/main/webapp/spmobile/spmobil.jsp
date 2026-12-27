@@ -39,6 +39,7 @@
   --%>
 
 <%@ page import="org.silverpeas.mobile.server.servlets.MobileVersion" %>
+<%@ page import="org.silverpeas.mobile.server.servlets.ManifestServlet" %>
 <%
   String mobileVersion = MobileVersion.get(application);
   if ("true".equals(request.getParameter("appVersion"))) {
@@ -160,7 +161,9 @@
     mapConfig.put("twoFactorTrustedDeviceEnabled",
         authenticationSettings.getString("twoFactorTrustedDeviceEnabled", "false"));
 
-    String jsonParams = new ObjectMapper().writeValueAsString(mapConfig);
+    mapConfig.put("manifest.name", ManifestServlet.applicationName(application,
+        resourceLabels.getString("shortcut_title")));
+    String jsonParams = new ObjectMapper().writeValueAsString(mapConfig).replace("<", "\\u003c");
     
     String nocache = resource.getString("nocache");
     if (nocache.equalsIgnoreCase("true")) {

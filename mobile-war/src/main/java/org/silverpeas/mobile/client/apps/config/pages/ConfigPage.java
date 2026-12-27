@@ -126,7 +126,7 @@ public class ConfigPage extends PageContent {
       entry(Section.SECURITY, !BiometricAuthHelper.isSupported() ? msg.unavailable() :
           !registered ? msg.bioOff() : timeout() < 0 ? msg.bioOn() : msg.after(duration(timeout())));
     }
-    entry(Section.ABOUT, "SPMobile " + ResourcesManager.getParam("build.version"));
+    entry(Section.ABOUT, applicationName() + " " + ResourcesManager.getParam("build.version"));
   }
 
   private static native boolean pushActive() /*-{
@@ -388,8 +388,15 @@ public class ConfigPage extends PageContent {
     } catch (e) { return false; }
   }-*/;
 
+  private static String applicationName() {
+    // Read the original string so quotes in a custom name are not JSON-escaped.
+    String name = (String) jsinterop.base.Js.asPropertyMap(ResourcesManager.getParams())
+        .get("manifest.name");
+    return name == null ? Document.get().getTitle() : name;
+  }
+
   private void about() {
-    label("SPMobile", "cfg-brand");
+    label(applicationName(), "cfg-brand");
     label(ResourcesManager.getParam("build.version"), "cfg-version");
     heading(msg.versions());
     detail("Silverpeas", ResourcesManager.getParam("build.core"));
@@ -434,7 +441,7 @@ public class ConfigPage extends PageContent {
 
   private void diagnostics() {
     heading(msg.versions());
-    detail("SPMobile", ResourcesManager.getParam("build.version"));
+    detail(applicationName(), ResourcesManager.getParam("build.version"));
     detail("Silverpeas", ResourcesManager.getParam("build.core"));
     detail("GWT", ResourcesManager.getParam("build.gwt"));
     String commit = ResourcesManager.getParam("build.commit");
