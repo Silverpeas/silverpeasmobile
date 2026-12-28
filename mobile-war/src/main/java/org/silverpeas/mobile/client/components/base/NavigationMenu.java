@@ -54,13 +54,12 @@ import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.pages.main.ShareApplicationPage;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.base.events.page.*;
-import org.silverpeas.mobile.client.components.base.widgets.AvatarUpload;
+import org.silverpeas.mobile.client.apps.profile.resources.ProfileMessages;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
 import org.silverpeas.mobile.shared.dto.ContentDTO;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
-import org.silverpeas.mobile.shared.dto.StatusDTO;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 import org.silverpeas.mobile.shared.dto.navigation.Apps;
 import org.silverpeas.mobile.shared.helpers.ApplicationsHelper;
@@ -72,13 +71,15 @@ public class NavigationMenu extends Composite implements PageEventHandler {
   private static NavigationMenuUiBinder uiBinder = GWT.create(NavigationMenuUiBinder.class);
 
   @UiField HTMLPanel container, user;
-  @UiField Anchor home, disconnect, updateStatus, help, config, calendar, notifications, shares, install, shareApplication;
+  @UiField Anchor home, disconnect, help, config, calendar, notifications, shares, install, shareApplication;
   @UiField LIElement installItem, shareApplicationItem;
   @UiField SpanElement iconInstall;
   private JavaScriptObject installationSubscription;
   @UiField SpanElement status, iconHelp, iconSettings, iconHome, iconLogout, iconUserCalendar, iconInbox, iconShareBox;
   @UiField TextBox search;
-  @UiField AvatarUpload avatar;
+  @UiField Image avatar;
+  @UiField com.google.gwt.dom.client.Element userName;
+  @UiField Button openProfile;
 
   @UiField(provided = true) protected ApplicationMessages msg = null;
 
@@ -101,6 +102,8 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     container.getElement().setId("silverpeas-navmenu-panel");
     listApplications.getElement().setId("personals-apps");
     user.getElement().setId("user");
+    ProfileMessages profile = GWT.create(ProfileMessages.class);
+    openProfile.getElement().setAttribute("aria-label", profile.title().asString());
     String url = ResourcesManager.getParam("help.url");
     if (url != null && !url.isEmpty()) {
       String target = ResourcesManager.getParam("help.target");
@@ -183,9 +186,8 @@ public class NavigationMenu extends Composite implements PageEventHandler {
 
   @Override
   public void receiveEvent(PageEvent event) {
-    if (event.getSender() instanceof ProfileApp && event.getName().equals(ProfileEvents.POSTED.toString())) {
-      StatusDTO newStatus = (StatusDTO) event.getData();
-      status.setInnerHTML(newStatus.getDescription());
+    if (event.getSender() instanceof ProfileApp && event.getName().equals(ProfileEvents.UPDATED.toString())) {
+      refreshIdentity(SpMobil.getUser());
     }
   }
 
@@ -284,8 +286,8 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     SpMobil.getMainPage().closeMenu();
   }
 
-  @UiHandler("updateStatus")
-  protected void updateStatus(ClickEvent event) {
+  @UiHandler("openProfile")
+  protected void openProfile(ClickEvent event) {
     App app = new ProfileApp();
     app.start();
     SpMobil.getMainPage().closeMenu();
@@ -307,13 +309,16 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     SpMobil.getMainPage().closeMenu();
   }
 
-  public void setUser(DetailUserDTO currentUser) {
-    avatar.setUser(currentUser,resources);
-    InlineHTML html = new InlineHTML(" " + currentUser.getFirstName() + " " + currentUser.getLastName());
-    html.getElement().setId("userName");
-    user.addAndReplaceElement(html, "userName");
-    status.setInnerHTML(currentUser.getStatus());
+  private void refreshIdentity(DetailUserDTO currentUser) {
+    if (currentUser.getAvatar() == null || currentUser.getAvatar().isEmpty()) avatar.setResource(resources.avatar());
+    else avatar.setUrl(currentUser.getAvatar());
+    userName.setInnerText(((currentUser.getFirstName() == null ? "" : currentUser.getFirstName()) +
+        " " + currentUser.getLastName()).trim());
+    status.setInnerText(currentUser.getStatus() == null ? "" : currentUser.getStatus());
+  }
 
+  public void setUser(DetailUserDTO currentUser) {
+    refreshIdentity(currentUser);
     if (currentUser.isNotificationBox()) {
       notifications.setVisible(true);
       iconInbox.getStyle().setDisplay(Style.Display.BLOCK);

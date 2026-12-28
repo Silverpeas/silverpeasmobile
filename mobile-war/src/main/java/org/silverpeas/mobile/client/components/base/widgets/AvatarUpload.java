@@ -36,10 +36,8 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FileUpload;
 import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Widget;
-import org.silverpeas.mobile.client.SpMobil;
-import org.silverpeas.mobile.client.common.AuthentificationManager;
+import org.silverpeas.mobile.client.apps.profile.pages.AvatarCropPage;
 import org.silverpeas.mobile.client.common.Notification;
-import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
@@ -64,61 +62,35 @@ public class AvatarUpload extends Composite {
 
   private static AddAvatarButtonUiBinder uiBinder = GWT.create(AddAvatarButtonUiBinder.class);
 
+  private Runnable onChange;
+
+  public void onChange(Runnable callback) { onChange = callback; }
+
+  public void choose() {
+    if (NetworkHelper.isOnline()) clickOnInputFile(file.getElement());
+    else Notification.alert(msg.needToBeOnline());
+  }
+
   public AvatarUpload() {
     initWidget(uiBinder.createAndBindUi(this));
     file.getElement().setAttribute("accept", "image/*");
-    file.getElement().setAttribute("multiple", "multiple");
+
     file.getElement().setAttribute("length", "40");
     file.getElement().getStyle().setDisplay(Style.Display.NONE);
   }
 
   @UiHandler("file")
   void upload(ChangeEvent event) {
-    Notification.activityStartImmediately();
-    String url = UrlUtils.getSilverpeasServicesLocation();
-    url += "mobile/avatar";
-
-    if (NetworkHelper.isOnline()) {
-      upload(this, file.getElement(), url, AuthentificationManager.getInstance().getHeader(AuthentificationManager.XSTKN), AuthentificationManager.getInstance().getHeader(AuthentificationManager.XSilverpeasSession), SpMobil.getUserToken());
-    } else {
-      Notification.activityStop();
-      Notification.alert(msg.needToBeOnline());
-    }
-  }
-
-  public void avatarUploadedSuccessfully(String avatarData) {
-    Notification.activityStop();
-    avatar.setUrl(avatarData);
-    AuthentificationManager.getInstance().updateAvatarInCache(avatarData);
-  }
-
-  public void avatarNotUploaded(int codeError) {
-    GWT.log("error " + codeError);
-    if (codeError == 413) {
-      Notification.alert(msg.maxUploadError());
-    } else if (codeError == 415) {
-      Notification.alert(msg.mediaNotSupportedError());
-    } else if (codeError == 500) {
-      Notification.alert(msg.systemError());
-    } else if (codeError == 0) {
-      Notification.alert(msg.needToBeOnline());
-    }
-    Notification.activityStop();
+    if (!file.getFilename().isEmpty()) new AvatarCropPage(file.getElement(), onChange).show();
   }
 
   @UiHandler("avatar")
   void upload(ClickEvent event) {
-    if (Boolean.parseBoolean(ResourcesManager.getParam("avatar.updatable"))) {
-      if (NetworkHelper.isOnline()) {
-        clickOnInputFile(file.getElement());
-      } else {
-        Notification.alert(msg.needToBeOnline());
-      }
-    }
+    if (Boolean.parseBoolean(ResourcesManager.getParam("avatar.updatable"))) choose();
   }
 
   public void setUser(final DetailUserDTO currentUser, ApplicationResources resources) {
-    if (currentUser.getAvatar().isEmpty()) {
+    if (currentUser.getAvatar() == null || currentUser.getAvatar().isEmpty()) {
       avatar.setResource(resources.avatar());
       avatar.getElement().removeAttribute("height");
       avatar.getElement().removeAttribute("width");
@@ -127,28 +99,6 @@ public class AvatarUpload extends Composite {
       avatar.setUrl(currentUser.getAvatar());
     }
   }
-
-  private static native void upload(AvatarUpload button, Element input, String url, String token, String session, String userToken) /*-{
-    var xhr = new XMLHttpRequest();
-    var fd = new FormData();
-    xhr.open("POST", url, false);
-    xhr.setRequestHeader("X-Silverpeas-Session", session);
-    xhr.setRequestHeader("Authorization", "Bearer " + userToken);
-    xhr.setRequestHeader("X-STKN", token);
-    xhr.onreadystatechange = function() {
-      if (xhr.readyState == 4 && xhr.status == 204) {
-        // Every thing ok, file uploaded
-        var avatar = xhr.getResponseHeader("avatar");
-        button.@org.silverpeas.mobile.client.components.base.widgets.AvatarUpload::avatarUploadedSuccessfully(Ljava/lang/String;)(avatar);
-      } else {
-        button.@org.silverpeas.mobile.client.components.base.widgets.AvatarUpload::avatarNotUploaded(I)(xhr.status);
-      }
-    };
-    for (var i = 0; i < input.files.length; i++) {
-      fd.append("upload_file" + i, input.files[i]);
-    }
-    xhr.send(fd);
-  }-*/;
 
   private static native void clickOnInputFile(Element elem) /*-{
     elem.click();

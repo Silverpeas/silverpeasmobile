@@ -64,13 +64,6 @@ public class ServiceConnection extends AbstractService {
                 callback);
     }
 
-    public void changePwd(String newPwd, RestCallback<Void> callback) {
-        put(PATH + "/changePwd/",
-                newPwd,
-                result -> null,
-                callback);
-    }
-
     public void login(RestCallback<DetailUserDTO> callback) {
         post(PATH + "/login/",
                 null,

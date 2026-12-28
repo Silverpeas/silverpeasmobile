@@ -28,5 +28,5 @@ package org.silverpeas.mobile.client.apps.profile.events;
  * @author: svu
  */
 public enum ProfileEvents {
-    POST, POSTED, CHANGEPWD;
+    UPDATED
 }

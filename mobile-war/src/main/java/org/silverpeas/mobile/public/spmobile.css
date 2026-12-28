@@ -789,33 +789,102 @@ html .ui-controlgroup-controls .ui-btn-up-c {
 }
 
 #silverpeas-navmenu-panel #user {
-  margin-top: 54px;
-  padding: 0 1em 1em;
+  margin-top: 48px; padding: .8em 2.7em .8em 1em;
+  display: flex; align-items: center; gap: .85em; position: relative;
 }
-
 #silverpeas-navmenu-panel #user img {
-  float: left;
-  width: 2.5em;
-  height: 2.5em;
-  object-fit: cover;
-  vertical-align: middle;
-  border-radius: 50%;
-  margin-right: 0.5em;
-  border: 1px solid #9d9c9c;
+  flex: none; width: 3.4em; height: 3.4em; object-fit: cover; border-radius: 50%;
 }
-
-#silverpeas-navmenu-panel #user .statut {
-  font-style: italic;
-  color: #9d9c9c;
+.profile-summary { min-width: 0; overflow-wrap: anywhere; }
+#user .statut {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; color: #555; font-size: .94em;
 }
-
-#silverpeas-navmenu-panel #user .edit-my-statut {
-  display: inline-block;
-  text-indent: -3000px;
-  background: transparent url('icons/edit.svg') no-repeat;
-  width: 18px;
-  height: 18px;
+#user .profile-link {
+  position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0;
+  background: transparent; border: 0; box-shadow: none; cursor: pointer;
 }
+.profile-link::after, .profile-password::after {
+  content: ""; position: absolute; top: 50%; right: .65rem; width: 24px; height: 24px;
+  background: url(icons/expand_more.svg) center no-repeat; transform: translateY(-50%) rotate(-90deg);
+}
+.my-profile {
+  padding: 0 0 1.5em; overflow-wrap: anywhere; color: var(--main-font-color);
+  background: var(--main-bg-color);
+}
+.profile-identity { position: relative; text-align: center; padding: 1em; }
+.profile-identity img { width: 96px; height: 96px; object-fit: cover; border-radius: 50%; }
+.profile-name { margin-top: .35em; line-height: 1.3; font-size: 1.2em; font-weight: bold; color: var(--black); }
+.my-profile .profile-heading {
+  background: var(--main-color); color: var(--black); font-weight: bold; padding: .45em .9em;
+}
+.my-profile button {
+  position: relative; width: 100%; min-height: 46px; border: 0; border-radius: 0;
+  padding: .65em .9em; margin: 0; font: inherit; color: var(--black);
+  background: var(--white); box-shadow: none; text-shadow: none; cursor: pointer;
+}
+.my-profile .profile-camera {
+  position: absolute; width: 44px; height: 44px; min-height: 44px;
+  top: calc(1em + 56px); left: calc(50% + 15px); border-radius: 50%;
+  border: 2px solid white; background: black url(icons/profile_camera.svg) center no-repeat;
+}
+.profile-detail, .my-profile .profile-status, .my-profile .profile-password {
+  background: var(--white); border-bottom: 1px solid #ddd; text-align: left;
+  white-space: pre-wrap; padding: .6em .9em;
+}
+.profile-detail > div:first-child { font-size: .86em; color: #555; }
+.my-profile .profile-status, .my-profile .profile-password { padding-right: 2.6em; }
+.my-profile .profile-status { background: var(--white) url(icons/edit.svg) right .8em center / 22px no-repeat; }
+.profile-editor > .gwt-Label { margin: .8em .9em .25em; }
+.profile-editor > :is(input,textarea,select), .profile-editor .profile-save {
+  display: block; box-sizing: border-box; width: calc(100% - 1.8em); min-height: 44px;
+  margin: 0 .9em .65em; padding: .45em; background: var(--white); color: var(--black);
+  border: 1px solid #aaa; border-radius: 0; font: inherit;
+}
+.profile-editor .gwt-CheckBox { display: block; margin: .9em; }
+.profile-editor textarea { min-height: 7em; margin-top: .8em; }
+.profile-editor .profile-save { background: var(--main-color); font-weight: bold; border: 0; margin-top: 1em; }
+.profile-editor .profile-clear { color: #aa2219; background: transparent; font-weight: bold; }
+.avatar-crop {
+  box-sizing: border-box; min-height: calc(100vh - 92px); min-height: calc(100dvh - 92px);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+  padding: .6em 0; gap: .55em; background: #202020; color: var(--white);
+  text-align: center; text-shadow: none;
+}
+.avatar-crop > .gwt-HTML {
+  position: relative; overflow: hidden; width: min(100%, 55vh); width: min(100%, 55dvh);
+}
+.avatar-crop canvas {
+  display: block; width: 100%; height: auto; touch-action: none; cursor: grab; user-select: none;
+}
+.avatar-crop canvas:active { cursor: grabbing; }
+.avatar-crop > .gwt-HTML::after {
+  content: ""; pointer-events: none; position: absolute; inset: 0;
+  border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 100vmax #0009;
+}
+.avatar-crop .gwt-Label { font-size: .94em; padding: 0 .7em; }
+.avatar-crop button {
+  border: none; box-shadow: none; text-shadow: none; border-radius: 0;
+  background: transparent; color: inherit; margin: 0; padding: 0;
+  min-width: 44px; min-height: 44px; font: inherit; cursor: pointer;
+}
+.avatar-crop button:disabled { opacity: .5; }
+.crop-zoom { display: flex; align-items: center; gap: .35em; }
+.crop-zoom, .avatar-crop .crop-save { width: min(94%, 28em); }
+.crop-zoom input {
+  flex: 1; min-width: 0; margin: 0; height: 44px; accent-color: var(--main-color);
+  background: repeating-linear-gradient(to right,#bbb 0 1px, transparent 1px 16.66%) center bottom 4px / calc(100% - 16px) 5px no-repeat;
+}
+.crop-zoom button { position: relative; }
+.crop-zoom button::before, .crop-zoom button:last-child::after {
+  content: ""; position: absolute; inset: 0; width: 18px; height: 3px; margin: auto; background: currentColor;
+}
+.crop-zoom button:last-child::after { transform: rotate(90deg); }
+.crop-rotate { display: flex; gap: .7em; align-items: center; }
+.crop-rotate::before {
+  content: ""; width: 28px; height: 28px; background: url(icons/avatar_rotate.svg) center / contain no-repeat;
+}
+.avatar-crop .crop-save { background: var(--main-color); color: var(--black); font-weight: bold; }
 
 #silverpeas-navmenu-panel #navmenu-panel {
   border-top: 1px solid #d3d3d3;

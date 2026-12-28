@@ -33,7 +33,6 @@ import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.service.OrganizationController;
 import org.silverpeas.core.admin.user.model.UserDetail;
-import org.silverpeas.core.admin.user.model.UserFull;
 import org.silverpeas.core.annotation.WebService;
 import org.silverpeas.core.chat.ChatUsersRegistration;
 import org.silverpeas.core.security.session.SessionInfo;
@@ -106,11 +105,6 @@ public class ServiceConnection extends AbstractRestWebService {
     String avatar = DataURLHelper.convertAvatarToUrlData(userDetail.getAvatarFileName(),
             getSettings().getString("big.avatar.size", "40x"));
     userDTO.setAvatar(avatar);
-    try {
-      userDTO.setStatus(new ServiceRSE().getStatus().getDescription());
-    } catch (Exception e) {
-      userDTO.setStatus("");
-    }
 
     // chat init
     request.getSession().setAttribute("Silverpeas.Chat",
@@ -237,24 +231,6 @@ public class ServiceConnection extends AbstractRestWebService {
     dto.setName(domain.getName());
     dto.setId(domain.getId());
     return dto;
-  }
-
-  @PUT
-  @Consumes(MediaType.APPLICATION_JSON)
-  @Produces(MediaType.APPLICATION_JSON)
-  @Path("changePwd/")
-  public void changePwd(String newPwd) {
-    if (getUserInSession() == null) {
-      throw new NotAuthorizedException(getHttpServletResponse());
-    }
-    UserFull user;
-    try {
-      user = Administration.get().getUserFull(getUserInSession().getId());
-      user.setPassword(newPwd);
-      Administration.get().updateUserFull(user);
-    } catch (AdminException e) {
-      throw new WebApplicationException(e);
-    }
   }
 
   @PUT

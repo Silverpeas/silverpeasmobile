@@ -107,12 +107,18 @@ public final class DirectoryFields {
       throws Exception {
     String key = template.getFieldName();
     boolean rich = "wysiwyg".equals(template.getDisplayerName());
-    FieldDisplayer<Field> displayer = TypeManager.getInstance().getDisplayer(
+    boolean date = "date".equals(template.getTypeName());
+    FieldDisplayer<Field> displayer = date ? null : TypeManager.getInstance().getDisplayer(
         template.getTypeName(), rich ? "wysiwyg" : "simpletext");
     List<String> values = new ArrayList<>();
     for (int i = 0; i < template.getMaximumNumberOfOccurrences(); i++) {
       Field field = form.getData().getField(key, i);
       if (field == null || field.isNull()) continue;
+      if (date) {
+        String value = field.getValue(context.getLanguage());
+        if (value != null && !value.isBlank()) values.add(value);
+        continue;
+      }
       StringWriter output = new StringWriter();
       displayer.display(new PrintWriter(output), field, template, context);
       String value = output.toString().trim();

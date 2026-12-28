@@ -24,111 +24,15 @@
 
 package org.silverpeas.mobile.client.apps.profile;
 
-import com.google.gwt.core.client.GWT;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
-import org.silverpeas.mobile.client.apps.profile.events.ProfileEvents;
 import org.silverpeas.mobile.client.apps.profile.pages.ProfilePage;
-import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.Notification;
-import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
-import org.silverpeas.mobile.client.common.event.ErrorEvent;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
-import org.silverpeas.mobile.client.common.network.rest.RestMethod;
-import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
-import org.silverpeas.mobile.client.components.base.events.apps.AppEvent;
-import org.silverpeas.mobile.client.components.base.events.page.PageEvent;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
-import org.silverpeas.mobile.shared.dto.StatusDTO;
-import org.silverpeas.mobile.shared.dto.password.PasswordControlDTO;
-import org.silverpeas.mobile.shared.dto.password.PasswordDTO;
-
-import java.util.Date;
+import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
 
 public class ProfileApp extends App {
-
-    private static ApplicationMessages msg;
-
-    public ProfileApp(){
-        super();
-        msg = GWT.create(ApplicationMessages.class);
-    }
-
-    public void start(){
-        setMainPage(new ProfilePage());
-        super.start();
-    }
-
-    @Override
-    public void receiveEvent(AppEvent event) {
-        if (event.getSender() instanceof ProfilePage) {
-            if (event.getName().equals(ProfileEvents.POST.toString())) {
-                final String postStatus = (String) event.getData();
-                if (postStatus != null && postStatus.length() > 0) {
-                  RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<String>() {
-                    @Override
-                    public void onFailure(final RestMethod method, final Throwable t) {
-                      if (NetworkHelper.isOnline()) {
-                        EventBus.getInstance().fireEvent(new ErrorEvent(t));
-                      } else {
-                        Notification.alert(msg.needToBeOnline());
-                      }
-                    }
-
-                    @Override
-                    public void onSuccess(final RestMethod method, final String s) {
-                      Notification.activityStop();
-                      StatusDTO status = new StatusDTO();
-                      status.setCreationDate(new Date());
-                      status.setDescription(s);
-                      EventBus.getInstance().fireEvent(new PageEvent(ProfileApp.this, ProfileEvents.POSTED.toString(), status));
-                    }
-                  };
-                  if (NetworkHelper.isOnline()) {
-                    ServicesLocator.getServiceRSE().updateStatus(postStatus, action);
-                  } else {
-                    Notification.alert(msg.needToBeOnline());
-                  }
-                }
-            } else if (event.getName().equals(ProfileEvents.CHANGEPWD.toString())) {
-              final String pwd = (String) event.getData();
-              PasswordDTO dto = new PasswordDTO();
-              dto.setValue(pwd);
-              ServicesLocator.getServicePassword().checking(dto, new RestMethodCallbackOnlineOnly<PasswordControlDTO>() {
-                @Override
-                public void onFailure(final RestMethod method, final Throwable throwable) {
-                  EventBus.getInstance().fireEvent(new ErrorEvent(throwable));
-                }
-
-                @Override
-                public void onSuccess(final RestMethod method, final PasswordControlDTO passwordControlDTO) {
-                    if (passwordControlDTO.isCorrect()) {
-                      RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-
-                          @Override
-                        public void attempt() {
-                          super.attempt();
-                          ServicesLocator.getServiceConnection().changePwd(pwd, this);
-                        }
-
-                        @Override
-                        public void onSuccess(final RestMethod method, final Void unused) {
-                          super.onSuccess(method,unused);
-                          EventBus.getInstance().fireEvent(new PageEvent(ProfileApp.this, ProfileEvents.POSTED.toString(), ""));
-                        }
-                      };
-                      action.attempt();
-                    } else{
-                      Notification.alert(msg.pwdNotValid());
-                    }
-                }
-              });
-            }
-        }
-    }
-
-  @Override
-  public void appInstanceChanged(final NavigationAppInstanceChangedEvent event) {
-
+  @Override public void start() {
+    setMainPage(new ProfilePage());
+    super.start();
   }
+
+  @Override public void appInstanceChanged(NavigationAppInstanceChangedEvent event) {}
 }

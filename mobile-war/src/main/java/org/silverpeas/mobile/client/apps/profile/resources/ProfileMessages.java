@@ -27,14 +27,38 @@ package org.silverpeas.mobile.client.apps.profile.resources;
 import com.google.gwt.i18n.client.Messages;
 import com.google.gwt.safehtml.shared.SafeHtml;
 
-public interface ProfileMessages extends Messages{
-	SafeHtml title();
+public interface ProfileMessages extends Messages {
+  SafeHtml title();
   SafeHtml titlePwd();
   SafeHtml titleStatus();
-	String changeStatus();
+  String edit();
+  String photo();
+  String removePhoto();
+  String confirmPhoto();
+  String statusEdit();
+  String publish();
+  String clearStatus();
+  String contact();
+  String details();
+  String security();
   String changePwd();
+  String current();
   String newPwd();
   String repeatNewPwd();
-
   String pwdNotTheSame();
+  String pwdFailed();
+  String firstName();
+  String lastName();
+  String email();
+  String save();
+  String saved();
+  String failed();
+  String unavailable();
+  String reveal();
+  String cropTitle();
+  String cropHelp();
+  String rotate();
+  String zoom();
+  String zoomIn();
+  String zoomOut();
 }

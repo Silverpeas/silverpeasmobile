@@ -97,16 +97,39 @@ public class AuthentificationManager {
     }
   }
 
-  public void updateAvatarInCache(final String avatarData) {
-    SpMobil.getUser().setAvatar(avatarData);
-    SpMobil.getUserProfile().setAvatar(avatarData);
-    FullUserDTO user = FullUserDTO.getBean(LocalStorageHelper.getInstance().load(USER_CONNECTED_KEY, IFullUser.class));
-    user.setAvatar(avatarData);
-    String maintainSession = ResourcesManager.getParam("maintain.session");
-    if (maintainSession.equalsIgnoreCase("true")) {
-      LocalStorageHelper.getInstance().store(USER_CONNECTED_KEY, user.getAutoBean());
-      LocalStorageHelper.getInstance().store(USER_PROFIL, SpMobil.getUserProfile().getAutoBean());
+  public void refreshProfile(DetailUserDTO details, String newPassword) {
+    DetailUserDTO current = SpMobil.getUser();
+    if (current == null || !details.getId().equals(current.getId())) return;
+    current.setFirstName(details.getFirstName());
+    current.setLastName(details.getLastName());
+    current.seteMail(details.geteMail());
+    current.setAvatar(details.getAvatar());
+    current.setStatus(details.getStatus());
+    UserProfileDTO profile = SpMobil.getUserProfile();
+    if (profile != null) {
+      profile.setAvatar(current.getAvatar());
+      profile.setFirstName(current.getFirstName());
+      profile.setLastName(current.getLastName());
+      profile.setEmailAddress(current.geteMail());
     }
+    if (!Boolean.parseBoolean(ResourcesManager.getParam("maintain.session"))) return;
+    LocalStorageHelper storage = LocalStorageHelper.getInstance();
+    FullUserDTO saved = FullUserDTO.getBean(storage.load(USER_CONNECTED_KEY, IFullUser.class));
+    if (saved == null || !current.getId().equals(saved.getId())) return;
+    saved.setAvatar(current.getAvatar());
+    saved.setStatus(current.getStatus());
+    saved.setFirstName(current.getFirstName());
+    saved.setLastName(current.getLastName());
+    saved.seteMail(current.geteMail());
+    if (newPassword != null && saved.getPassword() != null && !saved.getPassword().isEmpty()) {
+      try {
+        saved.setPassword(encryptPassword(newPassword));
+      } catch (InvalidCipherTextException ex) {
+        saved.setPassword(null);
+      }
+    }
+    storage.store(USER_CONNECTED_KEY, saved.getAutoBean());
+    if (profile != null) storage.store(USER_PROFIL, profile.getAutoBean());
   }
 
   /**

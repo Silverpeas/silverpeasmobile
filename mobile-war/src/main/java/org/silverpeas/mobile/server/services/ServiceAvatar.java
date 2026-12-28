@@ -55,6 +55,10 @@ public class ServiceAvatar extends AbstractRestWebService {
   public void updateAvatar() throws Exception {
     UserDetail user = Administration.get().getUserDetail(getUser().getId());
 
+    if (user.isAnonymous() || user.isAccessGuest() || !getSettings().getBoolean("avatar.updatable", false)) {
+      throw new jakarta.ws.rs.ForbiddenException();
+    }
+
     // Process the uploaded items
     List<FileItem> parameters =  getHttpRequest().getFileItems();
     FileItem file = FileUploadUtil.getFile(parameters, "upload_file0");
