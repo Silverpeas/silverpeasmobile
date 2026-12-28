@@ -159,7 +159,7 @@ public class ServiceNews extends AbstractRestWebService {
         OrganizationController.get().getUserProfiles(getUser().getId(), componentId);
     boolean managerAccess = isManagerOrPublisher(profiles);
     List<News> news = NewsHelper.getInstance().getNewsByAppId(componentId, managerAccess, getUser().getId());
-    return NewsHelper.getInstance().populate(news, managerAccess);
+    return NewsHelper.getInstance().summaries(news, managerAccess);
   }
 
   @GET

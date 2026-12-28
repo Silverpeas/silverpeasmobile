@@ -36,6 +36,17 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Anchor;
+import com.google.gwt.user.client.ui.Button;
+import com.google.gwt.user.client.ui.FlowPanel;
+import org.silverpeas.mobile.client.apps.documents.DocumentsApp;
+import org.silverpeas.mobile.client.apps.news.pages.widgets.NewsSelection;
+import org.silverpeas.mobile.client.apps.news.resources.NewsMessages;
+import org.silverpeas.mobile.client.common.ServicesLocator;
+import org.silverpeas.mobile.client.common.network.rest.RestMethod;
+import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
+import org.silverpeas.mobile.shared.dto.navigation.Apps;
+import org.silverpeas.mobile.shared.dto.news.NewsDTO;
+import java.util.List;
 import com.google.gwt.user.client.ui.FocusPanel;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Image;
@@ -44,7 +55,6 @@ import org.silverpeas.mobile.client.apps.comments.pages.widgets.CommentsButton;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadAttachmentsEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadPublicationEvent;
 import org.silverpeas.mobile.client.apps.documents.events.pages.navigation.GedItemPublishedEvent;
-import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsNextPublicationEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsPublishEvent;
 import org.silverpeas.mobile.client.apps.documents.events.pages.publication.*;
 import org.silverpeas.mobile.client.apps.documents.pages.widgets.*;
@@ -57,10 +67,6 @@ import org.silverpeas.mobile.client.common.Html5Utils;
 import org.silverpeas.mobile.client.common.Notification;
 import org.silverpeas.mobile.client.common.PublicationContentHelper;
 import org.silverpeas.mobile.client.common.app.View;
-import org.silverpeas.mobile.client.common.reconizer.swipe.SwipeEndEvent;
-import org.silverpeas.mobile.client.common.reconizer.swipe.SwipeEndHandler;
-import org.silverpeas.mobile.client.common.reconizer.swipe.SwipeEvent;
-import org.silverpeas.mobile.client.common.reconizer.swipe.SwipeRecognizer;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.AuditTrail;
@@ -74,7 +80,7 @@ import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationDTO;
 
 public class PublicationPage extends PageContent
-    implements View, PublicationNavigationPagesEventHandler, SwipeEndHandler {
+    implements View, PublicationNavigationPagesEventHandler {
 
   private static PublicationPageUiBinder uiBinder = GWT.create(PublicationPageUiBinder.class);
 
@@ -122,21 +128,79 @@ public class PublicationPage extends PageContent
   private ContentDTO contentDTO = null;
   private boolean canImport = false;
 
-  private SwipeRecognizer swipeRecognizer;
+  @UiField AuditTrail byline;
+  @UiField FlowPanel articleNav;
+  @UiField Button previousArticle, nextArticle;
+  private static final NewsMessages newsMessages = GWT.create(NewsMessages.class);
+  private NewsSelection selection;
+  private boolean article;
 
-  @Override
-  public void onSwipeEnd(SwipeEndEvent event) {
-    if (!isVisible()) return;
-    String direction = "";
-    if (event.getDirection() == SwipeEvent.DIRECTION.RIGHT_TO_LEFT) {
-      // next
-      direction = "right";
-    } /*else if (event.getDirection() == SwipeEvent.DIRECTION.LEFT_TO_RIGHT) {
-      // previous
-      direction = "left";
-    }*/
-    if (!direction.isEmpty()) {
-      EventBus.getInstance().fireEvent(new DocumentsNextPublicationEvent(publication, direction));
+  @UiHandler("previousArticle")
+  void previous(ClickEvent event) {
+    openAdjacent(-1);
+  }
+
+  @UiHandler("nextArticle")
+  void next(ClickEvent event) {
+    openAdjacent(1);
+  }
+
+  private void openAdjacent(int offset) {
+    if (selection == null || !isVisible()) return;
+    NewsSelection target = selection.adjacent(offset);
+    if (target != null) ((DocumentsApp) getApp()).replaceArticle(target);
+  }
+
+  private void displayArticle() {
+    container.addStyleName("news-article");
+    showAuthor(publication.getCreationDate());
+    if (contentDTO instanceof NewsSelection) {
+      selectArticle((NewsSelection) contentDTO);
+      return;
+    }
+    // A permalink, notification or home-page shortcut has no list context.
+    PublicationDTO current = publication;
+    new RestMethodCallbackOnlineOnly<List<NewsDTO>>() {
+      @Override
+      public void attempt() {
+        super.attempt();
+        ServicesLocator.getServiceNews().getNews(current.getInstanceId(), this);
+      }
+
+      @Override
+      public void onSuccess(RestMethod method, List<NewsDTO> articles) {
+        super.onSuccess(method, articles);
+        if (publication != current || !isAttached()) return;
+        for (int i = 0; i < articles.size(); i++) {
+          if (current.getId().equals(articles.get(i).getId())) {
+            selectArticle(new NewsSelection(articles, i));
+            break;
+          }
+        }
+      }
+    }.attempt();
+  }
+
+  private void showAuthor(String date) {
+    byline.setVisible(true);
+    byline.setCreation(SafeHtmlUtils.fromTrustedString(
+        SafeHtmlUtils.htmlEscape(publication.getCreator()) + "<br><span>" +
+            SafeHtmlUtils.htmlEscape(date) + "</span>"), publication.getCreatorAvatar());
+  }
+
+  private void selectArticle(NewsSelection article) {
+    selection = article;
+    showAuthor(NewsSelection.date(article.current()));
+    setNeighbor(previousArticle, newsMessages.previousArticle(), article.adjacent(-1));
+    setNeighbor(nextArticle, newsMessages.nextArticle(), article.adjacent(1));
+    articleNav.setVisible(previousArticle.isVisible() || nextArticle.isVisible());
+  }
+
+  private void setNeighbor(Button button, String label, NewsSelection neighbor) {
+    button.setVisible(neighbor != null);
+    if (neighbor != null) {
+      button.setHTML("<strong>" + SafeHtmlUtils.htmlEscape(label) + "</strong><span>" +
+          SafeHtmlUtils.htmlEscape(neighbor.current().getTitle()) + "</span>");
     }
   }
 
@@ -159,7 +223,6 @@ public class PublicationPage extends PageContent
     edit.setId("edit");
     content.getStyle().setDisplay(Style.Display.NONE);
     EventBus.getInstance().addHandler(AbstractPublicationPagesEvent.TYPE, this);
-    EventBus.getInstance().addHandler(SwipeEndEvent.getType(), this);
   }
 
   @Override
@@ -167,7 +230,6 @@ public class PublicationPage extends PageContent
     super.stop();
     comments.stop();
     EventBus.getInstance().removeHandler(AbstractPublicationPagesEvent.TYPE, this);
-    EventBus.getInstance().removeHandler(SwipeEndEvent.getType(), this);
   }
 
   public String getPublicationId() {
@@ -202,6 +264,8 @@ public class PublicationPage extends PageContent
     boolean refreshed = publication != null && publication.getId().equals(event.getPublication().getId());
     if (publication != null) resetPageActions();
     this.publication = event.getPublication();
+    article = ContentsTypes.News.name().equals(event.getType()) ||
+        publication.getInstanceId().startsWith(Apps.quickinfo.name());
     if (refreshed) {
       EventBus.getInstance().fireEvent(new GedItemPublishedEvent(publication));
     }
@@ -229,7 +293,6 @@ public class PublicationPage extends PageContent
     if (embeddedContent) {
       PublicationContentHelper.showContent(publication.getId(), publication.getInstanceId(), content);
     }
-    swipeRecognizer = new SwipeRecognizer(supercontainer);
 
     if (canImport) {
       buttonImport.init(event.getPublication().getInstanceId(), event.getPublication().getId(), true);
@@ -374,9 +437,13 @@ public class PublicationPage extends PageContent
         nbViews.setInnerHTML(msg.views(publication.getViewsNumber()));
       }
 
-      auditTrail.setCreation(SafeHtmlUtils.fromTrustedString(msg.creation(
+      if (article) {
+        displayArticle();
+      } else {
+        auditTrail.setCreation(SafeHtmlUtils.fromTrustedString(msg.creation(
           SafeHtmlUtils.htmlEscape(publication.getCreationDate()),
           SafeHtmlUtils.htmlEscape(publication.getCreator()))), publication.getCreatorAvatar());
+      }
       if (publication.getUpdater() != null && !publication.getUpdater().trim().isEmpty()
           && publication.getUpdateDate() != null && !publication.getUpdateDate().trim().isEmpty()) {
         auditTrail.setLastUpdate(SafeHtmlUtils.fromTrustedString(msg.lastUpdate(

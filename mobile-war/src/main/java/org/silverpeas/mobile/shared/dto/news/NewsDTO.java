@@ -44,7 +44,17 @@ public class NewsDTO implements Serializable {
 
     private String content;
 
+    private String displayTimestamp;
+    private boolean scheduled;
+    private boolean expired;
     private boolean important;
+
+    public String getDisplayTimestamp() { return displayTimestamp; }
+    public void setDisplayTimestamp(String value) { displayTimestamp = value; }
+    public boolean isScheduled() { return scheduled; }
+    public void setScheduled(boolean value) { scheduled = value; }
+    public boolean isExpired() { return expired; }
+    public void setExpired(boolean value) { expired = value; }
     private boolean draft;
     private boolean visible;
 
@@ -192,6 +202,10 @@ public class NewsDTO implements Serializable {
         dto.setStartDate((String) json.get("startDate"));
         dto.setEndDate((String) json.get("endDate"));
         dto.setContent((String) json.get("content"));
+
+        dto.setDisplayTimestamp((String) json.get("displayTimestamp"));
+        dto.setScheduled(Boolean.TRUE.equals(json.get("scheduled")));
+        dto.setExpired(Boolean.TRUE.equals(json.get("expired")));
 
         Object important = json.get("important");
         if (important != null) {

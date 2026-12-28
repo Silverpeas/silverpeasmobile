@@ -30,6 +30,7 @@ import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Window;
 import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.apps.news.pages.widgets.NewsSelection;
 import org.silverpeas.mobile.client.apps.documents.events.app.*;
 import org.silverpeas.mobile.client.apps.documents.events.pages.navigation.GedItemPublishedEvent;
 import org.silverpeas.mobile.client.apps.documents.events.pages.navigation.GedItemsLoadedEvent;
@@ -128,6 +129,14 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
   }
 
   private void displayContent(final ContentDTO content) {
+    displayContent(content, false);
+  }
+
+  public void replaceArticle(NewsSelection article) {
+    displayContent(article, true);
+  }
+
+  private void displayContent(final ContentDTO content, boolean replace) {
     if (content.getType().equals(ContentsTypes.Publication.toString()) ||
         content.getType().equals(ContentsTypes.News.toString())) {
       PublicationPage page = new PublicationPage();
@@ -135,7 +144,8 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
       page.setPageTitle(msg.publicationTitle());
       page.setContent(content);
       setMainPage(page);
-      page.show();
+      if (replace) PageHistory.getInstance().replaceCurrent(page);
+      else page.show();
       EventBus.getInstance().fireEvent(new DocumentsLoadPublicationEvent(content));
     } else if (content.getType().equals(ContentsTypes.Component.toString())) {
       ApplicationInstanceDTO data = new ApplicationInstanceDTO();
@@ -315,6 +325,9 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
           @Override
           public void onSuccess(final RestMethod method, final List<SimpleDocumentDTO> attachments) {
             super.onSuccess(method, attachments);
+            PageContent current = PageHistory.getInstance().getCurrent();
+            if (current instanceof PublicationPage &&
+                !event.getPubId().equals(((PublicationPage) current).getPublicationId())) return;
             EventBus.getInstance().fireEvent(new PublicationAttachmentsLoadedEvent(attachments, getApplicationInstance().getFileSharing()));
           }
         };

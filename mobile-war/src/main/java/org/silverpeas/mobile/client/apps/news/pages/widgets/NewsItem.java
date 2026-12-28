@@ -28,82 +28,62 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.user.client.ui.Anchor;
+import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
+import org.silverpeas.mobile.client.apps.news.resources.NewsMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
-import org.silverpeas.mobile.shared.dto.ContentDTO;
-import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.news.NewsDTO;
 
+import java.util.List;
+
 public class NewsItem extends Composite implements ClickHandler {
+  interface Binder extends UiBinder<Widget, NewsItem> {}
+  private static final Binder binder = GWT.create(Binder.class);
+  @UiField Anchor link;
+  private static final NewsMessages labels = GWT.create(NewsMessages.class);
+  private static final ApplicationMessages app = GWT.create(ApplicationMessages.class);
+  private final List<NewsDTO> articles;
+  private final int index;
 
-  private NewsDTO data;
-  private int max, index;
-  private static FavoriteItemUiBinder uiBinder = GWT.create(FavoriteItemUiBinder.class);
-  @UiField
-  Anchor picto;
-  @UiField
-  HTML content;
-  @UiField
-  HTMLPanel container;
-  protected ApplicationMessages msg = null;
-
-  interface FavoriteItemUiBinder extends UiBinder<Widget, NewsItem> {}
-
-  public NewsItem() {
-    initWidget(uiBinder.createAndBindUi(this));
-    msg = GWT.create(ApplicationMessages.class);
-    picto.setHref("#");
-    addDomHandler(this, ClickEvent.getType());
-  }
-
-  public void setData(int index, int max, NewsDTO data) {
+  public NewsItem(List<NewsDTO> articles, int index) {
+    this.articles = articles;
     this.index = index;
-    this.max = max;
-    this.data = data;
-
-    updateTitle(data);
-    content.setVisible(false);
-  }
-
-  public void updateTitle(NewsDTO data) {
-    this.data = data;
-    String status = "";
-    if (data.getManagable()) {
-      if (data.getDraft()) {
-        status = " ("+msg.draft()+")";
-      } else if (!data.getVisible()) {
-        status = " ("+msg.notVisible()+")";
-      }
-    }
+    NewsDTO data = articles.get(index);
+    initWidget(binder.createAndBindUi(this));
+    link.setHref("#");
+    link.addClickHandler(this);
     String vignette = data.getVignette();
     String image = vignette == null || vignette.isEmpty() ? "" :
-        "<img src='" + SafeHtmlUtils.htmlEscape(vignette) +
-            "' alt='' loading='lazy' decoding='async'/>";
-    String title = SafeHtmlUtils.htmlEscape(data.getTitle() + status);
-    String date = data.getUpdateDate();
-    String dateHtml = date == null || date.isEmpty() ? "" :
-        "<span class='news-date'>" + SafeHtmlUtils.htmlEscape(date) + "</span>";
-    picto.setHTML(image + "<div class='news-row-summary'><h2 title='" + title + "'>" +
-        title + "</h2>" + dateHtml + "</div>");
+        "<img src='" + escape(vignette) + "' alt='' loading='lazy' decoding='async'/>";
+    String status = data.getImportant() ? badge("featured", labels.featured()) : "";
+    if (data.getManagable()) {
+      if (data.getDraft()) status += badge("draft", app.draft());
+      else if (data.isScheduled()) status += badge("scheduled", labels.scheduled());
+      else if (data.isExpired()) status += badge("expired", labels.expired());
+      else if (!data.getVisible()) status += badge("hidden", app.notVisible());
+    }
+    String title = escape(data.getTitle());
+    link.setHTML(image + "<div class='news-row-summary'>" + status + "<h2 title='" + title +
+        "'>" + title + "</h2><span class='news-date'>" +
+        escape(NewsSelection.date(data)) + "</span></div>");
   }
 
-  public NewsDTO getData() {
-    return data;
+  private static String escape(String text) {
+    return text == null ? "" : SafeHtmlUtils.htmlEscape(text);
+  }
+
+  private static String badge(String style, String label) {
+    return "<span class='news-badge " + style + "'>" + escape(label) + "</span>";
   }
 
   @Override
-  public void onClick(final ClickEvent event) {
+  public void onClick(ClickEvent event) {
     event.preventDefault();
-    ContentDTO content = new ContentDTO();
-    content.setId(data.getId());
-    content.setContributionId(data.getIdNews());
-    content.setType(ContentsTypes.News.toString());
-    content.setInstanceId(data.getInstanceId());
-    EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
-
+    EventBus.getInstance().fireEvent(new NavigationShowContentEvent(new NewsSelection(articles, index)));
   }
 }

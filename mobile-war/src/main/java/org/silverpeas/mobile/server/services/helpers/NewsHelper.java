@@ -54,7 +54,9 @@ public class NewsHelper {
 
   private static NewsHelper instance;
   private final OrganizationController organizationController = OrganizationController.get();
-  private final SimpleDateFormat sdf = new SimpleDateFormat("dd MMMM yyyy");
+  private String formatDate(Date date) {
+    return new SimpleDateFormat("dd MMMM yyyy").format(date);
+  }
 
   public static NewsHelper getInstance() {
     if (instance == null) {
@@ -197,13 +199,19 @@ public class NewsHelper {
   }
 
   public NewsDTO populate(News n, boolean resizeImage) {
+    return populateNews(n, true);
+  }
+
+  private NewsDTO populateNews(News n, boolean includeContent) {
     NewsDTO news = new NewsDTO();
     news.setId(n.getPublication().getId());
     news.setTitle(n.getPublication().getTitle());
     news.setDescription(n.getPublication().getDescription());
     news.setImportant(n.isImportant());
-    news.setUpdateDate(sdf.format(n.getLastUpdateDate()));
-    news.setContent(n.getContent());
+    news.setUpdateDate(formatDate(n.getLastUpdateDate()));
+    if (includeContent) {
+      news.setContent(n.getContent());
+    }
     news.setDraft(n.getPublication().isDraft());
     news.setVisible(n.getPublication().isVisible());
     news.setStartDate(n.getVisibility().getPeriod().getStartDate().toString().replaceAll("Z", ""));
@@ -214,6 +222,22 @@ public class NewsHelper {
     } catch(Exception e) {SilverLogger.getLogger(this).error(e);}
     news.setInstanceId(n.getPublication().getInstanceId());
     return news;
+  }
+
+  // The list does not need the rendered WYSIWYG body of every article.
+  public List<NewsDTO> summaries(List<News> articles, boolean managerAccess) {
+    List<NewsDTO> summaries = new ArrayList<>();
+    for (News article : articles) {
+      NewsDTO dto = populateNews(article, false);
+      dto.setManagable(managerAccess);
+      dto.setScheduled(managerAccess && !dto.getDraft() && article.isNotYetVisible());
+      dto.setExpired(managerAccess && !dto.getDraft() && article.isNoMoreVisible());
+      Date online = article.getOnlineDate();
+      Date date = dto.getDraft() || online == null ? article.getLastUpdateDate() : online;
+      dto.setDisplayTimestamp(Long.toString(date.getTime()));
+      summaries.add(dto);
+    }
+    return summaries;
   }
 
   public List<NewsDTO> populate(List<News> news, boolean managerAccess) {
@@ -233,7 +257,7 @@ public class NewsHelper {
     news.setId(pub.getId());
     news.setTitle(pub.getTitle());
     news.setDescription(pub.getDescription());
-    news.setUpdateDate(sdf.format(pub.getLastUpdateDate()));
+    news.setUpdateDate(formatDate(pub.getLastUpdateDate()));
     news.setDraft(pub.isDraft());
     news.setVisible(pub.isVisible());
     try {

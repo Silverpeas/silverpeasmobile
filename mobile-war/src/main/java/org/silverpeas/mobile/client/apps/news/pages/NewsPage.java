@@ -63,7 +63,25 @@ public class NewsPage extends PageContent implements NewsPagesEventHandler, GedN
   private ShareButton share = new ShareButton();
 
   private AddButton buttonCreate = new AddButton();
-  private String instanceId;
+  @UiField com.google.gwt.user.client.ui.Label empty;
+  private boolean actionsInitialized;
+  private int scrollTop;
+
+  @Override
+  public void hide() {
+    scrollTop = com.google.gwt.user.client.Window.getScrollTop();
+    super.hide();
+  }
+
+  @Override
+  public void setVisible(boolean visible) {
+    super.setVisible(visible);
+    if (visible && scrollTop > 0) {
+      com.google.gwt.core.client.Scheduler.get().scheduleDeferred(() -> {
+        if (isVisible()) com.google.gwt.user.client.Window.scrollTo(0, scrollTop);
+      });
+    }
+  }
 
   interface NewsPageUiBinder extends UiBinder<Widget, NewsPage> {
   }
@@ -103,7 +121,10 @@ public class NewsPage extends PageContent implements NewsPagesEventHandler, GedN
   @Override
   public void onNewsLoad(final NewsLoadedEvent event) {
 
-    if (news.isEmpty()) {
+    String instanceId = event.getApplicationInstance().getId();
+    if (getApp() == null || !instanceId.equals(getApp().getApplicationInstance().getId())) return;
+    if (!actionsInitialized) {
+      actionsInitialized = true;
       RightDTO r = event.getApplicationInstance().getRights();
       if (r.getManager() || r.getPublisher()) {
         addActionShortcut(buttonCreate);
@@ -116,14 +137,9 @@ public class NewsPage extends PageContent implements NewsPagesEventHandler, GedN
 
     news.clear();
     List<NewsDTO> newsDTOList = event.getNews();
-    int i = 1;
-    int max = newsDTOList.size();
-    for (NewsDTO newsDTO : newsDTOList) {
-      NewsItem item = new NewsItem();
-      item.setData(i, max, newsDTO);
-      news.add(item);
-      instanceId = newsDTO.getInstanceId();
-      i++;
+    empty.setVisible(newsDTOList.isEmpty());
+    for (int i = 0; i < newsDTOList.size(); i++) {
+      news.add(new NewsItem(newsDTOList, i));
     }
   }
 

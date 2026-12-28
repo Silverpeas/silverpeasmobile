@@ -31,6 +31,7 @@
 
   <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
     <g:HTML ui:field="introduction" styleName="app-introduction"></g:HTML>
+    <g:Label ui:field="empty" visible="false" text="{msg.emptyNews}" styleName="news-empty"/>
     <components:UnorderedList ui:field="news" styleName="liste-news"/>
   </g:HTMLPanel>
 </ui:UiBinder> 

@@ -33,6 +33,7 @@
     <g:HTMLPanel ui:field="container" styleName="content">
 
       <h2 ui:field="title" class="publiName"></h2>
+      <components:AuditTrail ui:field="byline" visible="false"/>
       <p ui:field="desc" class="publiDesc"></p>
       <g:Image ui:field="vignette" styleName="publicationVignette" visible="false" altText=""/>
 
@@ -49,6 +50,10 @@
       <components:UnorderedList ui:field="linkedPublications" visible="false"/>
       <components:AuditTrail ui:field="auditTrail"/>
       <p ui:field="nbViews" class="nbViews"></p>
+      <g:FlowPanel ui:field="articleNav" styleName="news-nav" visible="false">
+        <g:Button ui:field="previousArticle"/>
+        <g:Button ui:field="nextArticle"/>
+      </g:FlowPanel>
     </g:HTMLPanel>
   </g:FocusPanel>
 </ui:UiBinder>

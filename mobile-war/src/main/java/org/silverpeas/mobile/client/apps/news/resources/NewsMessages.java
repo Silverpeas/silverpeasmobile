@@ -47,4 +47,12 @@ public interface NewsMessages extends Messages {
 
   String startDate();
   String endDate();
+  String featured();
+  String scheduled();
+  String expired();
+  String previousArticle();
+  String nextArticle();
+  String today(String time);
+  String yesterday(String time);
+  String emptyNews();
 }
