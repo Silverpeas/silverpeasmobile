@@ -30,6 +30,8 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Widget;
+import com.google.gwt.user.client.ui.Label;
+import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
 
 public class PageFooter extends Composite {
@@ -37,16 +39,29 @@ public class PageFooter extends Composite {
 
   @UiField protected HTMLPanel footer;
 
+  private final Label offline = new Label();
+
   public PageFooter() {
     PageFooterUiBinder binder = GWT.create(PageFooterUiBinder.class);
     initWidget(binder.createAndBindUi(this));
     footer.getElement().setId("navigation-footer");
     ApplicationResources resources = GWT.create(ApplicationResources.class);
     resources.css().ensureInjected();
+    ApplicationMessages messages = GWT.create(ApplicationMessages.class);
+    offline.setText(messages.offlineMode());
+    offline.setStyleName(resources.css().offline());
+    offline.getElement().setAttribute("role", "status");
+    offline.setVisible(false);
+    footer.add(offline);
+  }
+
+  void setOffline(boolean visible) {
+    offline.setVisible(visible);
   }
 
   void render(NavigationPreferences navigation) {
     footer.clear();
+    footer.add(offline);
     for (String id : navigation.footer) {
       footer.add(navigation.anchor(id, false));
     }

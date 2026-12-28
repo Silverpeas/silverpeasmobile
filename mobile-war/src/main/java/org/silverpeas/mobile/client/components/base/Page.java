@@ -42,6 +42,8 @@ import org.silverpeas.mobile.client.common.navigation.PageHistory;
 import org.silverpeas.mobile.client.components.base.events.EndPageEvent;
 import org.silverpeas.mobile.client.components.homepage.HomePageNewsSlider;
 import org.silverpeas.mobile.client.pages.main.HomePage;
+import org.silverpeas.mobile.client.resources.ApplicationResources;
+import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 
@@ -61,6 +63,7 @@ public class Page extends Composite implements Window.ScrollHandler {
   @UiField protected PageFooter footer;
   @UiField protected HTMLPanel container;
 
+  private final ApplicationResources resources = GWT.create(ApplicationResources.class);
   protected PageContent content;
 
   public Page() {
@@ -166,11 +169,15 @@ public class Page extends Composite implements Window.ScrollHandler {
     return header;
   }
   public void showOfflineIndicator() {
-    header.showOfflineIndicator();
+    footer.setOffline(true);
+    container.addStyleName(resources.css().offlineSpace());
   }
 
   public void hideOfflineIndicator() {
-    header.hideOfflineIndicator();
+    if (NetworkHelper.isOnline()) {
+      footer.setOffline(false);
+      container.removeStyleName(resources.css().offlineSpace());
+    }
   }
 
   public void setPersonalApps(List<ApplicationInstanceDTO> applicationInstanceDTOS) {

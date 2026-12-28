@@ -40,8 +40,9 @@ public interface ApplicationResources extends ClientBundle {
   @Source("icons/avatar.png")
   ImageResource avatar();
 
-  @Source("icons/offline.png")
-  ImageResource offline();
+  @Source("icons/cloud-off.svg")
+  @DataResource.MimeType("image/svg+xml")
+  DataResource cloudOff();
 
   @Source("icons/star.svg")
   @DataResource.MimeType("image/svg+xml")

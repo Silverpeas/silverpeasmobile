@@ -386,4 +386,6 @@ public interface ApplicationMessages extends Messages {
   String communityContact();
   @DefaultMessage("Confirmer mon départ")
   String communityConfirm();
+  String offlineMode();
+  String connectionRestored();
 }

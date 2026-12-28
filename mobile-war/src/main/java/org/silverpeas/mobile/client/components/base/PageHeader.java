@@ -124,14 +124,6 @@ public class PageHeader extends Composite {
     menu.setStylePrimaryName("not-active");
   }
 
-  public void showOfflineIndicator() {
-    header.addStyleName(ressources.css().offline());
-  }
-
-  public void hideOfflineIndicator() {
-    header.removeStyleName(ressources.css().offline());
-  }
-
   public void setVisibleBackButton(boolean visible) {
     // hide menu if not home page
     menu.setVisible(!visible);

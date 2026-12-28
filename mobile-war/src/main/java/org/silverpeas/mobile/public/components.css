@@ -241,6 +241,11 @@ input[type="range"]::-webkit-slider-thumb {
     background-color: red;
 }
 
+#snackbar.success {
+    background-color: var(--main-color);
+    color: var(--black);
+}
+
 #snackbar.show {
     visibility: visible;
     -webkit-animation: fadein-snackbar 0.5s, fadeout-snackbar 0.5s 2.5s;

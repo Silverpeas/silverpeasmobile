@@ -27,11 +27,14 @@ package org.silverpeas.mobile.client.common.network;
 import com.google.gwt.http.client.RequestTimeoutException;
 import com.google.gwt.user.client.rpc.StatusCodeException;
 import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.components.Snackbar;
+import org.silverpeas.mobile.client.resources.ApplicationMessages;
 
 /**
  * @author: svu
  */
 public class NetworkHelper {
+    private static boolean wasOffline;
 
     private static NetworkHelper instance = null;
     private String connectionType = null;
@@ -94,7 +97,13 @@ public class NetworkHelper {
     public static void updateConnexionIndicator() {
       if (isOnline()) {
         SpMobil.getMainPage().hideOfflineIndicator();
+        if (wasOffline && SpMobil.getMainPage().isAttached()) {
+          ApplicationMessages messages = com.google.gwt.core.client.GWT.create(ApplicationMessages.class);
+          Snackbar.showTransient(messages.connectionRestored(), Snackbar.DELAY, Snackbar.SUCCESS);
+        }
+        wasOffline = false;
       } else {
+        wasOffline = true;
         SpMobil.getMainPage().showOfflineIndicator();
       }
     }

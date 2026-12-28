@@ -17,20 +17,32 @@ public class Snackbar {
     public final static int INFO = 0;
     public final static int WARNING = 1;
     public final static int ERROR = 2;
+    public final static int SUCCESS = 3;
 
     public static void show(String message, int delay, int type) {
+        showTransient(message, delay, type);
+        SpMobil.getMainPage().unfreeze();
+    }
+
+    public static void showTransient(String message, int delay, int type) {
         BodyElement body = Document.get().getBody();
         DivElement div = Document.get().createDivElement();
         div.setAttribute("id","snackbar");
         div.setClassName("show");
         if (type == WARNING) { div.addClassName("warning");}
         if (type == ERROR) { div.addClassName("error");}
+        if (type == SUCCESS) { div.addClassName("success");}
         div.setInnerText(message);
         body.appendChild(div);
-        close(delay, div);
+        scheduleClose(delay, div);
     }
 
     private static void close(int delay, DivElement div) {
+        scheduleClose(delay, div);
+        SpMobil.getMainPage().unfreeze();
+    }
+
+    private static void scheduleClose(int delay, DivElement div) {
         Timer timer = new Timer() {
             public void run() {
                 div.setClassName("");
@@ -43,7 +55,6 @@ public class Snackbar {
             }
         };
         timer.schedule(delay);
-        SpMobil.getMainPage().unfreeze();
     }
 
     public static void showWithCloseButton(String message, int type) {
