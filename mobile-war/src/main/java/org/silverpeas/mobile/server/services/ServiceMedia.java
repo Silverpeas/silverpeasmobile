@@ -258,7 +258,7 @@ public class ServiceMedia extends AbstractRestWebService {
   @Produces(jakarta.ws.rs.core.MediaType.APPLICATION_JSON)
   @Path("albumsandpics/{rootAlbumId}/{callNumber}")
   public StreamingList<BaseDTO> getAlbumsAndPictures(@PathParam("appId") String instanceId, @PathParam("rootAlbumId") String rootAlbumId, @PathParam("callNumber") int callNumber) {
-    int callSize = 25;
+    int callSize = batchSize(getSettings().getString("gallery.batch.size", ""));
 
     String cacheKey = instanceId+rootAlbumId;
     CommandCreateList command = () -> {
@@ -450,6 +450,20 @@ public class ServiceMedia extends AbstractRestWebService {
     sound.setCommentsNumber(CommentServiceProvider.getCommentService().getCommentsCountOnResource(CommentDTO.TYPE_SOUND, ref));
 
     return sound;
+  }
+
+  static int batchSize(String configured) {
+    if (configured != null && !configured.isBlank()) {
+      try {
+        int size = Integer.parseInt(configured.trim());
+        if (size > 0) return size;
+      } catch (NumberFormatException ignored) {
+        // Use the packaged default for invalid configuration.
+      }
+    }
+    return Integer.parseInt(java.util.ResourceBundle.getBundle(
+        "org.silverpeas.mobile.client.apps.media.pages.GallerySettings", Locale.ROOT)
+        .getString("batchSize"));
   }
 
   static String formatDuration(long seconds) {

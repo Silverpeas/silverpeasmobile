@@ -29,6 +29,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ServiceMediaTest {
   @Test
+  void usesTheConfiguredBatchSizeOrThePackagedDefault() {
+    assertEquals(7, ServiceMedia.batchSize(" 7 "));
+    for (String value : new String[]{null, "", "0", "-1", "abc", "99999999999"}) {
+      assertEquals(25, ServiceMedia.batchSize(value));
+    }
+  }
+
+  @Test
   void durationUsesElapsedTimeRatherThanLocalTime() {
     assertEquals("", ServiceMedia.formatDuration(-1));
     assertEquals("00:02", ServiceMedia.formatDuration(2));

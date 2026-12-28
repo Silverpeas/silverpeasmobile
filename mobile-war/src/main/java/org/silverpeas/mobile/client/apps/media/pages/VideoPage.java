@@ -33,7 +33,6 @@ import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import org.silverpeas.mobile.client.apps.comments.pages.widgets.CommentsButton;
@@ -125,8 +124,6 @@ public class VideoPage extends PageContent implements View, MediaPagesEventHandl
       player.setPreload("none");
       player.setAttribute("controlsList", "nodownload");
       player.setPoster(video.getDataPoster());
-      player.setHeight(200);
-      player.setAttribute("style", "max-width:" + Window.getClientWidth() * 0.8 + "px");
       player.setAttribute("type", video.getMimeType());
       mediaFullSize.addClickHandler(new ClickHandler() {
         @Override
@@ -213,7 +210,7 @@ public class VideoPage extends PageContent implements View, MediaPagesEventHandl
           public boolean execute() {
             clicked = false;
             return false;
-          }}, 400);
+          }}, GalleryOptions.downloadDelay());
       }
     }
   }

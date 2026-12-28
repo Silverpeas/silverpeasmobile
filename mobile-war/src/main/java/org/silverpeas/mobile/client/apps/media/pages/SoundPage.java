@@ -192,7 +192,7 @@ public class SoundPage extends PageContent implements View, MediaPagesEventHandl
           public boolean execute() {
             clicked = false;
             return false;
-          }}, 400);
+          }}, GalleryOptions.downloadDelay());
       }
     }
   }

@@ -121,8 +121,8 @@ public final class GalleryViewer extends PageContent {
     if (index + 1 < photos.size()) addNeighbour(1);
     image.setUrl(preview(photo));
     gestures(image.getElement(), photo.getDownload() ? preview(photo).replace("resolution=PREVIEW", "resolution=ORIGINAL") : null,
-        settings.maxZoom(), settings.doubleTapZoom(), settings.tapDelay(), settings.swipeDistance(),
-        settings.slideDuration(), index > 0, index + 1 < photos.size());
+        settings.maxZoom, settings.doubleTapZoom, settings.tapDelay, settings.swipeDistance,
+        settings.moveDistance, settings.slideDuration, index > 0, index + 1 < photos.size());
     configureActions(photo);
   }
 
@@ -207,10 +207,11 @@ public final class GalleryViewer extends PageContent {
     }
   }
 
-  private static final GallerySettings settings = GWT.create(GallerySettings.class);
+  private final GalleryOptions settings = GalleryOptions.load();
 
   private native void gestures(com.google.gwt.dom.client.Element img, String original,
-      int maxZoom, int doubleZoom, int delay, int swipe, int duration, boolean before, boolean after) /*-{
+      int maxZoom, int doubleZoom, int delay, int swipe, int moveDistance, int duration,
+      boolean before, boolean after) /*-{
     var self = this, current = img.parentNode, track = current.parentNode;
     var stage = track.parentNode, panel = stage.parentNode;
     var busy=false, dragging=false, offset=0;
@@ -295,7 +296,7 @@ public final class GalleryViewer extends PageContent {
       if(t.length>1) scale=base*distance(t)/dist;
       else if(!multi) {
         var dx=t[0].clientX-sx, dy=t[0].clientY-sy;
-        moved=moved || Math.abs(dx)+Math.abs(dy)>swipe/4;
+        moved=moved || Math.abs(dx)+Math.abs(dy)>moveDistance;
         if(scale===1) {
           if(moved && Math.abs(dx)>Math.abs(dy)) dragging=true;
           if(dragging) {
