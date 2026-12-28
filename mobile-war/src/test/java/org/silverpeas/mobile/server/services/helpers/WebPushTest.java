@@ -27,9 +27,12 @@ package org.silverpeas.mobile.server.services.helpers;
 import nl.martijndwars.webpush.Encoding;
 import org.junit.jupiter.api.Test;
 import org.silverpeas.mobile.server.services.helpers.WebPushSubscriptions.Subscription;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILMessage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPairGenerator;
+import java.security.Security;
 import java.security.spec.ECGenParameterSpec;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -39,6 +42,50 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WebPushTest {
+  @Test
+  void reloadKeepsTheVapidIdentityAndReleasesOnlyOurProvider() throws Exception {
+    WebPushSender.releaseProvider();
+    var initial = Security.getProvider("BC");
+    var generator = KeyPairGenerator.getInstance("EC");
+    generator.initialize(new ECGenParameterSpec("secp256r1"));
+    byte[] key = generator.generateKeyPair().getPrivate().getEncoded();
+    String identity;
+    try (var first = new WebPushSender(key, null)) {
+      identity = first.publicKey();
+    } finally {
+      WebPushSender.releaseProvider();
+    }
+    assertSame(initial, Security.getProvider("BC"));
+    try (var second = new WebPushSender(key, null)) {
+      assertEquals(identity, second.publicKey());
+    } finally {
+      WebPushSender.releaseProvider();
+    }
+    assertSame(initial, Security.getProvider("BC"));
+  }
+
+  @Test
+  void previewIsFilteredBeforeDeliveryAndLeavesTheSharedPayloadPrivate() {
+    var base = new ObjectMapper().createObjectNode().put("notificationId", "7");
+    var message = new SILVERMAILMessage();
+    message.setSenderName("Alice");
+    message.setSubject("Réunion &amp; projet");
+    message.setBody("<script>secret</script><p>Bonjour <b>ici</b></p>");
+    assertEquals("private", NotificationsPushHelper.effectivePreview(false, "detailed"));
+    assertEquals("private", NotificationsPushHelper.effectivePreview(true, "invalid"));
+    var detailed = NotificationsPushHelper.preview(base, "detailed", message);
+    assertEquals("Réunion & projet", detailed.get("subject").asText());
+    assertEquals("Bonjour ici", detailed.get("excerpt").asText());
+    var sender = NotificationsPushHelper.preview(base, "sender", message);
+    assertEquals("Alice", sender.get("sender").asText());
+    assertEquals(2, sender.size());
+    assertEquals(1, NotificationsPushHelper.preview(base, "private", message).size());
+    assertEquals(1, NotificationsPushHelper.preview(base, "detailed", null).size());
+    message.setBody("🟢".repeat(220));
+    assertTrue(NotificationsPushHelper.preview(base, "detailed", message)
+        .get("excerpt").asText().endsWith("…"));
+  }
+
   @Test
   void rejectUntrustedRelays() {
     for (String endpoint : List.of("https://localhost/test", "http://web.push.apple.com/test",
@@ -77,16 +124,20 @@ class WebPushTest {
   @Test
   void subscriptionsAreIsolatedAndIdempotent() throws Exception {
     var directory = Path.of("../mobile-configuration/src/main/config/migrations/db/h2/spmobile");
-    for (String path : List.of("003/create_table.sql", "up002/update_table.sql")) {
+    for (String path : List.of("004/create_table.sql", "003/create_table.sql", "up002/update_table.sql")) {
       try (var db = DriverManager.getConnection("jdbc:h2:mem:"); var sql = db.createStatement()) {
         sql.execute(Files.readString(directory.resolve(path)));
-        if (path.startsWith("003")) {
+        if (!path.startsWith("004")) sql.execute(Files.readString(directory.resolve("up003/update_table.sql")));
+        if (path.startsWith("00")) {
           sql.execute("SELECT user_id FROM sc_spmobil_loginevents");
         }
         var sub = new Subscription("https://web.push.apple.com/a","pk","auth");
         var other = new Subscription("https://web.push.apple.com/b","pk2","auth2");
         WebPushSubscriptions.store(db,"1",sub);
         WebPushSubscriptions.store(db,"1",sub);
+        WebPushSubscriptions.setPreview(db, "1", sub, "sender");
+        WebPushSubscriptions.store(db, "1", sub, "detailed");
+        assertEquals("sender", WebPushSubscriptions.devices(db,"1").get(0).preview());
         WebPushSubscriptions.store(db,"1",other);
         assertThrows(SQLException.class,()->WebPushSubscriptions.store(db,"2",sub));
         WebPushSubscriptions.remove(db,"2",sub);

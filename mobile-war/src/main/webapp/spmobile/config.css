@@ -196,6 +196,9 @@
   border-radius: 50%;
   background: linear-gradient(120deg,#81b53c 50%,#35546c 50%);
 }
+.sp-config .cfg-push-choice label::before { display: none; }
+.sp-config .cfg-push-choice input:disabled + label { opacity: .65; }
+.sp-config .push-restricted { display: none; }
 .sp-config .cfg-filter-grayscale label::before { filter: grayscale(1); }
 .sp-config .cfg-filter-sepia label::before { filter: sepia(1); }
 .sp-config .cfg-filter-inverse label::before { filter: invert(1); }

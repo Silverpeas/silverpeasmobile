@@ -47,6 +47,18 @@ import java.util.Map;
 public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
 
 
+  private static final String DEFAULT_BADGE = "notification-badge.png";
+
+  private static String notificationBadge(ServletContext context) throws java.net.MalformedURLException {
+    String file = ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings")
+        .getString("push.notification.badge", DEFAULT_BADGE).trim();
+    if (file.matches("[a-zA-Z0-9_-][a-zA-Z0-9_.-]*[.]png") &&
+        context.getResource("/spmobile/" + file) != null) {
+      return file;
+    }
+    return DEFAULT_BADGE;
+  }
+
   protected void doGet(HttpServletRequest request, HttpServletResponse response)
       throws ServletException, IOException {
     try {
@@ -83,8 +95,11 @@ public class AppServiceWorkerServlet extends AbstractSilverpeasMobileServlet {
       }
       var labels = ResourceLocator.getLocalizationBundle(
           "org.silverpeas.mobile.multilang.mobileBundle", lang);
-      out.println("const PUSH_LABELS = " + new ObjectMapper().writeValueAsString(Map.of(
+      ObjectMapper mapper = new ObjectMapper();
+      out.println("const PUSH_BADGE = " + mapper.writeValueAsString(notificationBadge(context)) + ";");
+      out.println("const PUSH_LABELS = " + mapper.writeValueAsString(Map.of(
           "test", labels.getString("push.workerTest"),
+          "example", labels.getString("push.workerExample"),
           "message", labels.getString("push.workerMessage"))) + ";");
       if (lang.equalsIgnoreCase("fr")) lang = "default";
 

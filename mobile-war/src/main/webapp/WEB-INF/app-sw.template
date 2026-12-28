@@ -2,10 +2,13 @@ self.addEventListener('push', event => {
   let data = {};
   try { data = event.data.json() || {}; } catch (_) {}
   const id = /^\d+$/.test(data.notificationId) ? data.notificationId : null;
-  const body = data.test ? PUSH_LABELS.test : PUSH_LABELS.message;
+  const title = data.sender || data.subject || 'Silverpeas';
+  const details = [data.sender && data.subject, data.excerpt].filter(Boolean).join(' — ');
+  const sample = data.detailed ? PUSH_LABELS.test + ' — ' + PUSH_LABELS.example : PUSH_LABELS.test;
+  const body = data.test ? sample : details || PUSH_LABELS.message;
   event.waitUntil((async () => {
-    await self.registration.showNotification('Silverpeas', {
-      body, icon: 'iconh.png', data: {id}, tag: id ? 'silverpeas-'+id : 'silverpeas-test'
+    await self.registration.showNotification(title, {
+      body, icon: 'iconh.png', badge: PUSH_BADGE, data: {id}, tag: id ? 'silverpeas-'+id : 'silverpeas-test'
     });
     if (Number.isSafeInteger(data.count)) {
       if (data.count > 0) await self.navigator.setAppBadge?.(data.count);

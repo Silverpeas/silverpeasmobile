@@ -69,27 +69,50 @@ final class WebPushSubscriptions {
     }
   }
 
-  static List<Subscription> find(String user) throws SQLException {
+  record Device(Subscription subscription, String preview) {}
+
+  static List<Device> devices(String user) throws SQLException {
     try (var connection = DBUtil.openConnection()) {
-      return find(connection, user);
+      return devices(connection, user);
     }
   }
 
-  static List<Subscription> find(Connection connection, String user) throws SQLException {
+  static List<Device> devices(Connection connection, String user) throws SQLException {
     try (var query = connection.prepareStatement(
-        "SELECT endpoint,p256dh,authkey FROM st_webpush_subscription WHERE userid=?")) {
+             "SELECT endpoint,p256dh,authkey,previewmode FROM st_webpush_subscription WHERE userid=?")) {
       query.setString(1, user);
-      var subscriptions = new ArrayList<Subscription>();
+      var devices = new ArrayList<Device>();
       try (var rows = query.executeQuery()) {
         while (rows.next()) {
-          subscriptions.add(new Subscription(rows.getString(1), rows.getString(2), rows.getString(3)));
+          devices.add(new Device(new Subscription(rows.getString(1), rows.getString(2),
+              rows.getString(3)), rows.getString(4)));
         }
       }
-      return subscriptions;
+      return devices;
     }
+  }
+
+  static void setPreview(Connection db, String user, Subscription sub, String mode) throws Exception {
+    try (var update = db.prepareStatement("UPDATE st_webpush_subscription SET previewmode=? " +
+        "WHERE endpointid=? AND userid=? AND authkey=? AND p256dh=?")) {
+      update.setString(1, mode);
+      update.setString(2, sub.id());
+      update.setString(3, user);
+      update.setString(4, sub.auth());
+      update.setString(5, sub.p256dh());
+      if (update.executeUpdate() != 1) throw new jakarta.ws.rs.NotFoundException();
+    }
+  }
+
+  static List<Subscription> find(Connection db, String user) throws SQLException {
+    return devices(db, user).stream().map(Device::subscription).toList();
   }
 
   static void store(Connection connection, String user, Subscription sub) throws Exception {
+    store(connection, user, sub, "private");
+  }
+
+  static void store(Connection connection, String user, Subscription sub, String initial) throws Exception {
     // An endpoint can only be updated by its owner. A new account must re-subscribe.
     try (var update = connection.prepareStatement("UPDATE st_webpush_subscription SET " +
         "p256dh=?,authkey=?,savedate=CURRENT_TIMESTAMP WHERE endpointid=? AND userid=?")) {
@@ -100,12 +123,13 @@ final class WebPushSubscriptions {
       if (update.executeUpdate() != 0) return;
     }
     try (var insert = connection.prepareStatement("INSERT INTO st_webpush_subscription " +
-        "(endpointid,userid,endpoint,p256dh,authkey,savedate) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)")) {
+        "(endpointid,userid,endpoint,p256dh,authkey,previewmode,savedate) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP)")) {
       insert.setString(1, sub.id());
       insert.setString(2, user);
       insert.setString(3, sub.endpoint());
       insert.setString(4, sub.p256dh());
       insert.setString(5, sub.auth());
+      insert.setString(6, initial);
       insert.executeUpdate();
     }
   }

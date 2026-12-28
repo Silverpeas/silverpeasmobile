@@ -64,6 +64,12 @@ public interface ConfigMessages extends Messages {
   String verification();
   String test();
   String pushHint();
+  String pushContent();
+  String pushPrivate();
+  String pushSender();
+  String pushDetailed();
+  String pushWarning();
+  String pushRestricted();
   String preview();
   String screen();
   String immediate();

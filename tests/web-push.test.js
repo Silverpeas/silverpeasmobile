@@ -9,7 +9,7 @@ const pushLabels = Object.fromEntries([...bundle.matchAll(/^(push\.\w+) = (.*)$/
   .map(([, key, value]) => [key, JSON.parse('"' + value + '"')]));
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-async function open({ios=false, enabled=true, permission='granted', messageUrl}={}) {
+async function open({ios=false, enabled=true, permission='granted', messageUrl, previews=true}={}) {
   const calls = [], controls = {}, values = new Map();
   const handlers = {};
   const sub = {endpoint:'old',options:{applicationServerKey:[1,2,3]},unsubscribe:async()=>calls.push('detach')};
@@ -17,6 +17,8 @@ async function open({ios=false, enabled=true, permission='granted', messageUrl}=
     getNotifications: async()=>[],
     pushManager:{getSubscription:async()=>null,subscribe:async()=>sub}
   };
+  const radios = ['private','sender','detailed'].map(value=>({value}));
+  controls['.push-choices']={style:{},querySelectorAll:()=>radios};
   const page = {
     spPushUser:'42',labels:pushLabels,isSecureContext:true,PushManager:{},
     Notification:{permission:'default',requestPermission:async()=>{
@@ -39,9 +41,9 @@ async function open({ios=false, enabled=true, permission='granted', messageUrl}=
         calls.push(url);
         return {ok:true,json:async()=>({id:'kmelia12'})};
       }
-      const action=JSON.parse(request.body).action;
+      const {action,preview='private'}=JSON.parse(request.body);
       calls.push(action);
-      return {ok:true,json:async()=>({user:'42',key:'AQID',status:201,count:3,url:messageUrl})};
+      return {ok:true,json:async()=>({user:'42',key:'AQID',status:201,count:3,url:messageUrl,previews,preview})};
     },URL,AbortController,setTimeout,clearTimeout,atob,btoa
   };
   page.window=page;
@@ -71,6 +73,26 @@ test('worker stays registered when push is disabled',async()=>{
   const {calls}=await open({enabled:false});
   assert.deepEqual(calls,['worker']);
 });
+test('device preview selection and administrator restriction',async()=>{
+  for (const previews of [true,false]) {
+    const {controls,calls}=await open({previews});
+    await controls['.push-toggle'].onclick();
+    const choices=controls['.push-choices'];
+    const [confidential,sender,detailed]=choices.querySelectorAll('input');
+    assert.equal(confidential.checked,true);
+    assert.equal(choices.style.display,previews?'':'none');
+    assert.equal(sender.disabled,!previews);
+    if (!previews) continue;
+    for (const radio of [sender,detailed,confidential]) {
+      radio.checked=true;
+      await radio.onchange();
+      assert.equal(calls.at(-1),'preview');
+      assert.equal(radio.checked,true);
+      assert.equal(choices.querySelectorAll('input').filter(r=>r.checked).length,1);
+    }
+  }
+});
+
 test('no subscription after a refusal',async()=>{
   const {calls,controls}=await open({permission:'denied'});
   await controls['.push-toggle'].onclick();
@@ -83,17 +105,35 @@ test('push displays generic text and badge, click stays in the app',async()=>{
     navigator:{language:'fr',setAppBadge:n=>badge=n},
     registration:{scope,showNotification:(title,options)=>notification=options},
     clients:{matchAll:async()=>[],openWindow:url=>destination=url}};
-  vm.runInNewContext(source('sw'),{self,URL,PUSH_LABELS:{
+  vm.runInNewContext(source('sw'),{self,URL,PUSH_BADGE:'client.png',PUSH_LABELS:{
     test:pushLabels['push.workerTest'],message:pushLabels['push.workerMessage']
   }});
   handlers.push({data:{json:()=>({notificationId:'35',count:4,body:'private'})},waitUntil:p=>work=p});
   await work;
   assert.equal(badge,4);
+  assert.equal(notification.badge,'client.png');
+  assert.equal(notification.icon,'iconh.png');
   assert.equal(notification.body, 'Vous avez une nouvelle notification.');
   assert.doesNotMatch(notification.body,/private/);
   handlers.notificationclick({notification:{...notification,close(){}},waitUntil:p=>work=p});
   await work;
   assert.equal(destination,scope+'spmobil.jsp?pushId=35');
+});
+
+test('worker renders sender, detailed, automated and test previews',async()=>{
+  const handlers={}, shown=[];
+  const self={addEventListener:(name,fn)=>handlers[name]=fn,
+    registration:{showNotification:(title,options)=>shown.push([title,options.body])}};
+  vm.runInNewContext(source('sw'),{self,URL,PUSH_BADGE:'badge.png',
+    PUSH_LABELS:{message:'generic',test:'test',example:'example'}});
+  for (const data of [{sender:'Alice'}, {sender:'Alice',subject:'Meeting',excerpt:'Soon'},
+      {subject:'Reminder',excerpt:'Meeting'}, {test:true,sender:'Alice',detailed:true}]) {
+    let ready;
+    handlers.push({data:{json:()=>data},waitUntil:p=>ready=p});
+    await ready;
+  }
+  assert.deepEqual(shown,[['Alice','generic'],['Alice','Meeting — Soon'],
+    ['Reminder','Meeting'],['Alice','test — example']]);
 });
 
 test('foreground synchronizes a renewed endpoint without another prompt',async()=>{

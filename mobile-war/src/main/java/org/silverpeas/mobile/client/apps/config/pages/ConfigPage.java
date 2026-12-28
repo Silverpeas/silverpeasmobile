@@ -201,10 +201,29 @@ public class ConfigPage extends PageContent {
     heading(msg.device());
     toggle(msg.receive(), false).addStyleName("push-toggle");
     label("", "push-status cfg-note").getElement().setAttribute("role", "status");
+    heading(msg.pushContent());
+    FlowPanel choices = new FlowPanel();
+    choices.setStyleName("push-choices");
+    choices.getElement().setAttribute("role", "radiogroup");
+    choices.getElement().setAttribute("aria-label", msg.pushContent());
+    panel.add(choices);
+    pushChoice(choices, "private", msg.pushPrivate());
+    pushChoice(choices, "sender", msg.pushSender());
+    pushChoice(choices, "detailed", msg.pushDetailed());
+    label(msg.pushWarning(), "cfg-note push-warning");
+    label(msg.pushRestricted(), "cfg-note push-restricted");
     heading(msg.verification());
     button(msg.test(), "cfg-action push-test");
     label(msg.pushHint(), "cfg-note cfg-test-hint");
     PushNotificationsManager.configure(panel.getElement());
+  }
+
+  private void pushChoice(FlowPanel group, String value, String title) {
+    RadioButton choice = new RadioButton("spmobile-push-preview", title);
+    choice.setStyleName("cfg-filter cfg-push-choice");
+    choice.setFormValue(value);
+    choice.setEnabled(false);
+    group.add(choice);
   }
 
   private void display() {

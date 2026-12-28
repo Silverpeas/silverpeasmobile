@@ -55,6 +55,10 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.security.KeyPairGenerator;
 import java.security.spec.ECGenParameterSpec;
 import java.util.Map;
+import java.util.Set;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.jsoup.Jsoup;
+import org.silverpeas.core.notification.user.server.channel.silvermail.SILVERMAILMessage;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -68,6 +72,17 @@ public class NotificationsPushHelper {
 
   public static NotificationsPushHelper getInstance() {
     return ServiceProvider.getService(NotificationsPushHelper.class);
+  }
+
+  private static final Set<String> PREVIEWS = Set.of("private", "sender", "detailed");
+
+  private boolean previewsEnabled() {
+    return ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings")
+        .getBoolean("push.notification.preview.enabled", true);
+  }
+
+  static String effectivePreview(boolean allowed, String mode) {
+    return allowed && mode != null && PREVIEWS.contains(mode) ? mode : "private";
   }
 
   private boolean enabled() {
@@ -160,8 +175,12 @@ public class NotificationsPushHelper {
   }
 
   @PreDestroy
-  void shutdown() {
-    if (sender != null) sender.close();
+  synchronized void shutdown() {
+    try {
+      if (sender != null) sender.close();
+    } finally {
+      WebPushSender.releaseProvider();
+    }
   }
 
   private long count(String user) {
@@ -180,7 +199,8 @@ public class NotificationsPushHelper {
       if (input == null || !input.isObject()) throw new WebApplicationException(400);
       String action = input.path("action").asText();
       if (!enabled() && !"unsubscribe".equals(action)) throw new WebApplicationException(404);
-      var result = json.createObjectNode();
+      boolean previews = previewsEnabled();
+      var result = json.createObjectNode().put("previews", previews);
       if ("status".equals(action)) {
         result.put("key", sender().publicKey()).put("count", count(user)).put("user",user);
       } else if ("open".equals(action)) {
@@ -197,17 +217,32 @@ public class NotificationsPushHelper {
         } catch (Exception invalid) {
           throw new WebApplicationException(400);
         }
+        String testMode = "private";
         try (var connection = DBUtil.openConnection()) {
           switch (action) {
+            case "preview" -> {
+              String mode = input.path("preview").asText();
+              if (!PREVIEWS.contains(mode)) throw new WebApplicationException(400);
+              if (!previews && !"private".equals(mode)) throw new WebApplicationException(403);
+              WebPushSubscriptions.setPreview(connection, user, sub, mode);
+              result.put("preview", mode);
+            }
             case "subscribe" -> {
-              var list = WebPushSubscriptions.find(connection,user);
-              if (list.size() >= 20 && list.stream().noneMatch(s -> s.endpoint().equals(sub.endpoint()))) throw new WebApplicationException(429);
-              WebPushSubscriptions.store(connection,user,sub);
+              var list = WebPushSubscriptions.devices(connection, user);
+              var existing = list.stream().filter(d -> d.subscription().endpoint().equals(sub.endpoint())).findFirst();
+              if (list.size() >= 20 && existing.isEmpty()) throw new WebApplicationException(429);
+              String initial = ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings")
+                  .getString("push.notification.preview.default", "private");
+              String mode = effectivePreview(previews, existing.map(WebPushSubscriptions.Device::preview).orElse(initial));
+              WebPushSubscriptions.store(connection, user, sub, mode);
+              result.put("preview", mode);
             }
             case "unsubscribe" -> WebPushSubscriptions.remove(connection,user,sub);
             case "test" -> {
-              if (!WebPushSubscriptions.find(connection,user).contains(sub))
-                throw new WebApplicationException(404);
+              var target = WebPushSubscriptions.devices(connection, user).stream()
+                  .filter(d -> d.subscription().equals(sub)).findFirst()
+                  .orElseThrow(() -> new WebApplicationException(404));
+              testMode = effectivePreview(previews, target.preview());
               long now = System.currentTimeMillis();
               tests.compute(user, (key, previous) -> {
                 if (previous != null && now - previous < 5000) throw new WebApplicationException(429);
@@ -219,7 +254,12 @@ public class NotificationsPushHelper {
           }
         }
         if ("test".equals(action)) {
-          result.put("status", deliver(user,sub,payload(user,null),-1));
+          ObjectNode sample = payload(user, null);
+          if (!"private".equals(testMode)) {
+            sample.put("sender", text(User.getById(user).getDisplayedName(), 64));
+            sample.put("detailed", "detailed".equals(testMode));
+          }
+          result.put("status", deliver(user, sub, sample.toString(), -1));
         }
       }
       return result.toString();
@@ -233,22 +273,55 @@ public class NotificationsPushHelper {
     }
   }
 
-  private String payload(String user, String id) {
-    // Keep private Silvermail contents off the lock screen.
+  private ObjectNode payload(String user, String id) {
     return json.createObjectNode().put("notificationId",id).put("count",count(user))
-        .put("test",id == null).toString();
+        .put("test",id == null);
+  }
+
+  private static String text(String value, int limit) {
+    if (value == null || value.isBlank()) return "";
+    String plain = Jsoup.parseBodyFragment(value).text()
+        .replaceAll("[\\p{Cc}\\u202A-\\u202E\\u2066-\\u2069]", " ").strip();
+    return plain.codePointCount(0, plain.length()) <= limit ? plain :
+        plain.substring(0, plain.offsetByCodePoints(0, limit - 1)) + "…";
+  }
+
+  static ObjectNode preview(ObjectNode base, String mode, SILVERMAILMessage message) {
+    if (message == null || "private".equals(effectivePreview(true, mode))) return base;
+    ObjectNode result = base.deepCopy();
+    String from = text(message.getSenderName(), 64);
+    if (!from.isEmpty()) result.put("sender", from);
+    if ("detailed".equals(mode)) {
+      result.put("subject", text(message.getSubject(), 100));
+      result.put("excerpt", text(message.getBody(), 180));
+    }
+    return result;
+  }
+
+  private SILVERMAILMessage readMessage(String user, String id) {
+    try {
+      return SILVERMAILPersistence.getMessage(user, Long.parseLong(id));
+    } catch (RuntimeException unavailable) {
+      // A deleted or inaccessible message must never prevent the generic notification.
+      return null;
+    }
   }
 
   public void sendNotification(String user, String id) {
     if (!enabled() || id == null) return;
     executor.execute(() -> {
       try {
-        var devices = WebPushSubscriptions.find(user);
+        var devices = WebPushSubscriptions.devices(user);
         if (devices.isEmpty()) return;
-        String data = payload(user,id);
+        ObjectNode base = payload(user,id);
+        boolean allowed = previewsEnabled();
+        boolean needsMessage = devices.stream().anyMatch(d ->
+            !"private".equals(effectivePreview(allowed, d.preview())));
+        var message = needsMessage ? readMessage(user, id) : null;
         for (var device : devices) {
           try {
-            deliver(user,device,data,0);
+            String mode = effectivePreview(allowed, device.preview());
+            deliver(user, device.subscription(), preview(base, mode, message).toString(), 0);
           } catch (Exception e) {
             SilverLogger.getLogger(this).warn("Web Push: " + e.getClass().getName());
           }
@@ -281,8 +354,15 @@ public class NotificationsPushHelper {
       long delay = retryDelay(attempt, retryAfter, Instant.now());
       if (delay < 3600) executor.schedule(() -> {
         try {
-          if (enabled() && WebPushSubscriptions.find(user).contains(sub)) {
-            deliver(user, sub, data, attempt + 1);
+          if (!enabled()) return;
+          for (var device : WebPushSubscriptions.devices(user)) {
+            if (!device.subscription().equals(sub)) continue;
+            // A retry can only reduce the original disclosure.
+            ObjectNode retry = (ObjectNode) json.readTree(data);
+            String mode = effectivePreview(previewsEnabled(), device.preview());
+            if (!"detailed".equals(mode)) retry.remove(java.util.List.of("subject", "excerpt"));
+            if ("private".equals(mode)) retry.remove("sender");
+            deliver(user, sub, retry.toString(), attempt + 1);
           }
         } catch (Exception e) {
           SilverLogger.getLogger(this).warn("Web Push retry: " + e.getClass().getName());

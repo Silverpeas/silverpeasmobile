@@ -41,8 +41,29 @@ final class WebPushSender extends AbstractPushService {
   private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6))
       .followRedirects(HttpClient.Redirect.NEVER).build();
   private record Token(long created, String value) {}
+
+  // The JVM registry outlives the WAR. Only release the provider installed by this deployment.
+  private static Provider registeredProvider;
+
+  private static synchronized void registerProvider() {
+    if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+      Provider provider = new BouncyCastleProvider();
+      if (Security.addProvider(provider) != -1) {
+        registeredProvider = provider;
+      }
+    }
+  }
+
+  static synchronized void releaseProvider() {
+    if (registeredProvider != null &&
+        Security.getProvider(registeredProvider.getName()) == registeredProvider) {
+      Security.removeProvider(registeredProvider.getName());
+    }
+    registeredProvider = null;
+  }
+
   private static Builder<?> setup(byte[] pkcs8, String contact) throws Exception {
-    if (Security.getProvider("BC") == null) Security.addProvider(new BouncyCastleProvider());
+    registerProvider();
     var key = (ECPrivateKey) KeyFactory.getInstance("EC","BC").generatePrivate(new PKCS8EncodedKeySpec(pkcs8));
     var signing = new JOSE4jJwtFactory();
     Map<String,Token> cache = new ConcurrentHashMap<>();
