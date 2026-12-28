@@ -35,6 +35,7 @@ import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.common.resources.SearchDefaults;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
@@ -57,7 +58,8 @@ public class SearchResultPage extends PageContent {
   private final List<SearchModel.Hit> visible = new ArrayList<>();
   private String query = "", category = "";
   private int scrollTop, generation;
-  private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size", "25"), 25);
+  private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size"),
+      SearchDefaults.INSTANCE.batchSize());
 
   public SearchResultPage() {
     initWidget(binder.createAndBindUi(this));

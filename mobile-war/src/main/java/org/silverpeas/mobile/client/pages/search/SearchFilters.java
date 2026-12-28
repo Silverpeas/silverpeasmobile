@@ -27,6 +27,7 @@ package org.silverpeas.mobile.client.pages.search;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.common.resources.SearchDefaults;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 
@@ -64,7 +65,8 @@ final class SearchFilters extends PageContent {
     }).show());
     heading(panel, msg.period());
     dates.addItem(msg.dates(), "");
-    for (String preset : ResourcesManager.getParam("search.period.days", "7,30,90").split(",")) {
+    for (String preset : ResourcesManager.getParam("search.period.days",
+        SearchDefaults.INSTANCE.periodDays()).split(",")) {
       int days = SearchModel.positive(preset, 0);
       if (days > 0) dates.addItem(msg.days(days), Integer.toString(days));
     }

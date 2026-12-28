@@ -30,6 +30,7 @@ import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.common.resources.SearchDefaults;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 
@@ -47,7 +48,8 @@ final class SearchPicker extends PageContent {
   private final List<Option> filtered = new ArrayList<>();
   private final String selected;
   private final Consumer<String> choose;
-  private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size", "25"), 25);
+  private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size"),
+      SearchDefaults.INSTANCE.batchSize());
 
   private static final class Option {
     final String id, name, context, key;

@@ -26,6 +26,7 @@ package org.silverpeas.mobile.shared.services.rest;
 
 import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.common.resources.SearchDefaults;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 
@@ -54,9 +55,9 @@ public class ServiceSearch extends AbstractService {
 
   private int maxUrlLength() {
     try {
-      return Integer.parseInt(ResourcesManager.getParam("search.scope.url.length", "1800"));
+      return Integer.parseInt(ResourcesManager.getParam("search.scope.url.length"));
     } catch (NumberFormatException ignored) {
-      return 1800;
+      return SearchDefaults.INSTANCE.scopeUrlLength();
     }
   }
 
