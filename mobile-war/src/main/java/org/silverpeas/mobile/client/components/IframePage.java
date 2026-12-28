@@ -67,8 +67,11 @@ public class IframePage extends PageContent implements View, WindowEventHandler 
     frame.addAttachHandler(new AttachEvent.Handler() {
       @Override
       public void onAttachOrDetach(final AttachEvent attachEvent) {
-        IFrameElement el = IFrameElement.as(frame.getElement());
-        write(el.getContentDocument(), html);
+        if (attachEvent.isAttached()) {
+          IFrameElement el = IFrameElement.as(frame.getElement());
+          write(el.getContentDocument(), html);
+          el.getContentDocument().getBody().getStyle().setProperty("zoom", SpMobil.getContentZoomLevel());
+        }
       }
     })  ;
   }

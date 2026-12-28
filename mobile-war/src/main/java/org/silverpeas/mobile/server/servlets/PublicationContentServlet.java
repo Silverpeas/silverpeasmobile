@@ -103,7 +103,9 @@ public class PublicationContentServlet extends AbstractSilverpeasMobileServlet {
     response.getWriter().print("<head>");
     response.getWriter().print("<meta http-equiv='content-type' content='text/html;charset=UTF-8' />");
 
-    response.getWriter().print("<link rel=\"stylesheet\" href=\"" + "/silverpeas/spmobile/spmobile.css" + "\">");
+    String assets = request.getContextPath() + "/spmobile/";
+    response.getWriter().printf("<link rel='stylesheet' href='%sspmobile.css'>", assets);
+    response.getWriter().printf("<link rel='stylesheet' href='%swysiwyg.css'>", assets);
 
     String urlCSS = mobileSettings.getString("styleSheet", "");
     if (!urlCSS.isEmpty()) {
@@ -152,14 +154,8 @@ public class PublicationContentServlet extends AbstractSilverpeasMobileServlet {
 
   private void displayWysiwyg(String html, HttpServletRequest request, HttpServletResponse response,
       String instanceId, String width) throws IOException {
-    html = "<html><body>" + html + "</body></html>";
-    Document doc = Jsoup.parse(html);
-
-    Elements body = doc.getElementsByTag("body");
-    if (!body.isEmpty()) {
-      html = body.first().html();
-    }
-
+    Document doc = Jsoup.parseBodyFragment(html == null ? "" : html);
+    doc.outputSettings().prettyPrint(false);
     Elements images = doc.getElementsByTag("img");
     for (Element img : images) {
       String source = img.attr("src");
@@ -172,9 +168,21 @@ public class PublicationContentServlet extends AbstractSilverpeasMobileServlet {
     }
     transformHyperlink(doc);
 
-    html = doc.outerHtml();
-    writeContainer(response.getWriter(), html);
+    prepareTables(doc);
+    writeContainer(response.getWriter(), doc.body().html(), true);
     response.getWriter().flush();
+  }
+
+  static void prepareTables(Document doc) {
+    // Only explicit layout tables can be stacked without losing column relationships.
+    for (Element table : doc.select("table")) {
+      String role = table.attr("role");
+      if ("presentation".equalsIgnoreCase(role) || "none".equalsIgnoreCase(role)) {
+        table.addClass("sp-layout");
+      } else {
+        table.wrap("<div class='sp-table-scroll' tabindex='0'></div>");
+      }
+    }
   }
 
   private static void transformHyperlink(Document doc) {
@@ -210,7 +218,7 @@ public class PublicationContentServlet extends AbstractSilverpeasMobileServlet {
     String html = xmlForm.toString(xmlContext, xmlData);
 
     html = tranformContent(request, xmlData, html, width);
-    writeContainer(out, html);
+    writeContainer(out, html, false);
     out.flush();
   }
 
@@ -271,10 +279,10 @@ public class PublicationContentServlet extends AbstractSilverpeasMobileServlet {
     return doc.outerHtml();
   }
 
-  private void writeContainer(Writer out, String html) throws IOException {
+  private void writeContainer(Writer out, String html, boolean wysiwyg) throws IOException {
     out.write("<div id='gesture-area'>");
     out.write("<div id='scale-element'>");
-    out.write("<div id='real-element'>");
+    out.write(wysiwyg ? "<div id='real-element' class='sp-wysiwyg'>" : "<div id='real-element'>");
     out.write(html);
     out.write("</div>");
     out.write("</div>");

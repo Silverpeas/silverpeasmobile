@@ -78,20 +78,36 @@ public class PublicationContentHelper {
     iframeC.setAttribute("scrolling", "no");
     iframeC.setSrc(url);
 
-    String script = "o.contentWindow.document.body.style='zoom:" + zoom + "'; ";
-    script += "var h = o.contentWindow.document.body.scrollHeight;";
-    script += "o.style.height=h+'px'; ";
-
-    iframeC.setAttribute("onload", "javascript:(function(o){" + script + "}(this));");
+    fitEmbeddedContent(iframeC, zoom);
     String s = "border-style: none; width: 100%; overflow: hidden;";
     iframeC.setAttribute("style", s);
     basement.appendChild(iframeC);
   }
 
-  private static native void write(Document doc, String newHTML) /*-{
-    doc.open();
-    doc.write(newHTML);
-    doc.close();
+  private static native void fitEmbeddedContent(IFrameElement frame, String zoom) /*-{
+    frame.onload = $entry(function() {
+      var doc = frame.contentDocument;
+      if (!doc || !doc.body) return;
+      doc.body.style.zoom = zoom;
+      var content = doc.querySelector('#real-element.sp-wysiwyg');
+      if (!content) {
+        frame.style.height = doc.body.scrollHeight + 'px';
+        return;
+      }
+      // Measure the content, not the frame viewport, so it can also shrink.
+      function fit() {
+        var height = Math.ceil(content.getBoundingClientRect().bottom);
+        if (height > 0) frame.style.height = height + 'px';
+      }
+      fit();
+      var view = frame.contentWindow;
+      if (view.ResizeObserver) {
+        var observer = new view.ResizeObserver(fit);
+        observer.observe(content);
+        view.addEventListener('pagehide', function() { observer.disconnect(); }, {once: true});
+      } else {
+        view.addEventListener('resize', fit);
+      }
+    });
   }-*/;
-
 }

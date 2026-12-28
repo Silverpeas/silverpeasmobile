@@ -1,0 +1,118 @@
+/*
+ * Copyright (C) 2000 - 2025 Silverpeas
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as
+ * published by the Free Software Foundation, either version 3 of the
+ * License, or (at your option) any later version.
+ *
+ * As a special exception to the terms and conditions of version 3.0 of
+ * the GPL, you may redistribute this Program in connection with Free/Libre
+ * Open Source Software ("FLOSS") applications as described in Silverpeas's
+ * FLOSS exception.  You should have received a copy of the text describing
+ * the FLOSS exception, and it is also available here:
+ * "https://www.silverpeas.org/legal/floss_exception.html"
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+
+/* Only the rich text view, never the XML form sharing the same servlet. */
+body:has(#real-element.sp-wysiwyg) {
+  margin: 0;
+}
+
+#real-element.sp-wysiwyg {
+  display: flow-root;
+  padding: 18px 17px;
+  color: var(--main-font-color);
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+}
+
+.sp-wysiwyg :where(h1,h2,h3,h4,h5,h6) {
+  color: #171717;
+  line-height: 1.25;
+  margin: 1em 0 .5em;
+}
+.sp-wysiwyg :where(h1,h2) {
+  padding-left: 10px;
+  border-left: 4px solid var(--main-color);
+  font-size: 1.28em;
+  line-height: 1.22;
+  margin: 1.2em 0 .58em;
+}
+.sp-wysiwyg h1 { font-size: 1.45em; }
+.sp-wysiwyg h3 { font-size: 1.09em; }
+.sp-wysiwyg > :first-child { margin-top: 0; }
+.sp-wysiwyg p { margin: 0 0 .85em; }
+.sp-wysiwyg :where(ul,ol) { padding-inline-start: 1.4em; margin: .6em 0; }
+.sp-wysiwyg li { margin: .22em 0; }
+.sp-wysiwyg ul > li::marker { color: var(--main-border-color); }
+.sp-wysiwyg blockquote {
+  margin: 1em 0;
+  padding: 12px;
+  background: #f1f5ec;
+  border-left: 4px solid var(--main-color);
+}
+.sp-wysiwyg a[href] { color: #436e1a; text-decoration: underline; }
+.sp-wysiwyg :is(.MsoNormal,.MsoNormal span) {
+  margin-left: 0 !important;
+  font-size: inherit !important;
+  font-family: inherit !important;
+  line-height: inherit !important;
+}
+
+/* Constrain authored desktop widths without shrinking the entire document. */
+.sp-wysiwyg :where(div,section,article,figure,p,pre,video,audio,iframe,object,embed,img,svg) {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.sp-wysiwyg figure { margin-inline: 0; }
+.sp-wysiwyg :where(img,video) { height: auto !important; }
+.sp-wysiwyg p > img:only-child { display: block; }
+.sp-wysiwyg img:is([style*="float:" i],[align="left"],[align="right"]) {
+  max-width: 40% !important;
+}
+.sp-wysiwyg :where(pre,.sp-table-scroll) {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.sp-wysiwyg .sp-table-scroll > table {
+  font-size: .87em;
+  border: none;
+  border-collapse: collapse;
+  width: max-content !important;
+  min-width: 100%;
+  overflow-wrap: normal;
+}
+.sp-table-scroll > table > :is(thead,tbody,tfoot) > tr > :is(th,td) {
+  padding: 10px 12px;
+  border: 0;
+  text-align: start;
+  max-width: 70vw;
+  overflow-wrap: anywhere;
+}
+.sp-table-scroll th { background-color: var(--main-color); color: #152408; }
+.sp-table-scroll tbody > tr:nth-child(even) { background-color: #eee; }
+
+.sp-wysiwyg table.sp-layout,
+.sp-layout > :is(thead,tbody,tfoot),
+.sp-layout > :is(thead,tbody,tfoot) > tr,
+.sp-layout > :is(thead,tbody,tfoot) > tr > :is(th,td) {
+  display: block;
+  width: auto !important;
+  white-space: normal;
+}
+.sp-layout > :is(thead,tbody,tfoot) > tr > :is(th,td) {
+  background: #f2f2f2;
+  margin-bottom: 8px;
+  padding: 12px;
+}
