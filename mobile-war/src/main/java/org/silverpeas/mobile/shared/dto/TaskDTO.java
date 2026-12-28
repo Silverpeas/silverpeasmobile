@@ -29,12 +29,43 @@ import jsinterop.base.JsPropertyMap;
 public class TaskDTO {
 
 
+  private Integer level;
+
+  public Integer getLevel() { return level; }
+  public void setLevel(Integer value) { level = value; }
+
+  private String classification;
+
+  public String getClassification() { return classification; }
+  public void setClassification(String value) { classification = value; }
+
+  private Boolean owner;
+
+  public Boolean getOwner() { return owner; }
+  public void setOwner(Boolean value) { owner = value; }
+
+  private String[] attendeeIds;
+
+  public String[] getAttendeeIds() { return attendeeIds; }
+  public void setAttendeeIds(String[] value) { attendeeIds = value; }
+
+  private String[] attendeeNames;
+
+  public String[] getAttendeeNames() { return attendeeNames; }
+  public void setAttendeeNames(String[] value) { attendeeNames = value; }
+
+  private Boolean complete;
+
+  public Boolean getComplete() { return complete; }
+  public void setComplete(Boolean value) { complete = value; }
+
   private String id;
   private int percentCompleted;
   private String priority;
   private String name = "";
   private String delegator = "";
-  private String endDate = "";
+  // Null leaves the deadline unchanged in a batch. Empty clears it.
+  private String endDate;
   private String externalId;
 
   public String getId() {
@@ -109,9 +140,15 @@ public class TaskDTO {
 
       dto.setPriority((String) json.get("priority"));
       dto.setDelegator((String) json.get("delegator"));
-      dto.setEndDate((String) json.get("endDate"));
+      dto.setEndDate(json.get("endDate") == null ? "" : (String) json.get("endDate"));
       dto.setExternalId((String) json.get("externalId"));
 
+      if (json.get("level") != null) dto.setLevel(((Number) json.get("level")).intValue());
+      if (json.get("classification") != null) dto.setClassification((String) json.get("classification"));
+      if (json.get("owner") != null) dto.setOwner((Boolean) json.get("owner"));
+      if (json.get("attendeeIds") != null) dto.setAttendeeIds(jsinterop.base.Js.uncheckedCast(json.get("attendeeIds")));
+      if (json.get("attendeeNames") != null) dto.setAttendeeNames(jsinterop.base.Js.uncheckedCast(json.get("attendeeNames")));
+      if (json.get("complete") != null) dto.setComplete((Boolean) json.get("complete"));
       return dto;
     }
 
@@ -126,6 +163,10 @@ public class TaskDTO {
     json.set("endDate", getEndDate());
     json.set("externalId", getExternalId());
 
+    if (level != null) json.set("level", level.doubleValue());
+    json.set("classification", classification);
+    json.set("attendeeIds", attendeeIds);
+    json.set("complete", complete);
     return json;
   }
 }

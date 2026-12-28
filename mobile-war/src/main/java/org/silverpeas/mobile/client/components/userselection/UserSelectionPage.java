@@ -110,22 +110,26 @@ public class UserSelectionPage extends PageContent
 
   @Override
   public void onAllowedUsersAndGroupsLoaded(AllowedUsersAndGroupsLoadedEvent allowedUsersAndGroupsLoadedEvent) {
-    setTitle();
+    nbUserSelected = 0;
     for (BaseDTO data : allowedUsersAndGroupsLoadedEvent.getListAllowedUsersAndGroups()) {
       UserGroupItem item = new UserGroupItem();
       item.setData(data);
       if (data instanceof UserDTO) {
         if (preSelectedUsersIds.contains(data.getId())) {
           item.select();
+          nbUserSelected++;
         }
         list.add(item);
       } else if (data instanceof GroupDTO) {
         if (preSelectedGroupsIds.contains(data.getId())) {
           item.select();
+          nbUserSelected++;
         }
         list.add(item);
       }
     }
+    continu.setVisible(nbUserSelected > 0);
+    setTitle();
   }
 
   @UiHandler("continu")

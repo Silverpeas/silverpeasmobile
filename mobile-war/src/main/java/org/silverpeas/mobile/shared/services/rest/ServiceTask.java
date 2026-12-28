@@ -57,6 +57,12 @@ public class ServiceTask extends AbstractService {
             callback);
   }
 
+  public void updateTasks(List<TaskDTO> changes, RestCallback<Void> callback) {
+    JsArray<Object> array = new JsArray<>();
+    for (TaskDTO change : changes) array.push(change.toJSON());
+    put(PATH + "/batch", Global.JSON.stringify(array), obj -> null, callback);
+  }
+
   public void deleteTasks(List<TaskDTO> tasks, RestCallback<Void> callback) {
 
     JsArray<Object> array = new JsArray<>();
