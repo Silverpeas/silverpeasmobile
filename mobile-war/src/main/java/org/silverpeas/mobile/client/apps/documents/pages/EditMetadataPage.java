@@ -65,9 +65,15 @@ final class EditMetadataPage extends PageContent {
   EditMetadataPage(String instance, TopicDTO topic, boolean create, Command refresh) {
     this(create ? msg.createFolder() : msg.editFolder(), create ? "" : topic.getName(),
         create ? "" : topic.getDescription(), "1", null, true, create, refresh,
-        (title, text, oldTitle, oldText, callback) -> ServicesLocator.getServiceDocuments()
-            .saveFolder(instance, topic.getId() == null ? "0" : topic.getId(), create,
-                title, text, oldTitle, oldText, callback));
+        (title, text, oldTitle, oldText, callback) -> {
+          String id = topic.getId() == null ? "0" : topic.getId();
+          if (create && topic.isFolderCreationViaRest()) {
+            ServicesLocator.getRestServiceDocuments().createFolder(instance, id, title, text, callback);
+          } else {
+            ServicesLocator.getServiceDocuments().saveFolder(instance, id, create,
+                title, text, oldTitle, oldText, callback);
+          }
+        });
   }
 
   private interface SaveAction {

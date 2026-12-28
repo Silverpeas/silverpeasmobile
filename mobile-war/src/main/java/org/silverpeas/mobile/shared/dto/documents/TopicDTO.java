@@ -91,6 +91,7 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
 
         dto.setClassName(dto.getClass().getSimpleName());
         dto.fromSuperJSON(json);
+        dto.setFolderCreationViaRest(Boolean.TRUE.equals(json.get("folderCreationViaRest")));
         dto.setFolderCreationAllowed(Boolean.TRUE.equals(json.get("folderCreationAllowed")));
         dto.setFolderEditionAllowed(Boolean.TRUE.equals(json.get("folderEditionAllowed")));
         dto.setDescription(json.get("description") == null ? "" : json.get("description").toString());
@@ -118,6 +119,10 @@ public class TopicDTO extends DocumentDTO implements Comparable<TopicDTO> {
     public void setRemovable(boolean removable) { this.removable = removable; }
 
     private boolean folderCreationAllowed;
+    private boolean folderCreationViaRest;
+
+    public boolean isFolderCreationViaRest() { return folderCreationViaRest; }
+    public void setFolderCreationViaRest(boolean enabled) { folderCreationViaRest = enabled; }
     private boolean folderEditionAllowed;
     private String description;
 

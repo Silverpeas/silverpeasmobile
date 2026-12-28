@@ -65,23 +65,29 @@ final class DeleteAction extends ActionItem {
 
   static void confirm(String instance, String id, boolean folder, String fileId,
       String question, String success, Command refresh) {
-    Snackbar.showStackedConfirmation(question, msg.deleteItem(), global.cancelBtnLabel(), () ->
-        ServicesLocator.getServiceDocuments().removeDocument(instance, id, folder, fileId,
-            new RestCallback<Boolean>() {
-              @Override
-              public void onFailure(RestMethod method, Throwable cause) {
-                Snackbar.show(msg.removeFailed(), Snackbar.DELAY, Snackbar.ERROR);
-              }
+    Snackbar.showStackedConfirmation(question, msg.deleteItem(), global.cancelBtnLabel(), () -> {
+      RestCallback<Boolean> callback = new RestCallback<Boolean>() {
+        @Override
+        public void onFailure(RestMethod method, Throwable cause) {
+          Snackbar.show(msg.removeFailed(), Snackbar.DELAY, Snackbar.ERROR);
+        }
 
-              @Override
-              public void onSuccess(RestMethod method, Boolean removed) {
-                if (Boolean.TRUE.equals(removed)) {
-                  refresh.execute();
-                  Snackbar.show(success, Snackbar.DELAY, Snackbar.INFO);
-                } else {
-                  onFailure(method, null);
-                }
-              }
-            }), null);
+        @Override
+        public void onSuccess(RestMethod method, Boolean removed) {
+          // SimpleDocumentResource returns HTTP 204 with no JSON body.
+          if (Boolean.TRUE.equals(removed) || (fileId != null && method.getStatusCode() == 204)) {
+            refresh.execute();
+            Snackbar.show(success, Snackbar.DELAY, Snackbar.INFO);
+          } else {
+            onFailure(method, null);
+          }
+        }
+      };
+      if (fileId != null) {
+        ServicesLocator.getRestServiceDocuments().deleteFile(instance, fileId, callback);
+      } else {
+        ServicesLocator.getServiceDocuments().removeDocument(instance, id, folder, callback);
+      }
+    }, null);
   }
 }

@@ -128,6 +128,8 @@ public class ServiceDocuments extends AbstractRestWebService {
     header.setRoot(true);
     boolean manager = canManageFolder(root);
     header.setFolderCreationAllowed(manager);
+    // FolderResource.createNode cannot convey a custom rights dependency.
+    header.setFolderCreationViaRest(manager && !access.rightsOnTopics && !root.haveRights());
     header.setFolderEditionAllowed(manager && !root.isRoot());
     if (header.isFolderEditionAllowed()) header.setDescription(root.getDescription());
     if (root.hasFather()) {
@@ -979,6 +981,8 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Produces(MediaType.APPLICATION_JSON)
   public boolean editPublication(@PathParam("id") String id, Map<String, String> fields) {
+    // Kmelia REST rebuilds a partial PublicationDetail. Keep the stored metadata and
+    // check the original values before updating only the two mobile fields.
     PublicationDetail pub = editablePublication(id);
     String mode = descriptionMode();
     checkMetadata(fields, false, mode, pub.getName(), pub.getDescription());
@@ -1045,7 +1049,13 @@ public class ServiceDocuments extends AbstractRestWebService {
   @Produces(MediaType.APPLICATION_JSON)
   public boolean createFolder(@PathParam("id") String id, Map<String, String> fields) {
     NodeDetail parent = managedFolder(id, fields, true);
-    NodeDetail child = new NodeDetail(NodePK.UNDEFINED_NODE_ID, fields.get("name").strip(),
+    // Apply the same sibling-name check as FolderResource for inherited permissions.
+    String name = fields.get("name").strip();
+    var siblings = KmeliaService.get().getFolderChildren(parent.getNodePK(), getUser().getId());
+    if (siblings != null && siblings.stream().anyMatch(node -> name.equals(node.getName()))) {
+      throw new WebApplicationException(406);
+    }
+    NodeDetail child = new NodeDetail(NodePK.UNDEFINED_NODE_ID, name,
         fields.get("description"), 0, id);
     child.getNodePK().setComponentName(componentId);
     child.getNodePK().setSpace(organizationController.getComponentInstLight(componentId).getDomainFatherId());

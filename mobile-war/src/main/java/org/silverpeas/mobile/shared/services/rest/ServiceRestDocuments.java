@@ -24,6 +24,9 @@
 
 package org.silverpeas.mobile.shared.services.rest;
 
+import elemental2.core.Global;
+import jsinterop.base.Js;
+import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 
@@ -36,6 +39,22 @@ import java.util.List;
 public class ServiceRestDocuments extends AbstractService {
 
   private static final String PATH = "/silverpeas/services/documents";
+
+  public void createFolder(String component, String parent, String name, String description,
+      RestCallback<Boolean> callback) {
+    JsPropertyMap<Object> attr = JsPropertyMap.of();
+    attr.set("description", description);
+    JsPropertyMap<Object> node = JsPropertyMap.of();
+    node.set("text", name.trim());
+    node.set("attr", attr);
+    post("/silverpeas/services/folders/" + encode(component) + "/" + encode(parent),
+        Global.JSON.stringify(Js.asAny(node)), result -> Js.asPropertyMap(result).has("id"), callback);
+  }
+
+  public void deleteFile(String component, String fileId, RestCallback<Boolean> callback) {
+    delete(PATH + "/" + encode(component) + "/document/" + encode(fileId),
+        null, this::asBoolean, callback);
+  }
 
   /**
    * Retrieve documents of a given type for a specific resource and language.
