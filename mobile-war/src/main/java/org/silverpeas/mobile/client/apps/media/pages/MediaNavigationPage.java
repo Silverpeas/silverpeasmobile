@@ -84,6 +84,7 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
     Notification.activityStart();
     this.instanceId = instanceId;
     this.rootAlbumId = rootAlbumId;
+    setApplicationRoot(rootAlbumId == null || "0".equals(rootAlbumId));
     this.rights = rights;
     buttonImport.init(instanceId, rootAlbumId);
     buttonImport.setId("import");

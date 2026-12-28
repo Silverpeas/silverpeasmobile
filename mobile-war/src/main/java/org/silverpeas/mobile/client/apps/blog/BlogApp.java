@@ -89,6 +89,7 @@ public class BlogApp extends App implements BlogAppEventHandler, NavigationEvent
     if (event.getInstance().getType().equals(Apps.blog.name())) {
       setApplicationInstance(event.getInstance());
       BlogPage page = new BlogPage();
+      page.setApplicationRoot(true);
       page.setPageTitle(event.getInstance().getLabel());
       page.setApp(this);
       page.show();

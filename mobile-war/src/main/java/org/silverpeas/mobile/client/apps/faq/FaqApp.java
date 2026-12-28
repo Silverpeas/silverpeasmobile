@@ -88,6 +88,8 @@ public class FaqApp extends App implements NavigationEventHandler, FaqAppEventHa
         public void onSuccess(final RestMethod method, final List<QuestionDTO> questions) {
           super.onSuccess(method, questions);
           FaqPage page = new FaqPage();
+          page.setApplicationRoot(true);
+          page.setPageTitle(event.getInstance().getLabel());
           page.setApp(FaqApp.this);
           page.setData(questions);
           page.show();

@@ -488,6 +488,10 @@ html .ui-controlgroup-controls .ui-btn-up-c {
   transform: scale(1.4);
 }
 
+#header.application-root h1 {
+  color: var(--main-color);
+}
+
 #header h1 {
   color: var(--white);
   font-size: 1.1em;
@@ -507,13 +511,22 @@ html .ui-controlgroup-controls .ui-btn-up-c {
 }
 
 .ui-btn-right.back {
-  background: url('icons/arrow_back.svg') no-repeat;
+  --back-icon: url('icons/arrow_back.svg');
+  background: var(--back-icon) no-repeat;
   border: none;
   height: 36px;
   width: 36px;
   margin: 0 0 0 0;
   padding: 0 0 0 0;
   left:0;
+}
+
+@supports (mask-image: none) or (-webkit-mask-image: none) {
+  #header.application-root .ui-btn-right.back {
+    background: var(--main-color);
+    -webkit-mask: var(--back-icon) no-repeat;
+    mask: var(--back-icon) no-repeat;
+  }
 }
 
 /* HOME */
@@ -945,6 +958,10 @@ html .ui-controlgroup-controls .ui-btn-up-c {
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.application-icon svg {
+  fill: var(--main-color);
 }
 
 .icon-app, .icon-item {

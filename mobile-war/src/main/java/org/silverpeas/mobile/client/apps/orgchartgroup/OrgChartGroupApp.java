@@ -91,6 +91,7 @@ public class OrgChartGroupApp extends App implements NavigationEventHandler, Org
                     super.onSuccess(method, groupOrgChartDTO);
                     OrgChartGroupPage page = new OrgChartGroupPage();
                     page.setApp(OrgChartGroupApp.this);
+                    page.setApplicationRoot(true);
                     page.setPageTitle(event.getInstance().getLabel());
                     page.setData(groupOrgChartDTO);
                     page.show();

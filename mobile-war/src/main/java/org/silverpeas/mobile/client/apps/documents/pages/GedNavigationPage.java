@@ -107,6 +107,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
   public void setTopicId(String rootTopicId) {
     Notification.activityStart();
     this.setRootTopicId(rootTopicId);
+    setApplicationRoot(rootTopicId == null || "0".equals(rootTopicId));
     ErrorPage.location("folderId", rootTopicId == null ? "0" : rootTopicId, instanceId);
     if (rootTopicId == null) {
       introduction.setHTML(getApp().getApplicationInstance().getIntroduction());

@@ -70,6 +70,7 @@ public class NavigationItem extends Composite {
       link.setHTML(NavigationLabel.format(link.getText()));
       link.setStyleName("ui-btn ui-btn-icon-right ui-icon-carat-r");
     } else {
+      icon.addStyleName("application-icon");
       String type = ((ApplicationInstanceDTO) data).getType();
       if (type.equalsIgnoreCase(Apps.kmelia.name())) {
         setStyleName("app-ged");

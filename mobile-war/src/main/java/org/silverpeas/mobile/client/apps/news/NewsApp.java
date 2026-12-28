@@ -161,6 +161,7 @@ public class NewsApp extends App implements NewsAppEventHandler, NavigationEvent
       setApplicationInstance(event.getInstance());
       NewsPage page = new NewsPage();
       page.setApp(this);
+      page.setApplicationRoot(true);
       page.setPageTitle(event.getInstance().getLabel());
       page.show();
 

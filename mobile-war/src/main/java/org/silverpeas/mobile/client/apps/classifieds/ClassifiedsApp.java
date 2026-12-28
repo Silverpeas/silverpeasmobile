@@ -106,6 +106,7 @@ public class ClassifiedsApp extends App implements ClassifiedsAppEventHandler, N
     if (event.getInstance().getType().equals(Apps.classifieds.name())) {
       setApplicationInstance(event.getInstance());
       ClassifiedsPage page = new ClassifiedsPage();
+      page.setApplicationRoot(true);
       page.setPageTitle(event.getInstance().getLabel());
       page.setApp(this);
       page.show();

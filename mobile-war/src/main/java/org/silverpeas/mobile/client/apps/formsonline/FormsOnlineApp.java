@@ -378,6 +378,7 @@ public class FormsOnlineApp extends App implements FormsOnlineAppEventHandler, N
 
             FormsOnlinePage page = new FormsOnlinePage();
             page.setApp(this);
+            page.setApplicationRoot(true);
             page.setPageTitle(event.getInstance().getLabel());
             page.show();
         }

@@ -79,6 +79,7 @@ public class SurveyApp extends App implements SurveyAppEventHandler, NavigationE
         event.getInstance().getType().equalsIgnoreCase(Apps.pollingStation.name())) {
       setApplicationInstance(event.getInstance());
       SurveysPage page = new SurveysPage();
+      page.setApplicationRoot(true);
       page.setPageTitle(event.getInstance().getLabel());
       page.show();
     }

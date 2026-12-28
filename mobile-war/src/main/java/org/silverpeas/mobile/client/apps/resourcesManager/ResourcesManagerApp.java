@@ -86,6 +86,7 @@ public class ResourcesManagerApp extends App
           super.onSuccess(method, reservationDTOS);
           ResourcesManagerPage page = new ResourcesManagerPage();
           page.setApp(ResourcesManagerApp.this);
+          page.setApplicationRoot(true);
           page.setPageTitle(event.getInstance().getLabel());
           page.setData(reservationDTOS);
           setMainPage(page);

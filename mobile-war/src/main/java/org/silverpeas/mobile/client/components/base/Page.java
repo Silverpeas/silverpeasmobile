@@ -99,6 +99,7 @@ public class Page extends Composite implements Window.ScrollHandler {
     this.content = content;
     //contentPlaceTmp.remove(content);
     contentPlace.setWidget(content);
+    header.setStyleName("application-root", content.isApplicationRoot());
     header.setPageTitle(content.getPageTitle());
     header.setVisibleBackButton(PageHistory.getInstance().size() > 1);
 

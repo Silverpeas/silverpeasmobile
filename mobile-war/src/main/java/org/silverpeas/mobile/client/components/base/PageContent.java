@@ -79,6 +79,16 @@ public abstract class PageContent extends Composite implements View, NativePrevi
     }
   }
 
+  private boolean applicationRoot;
+
+  public void setApplicationRoot(boolean applicationRoot) {
+    this.applicationRoot = applicationRoot;
+  }
+
+  boolean isApplicationRoot() {
+    return applicationRoot;
+  }
+
   public String getPageTitle() {
     return pageTitle;
   }

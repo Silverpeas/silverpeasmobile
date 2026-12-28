@@ -125,6 +125,7 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
       setApplicationInstance(event.getInstance());
 
       AgendaPage page = new AgendaPage();
+      page.setApplicationRoot(true);
       page.setPageTitle(event.getInstance().getLabel());
       loadUsersAndGroups(page);
 
