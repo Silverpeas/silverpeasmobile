@@ -43,14 +43,16 @@ import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 import java.util.*;
-import java.util.function.Consumer;
+import elemental2.dom.Element;
+import jsinterop.base.Js;
+import org.silverpeas.mobile.client.components.Snackbar;
 
 import static org.silverpeas.mobile.client.pages.search.SearchRegistry.*;
 
 public class SearchResultPage extends PageContent {
   interface Binder extends UiBinder<FlowPanel, SearchResultPage> {}
   private static final Binder binder = GWT.create(Binder.class);
-  @UiField FlowPanel tabs, list;
+  @UiField FlowPanel tabs, list, summary;
   @UiField Label count;
   @UiField TextBox input;
   @UiField Button submit, clear, filter;
@@ -67,6 +69,8 @@ public class SearchResultPage extends PageContent {
     input.getElement().setAttribute("placeholder", msg.hint());
     input.getElement().setAttribute("enterkeyhint", "search");
     input.getElement().setAttribute("aria-label", msg.title());
+    input.getElement().setAttribute("autocomplete", "off");
+    Js.<Element>uncheckedCast(input.getElement()).addEventListener("input", e -> edit());
     input.addKeyDownHandler(e -> {
       if (e.getNativeKeyCode() == KeyCodes.KEY_ENTER) search();
     });
@@ -77,8 +81,8 @@ public class SearchResultPage extends PageContent {
     clear.getElement().setAttribute("aria-label", msg.clear());
     clear.addClickHandler(e -> {
       input.setText("");
-      search();
-      input.setFocus(true);
+      edit();
+      focusQuery();
     });
     filter.addClickHandler(e -> new SearchFilters(model, () -> {
       category = "";
@@ -86,19 +90,80 @@ public class SearchResultPage extends PageContent {
     }).show());
   }
 
-  private Consumer<String> remember;
+  private final SearchHistory history = new SearchHistory();
 
   @Override public boolean requiresImmediateFocus() {
     return true;
   }
 
-  public void open(String text, Consumer<String> remember) {
-    this.remember = remember;
-    input.setText(text);
+  public void open() {
     show();
-    if (!text.isEmpty()) search();
-    else render();
+    edit();
     focusQuery();
+  }
+
+  private void resetView() {
+    tabs.setVisible(false);
+    summary.setVisible(false);
+    clear.setVisible(!input.getText().isEmpty());
+    list.clear();
+    scrollTop = 0;
+    Window.scrollTo(0, 0);
+  }
+
+  private void edit() {
+    generation++;
+    resetView();
+    String text = input.getText().trim();
+    List<String> matches = history.matching(text);
+    if (matches.isEmpty()) {
+      if (text.isEmpty()) status("sr-welcome", msg.prompt(), msg.examples());
+      return;
+    }
+    FlowPanel heading = new FlowPanel();
+    heading.setStyleName("sr-recent-heading");
+    heading.add(new Label(msg.recent()));
+    if (text.isEmpty()) {
+      Button erase = new Button();
+      erase.setText(msg.clear());
+      erase.addClickHandler(e -> forget(null));
+      heading.add(erase);
+    }
+    list.add(heading);
+    for (String term : matches) {
+      FlowPanel row = new FlowPanel();
+      row.setStyleName("sr-recent");
+      Button recall = new Button();
+      SafeHtmlBuilder html = new SafeHtmlBuilder();
+      mark(html, term, text);
+      recall.setHTML(html.toSafeHtml());
+      recall.addClickHandler(e -> {
+        input.setText(term);
+        search();
+      });
+      Button remove = new Button();
+      remove.setHTML(icons.directoryClear().getText());
+      remove.getElement().setAttribute("aria-label", msg.forget(term));
+      remove.addClickHandler(e -> forget(term));
+      row.add(recall);
+      row.add(remove);
+      list.add(row);
+    }
+  }
+
+  private void forget(String term) {
+    if (!history.remove(term)) Snackbar.showWithCloseButton(msg.storageError(), Snackbar.INFO);
+    edit();
+    input.setFocus(true);
+  }
+
+  private void status(String style, String title, String detail) {
+    FlowPanel panel = new FlowPanel();
+    panel.setStyleName("sr-status " + style);
+    panel.getElement().setAttribute("role", "status");
+    panel.add(new Label(title));
+    if (detail != null) panel.add(new Label(detail));
+    list.add(panel);
   }
 
   public void focusQuery() {
@@ -107,19 +172,34 @@ public class SearchResultPage extends PageContent {
     input.selectAll();
   }
 
+  private abstract class SearchCallback extends RestMethodCallbackOnlineOnly<List<ResultDTO>> {
+    private final int token = generation;
+
+    @Override protected boolean useGlobalActivity() {
+      return false;
+    }
+
+    @Override public void onFailure(RestMethod method, Throwable error) {
+      if (token != generation) return;
+      resetView();
+      super.onFailure(method, error);
+    }
+  }
+
   private void search() {
-    final int request = ++generation;
     String text = input.getText().trim();
-    remember.accept(text);
-    category = "";
-    input.setFocus(false);
     if (text.isEmpty()) {
-      query = "";
-      model.hits.clear();
-      render();
+      edit();
+      focusQuery();
       return;
     }
-    new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
+    final int request = ++generation;
+    category = "";
+    input.setFocus(false);
+    resetView();
+    if (!history.add(text)) Snackbar.showWithCloseButton(msg.storageError(), Snackbar.INFO);
+    status("sr-loading", msg.loading(), null);
+    new SearchCallback() {
       @Override public void attempt() {
         super.attempt();
         ServicesLocator.getServiceSearch().search(text, this);
@@ -131,7 +211,7 @@ public class SearchResultPage extends PageContent {
         for (ResultDTO row : results) {
           if (SearchRegistry.resolve(row) != null) components.add(row.getComponentId());
         }
-        new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
+        new SearchCallback() {
           @Override public void attempt() {
             super.attempt();
             ServicesLocator.getServiceSearch().scope(text, components, this);
@@ -172,10 +252,21 @@ public class SearchResultPage extends PageContent {
     int active = (model.app.isEmpty() ? 0 : 1) + (model.space.isEmpty() ? 0 : 1) +
         (model.period.isEmpty() ? 0 : 1);
     filter.setText(msg.filter() + (active > 0 ? " (" + active + ")" : ""));
-    filter.setEnabled(!query.isEmpty());
+    summary.setVisible(n > 0 || active > 0);
     list.clear();
-    if (n == 0) list.add(new Label(query.isEmpty() ? msg.hint() : msg.empty()));
-    else append(0);
+    if (n > 0) {
+      append(0);
+    } else {
+      status("sr-none", msg.noResults(), active > 0 ? msg.empty() : msg.spelling());
+      Button change = new Button();
+      change.setStyleName("sr-change");
+      change.setText(msg.changeQuery());
+      change.addClickHandler(e -> {
+        edit();
+        focusQuery();
+      });
+      list.add(change);
+    }
   }
 
   private void tab(String id, String label) {
@@ -221,11 +312,11 @@ public class SearchResultPage extends PageContent {
     }
     if (hit.rule.target == ContentsTypes.Component) button.addStyleName("sr-app");
     html.appendHtmlConstant("<span><strong>");
-    mark(html, row.getTitle());
+    mark(html, row.getTitle(), query);
     html.appendHtmlConstant("</strong>");
     if (row.getDescription() != null && !row.getDescription().isEmpty()) {
       html.appendHtmlConstant("<span class=\"sr-desc\">");
-      mark(html, row.getDescription());
+      mark(html, row.getDescription(), query);
       html.appendHtmlConstant("</span>");
     }
     ResultDTO origin = model.scope.get(row.getComponentId());
@@ -248,7 +339,7 @@ public class SearchResultPage extends PageContent {
     return url;
   }
 
-  private void mark(SafeHtmlBuilder html, String text) {
+  private void mark(SafeHtmlBuilder html, String text, String query) {
     String lower = text.toLowerCase(), needle = query.toLowerCase();
     int from = 0;
     if (!needle.isEmpty() && lower.length() == text.length()) {

@@ -67,4 +67,13 @@ public interface SearchMessages extends Messages {
   String findSpace();
   String findApp();
   String noChoice();
+  String prompt();
+  String examples();
+  String recent();
+  String forget(String query);
+  String loading();
+  String noResults();
+  String spelling();
+  String changeQuery();
+  String storageError();
 }

@@ -45,8 +45,13 @@ public abstract class RestMethodCallbackOnlineOnly<T> implements RestCallback<T>
   private static ApplicationMessages msg = GWT.create(ApplicationMessages.class);
   private boolean relogin = true;
 
+  /** Pages with their own progress indicator may keep input available during a request. */
+  protected boolean useGlobalActivity() {
+    return true;
+  }
+
   public void attempt() {
-    Notification.activityStart();
+    if (useGlobalActivity()) Notification.activityStart();
     NetworkHelper.updateConnexionIndicator();
   }
 
@@ -56,7 +61,7 @@ public abstract class RestMethodCallbackOnlineOnly<T> implements RestCallback<T>
 
   @Override
   public void onFailure(RestMethod method, Throwable t) {
-    Notification.activityStop();
+    if (useGlobalActivity()) Notification.activityStop();
     if (method.getStatusCode() == 403 || method.getStatusCode() == 401) {
       // Session expired, need to re-authent
       if (SpMobil.isSSO()) {
@@ -89,6 +94,6 @@ public abstract class RestMethodCallbackOnlineOnly<T> implements RestCallback<T>
 
   @Override
   public void onSuccess(RestMethod method, T result) {
-    Notification.activityStop();
+    if (useGlobalActivity()) Notification.activityStop();
   }
 }

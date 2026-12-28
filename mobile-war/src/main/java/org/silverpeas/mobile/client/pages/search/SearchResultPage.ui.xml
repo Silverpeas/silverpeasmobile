@@ -30,7 +30,7 @@
       <g:Button ui:field="clear"/>
     </g:FlowPanel>
     <g:FlowPanel ui:field="tabs" styleName="sr-tabs"/>
-    <g:FlowPanel styleName="sr-summary">
+    <g:FlowPanel ui:field="summary" styleName="sr-summary">
       <g:Label ui:field="count"/>
       <g:Button ui:field="filter"/>
     </g:FlowPanel>

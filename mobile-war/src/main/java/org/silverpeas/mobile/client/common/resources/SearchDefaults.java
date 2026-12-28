@@ -34,4 +34,6 @@ public interface SearchDefaults extends Constants {
   int batchSize();
   String periodDays();
   int scopeUrlLength();
+  boolean historyEnabled();
+  int historySize();
 }

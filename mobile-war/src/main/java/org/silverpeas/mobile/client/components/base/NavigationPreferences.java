@@ -78,7 +78,6 @@ public final class NavigationPreferences {
   public final int min = Math.min(max, limit("navigation.footer.min", DEFAULTS.minimum()));
   public final boolean enabled = Boolean.parseBoolean(getParam("navigation.customization.enabled", DEFAULTS.enabled()));
   public final int dragThreshold = positive("navigation.drag.threshold", DEFAULTS.dragThreshold());
-  private String lastQuery = "";
 
   NavigationPreferences(DetailUserDTO user, Runnable refresh) {
     this.refresh = refresh;
@@ -196,7 +195,7 @@ public final class NavigationPreferences {
     if (current instanceof SearchResultPage) {
       ((SearchResultPage) current).focusQuery();
     } else if (current == null || current.canLeave()) {
-      new SearchResultPage().open(lastQuery, value -> lastQuery = value);
+      new SearchResultPage().open();
     }
   }
 
