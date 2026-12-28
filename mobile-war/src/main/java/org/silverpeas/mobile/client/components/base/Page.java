@@ -76,6 +76,12 @@ public class Page extends Composite implements Window.ScrollHandler {
   public void setContent(PageContent content, boolean newContent) {
     if (this.content != null && this.content.hashCode() == content.hashCode()) return;
     ErrorPage.navigate(content);
+    // A mobile keyboard can only be requested while handling the original tap.
+    if (newContent && content.requiresImmediateFocus()) {
+      contentPlaceTmp.clear();
+      displayContent(content);
+      return;
+    }
     String transitionClass;
     if (newContent) {
       transitionClass = "opening-page";
@@ -88,7 +94,7 @@ public class Page extends Composite implements Window.ScrollHandler {
     Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand() {
       @Override
       public boolean execute() {
-        displayContent(content);
+        if (contentPlaceTmp.getWidget() == content) displayContent(content);
         getContentContainer().removeClassName(transitionClass);
         return false;
       }
@@ -121,10 +127,6 @@ public class Page extends Composite implements Window.ScrollHandler {
 
   public void setUser(DetailUserDTO user) {
     menu.setUser(user);
-  }
-
-  public void resetSearchField() {
-    menu.resetSearchField();
   }
 
   public void hideFooter() {

@@ -22,10 +22,18 @@
   ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
   -->
 
-<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
-             xmlns:g="urn:import:com.google.gwt.user.client.ui"
-             xmlns:components="urn:import:org.silverpeas.mobile.client.components">
-  <g:HTMLPanel>
-    <components:UnorderedList ui:field="list" styleName="ui-listview ui-listview-inset ui-corner-all ui-shadow"/>
-  </g:HTMLPanel>
+<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder" xmlns:g="urn:import:com.google.gwt.user.client.ui">
+  <g:FlowPanel styleName="sp-search">
+    <g:FlowPanel styleName="sr-query">
+      <g:Button ui:field="submit"/>
+      <g:TextBox ui:field="input"/>
+      <g:Button ui:field="clear"/>
+    </g:FlowPanel>
+    <g:FlowPanel ui:field="tabs" styleName="sr-tabs"/>
+    <g:FlowPanel styleName="sr-summary">
+      <g:Label ui:field="count"/>
+      <g:Button ui:field="filter"/>
+    </g:FlowPanel>
+    <g:FlowPanel ui:field="list"/>
+  </g:FlowPanel>
 </ui:UiBinder>

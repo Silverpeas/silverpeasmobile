@@ -83,7 +83,6 @@ import org.silverpeas.mobile.client.pages.connexion.ConnexionPage;
 import org.silverpeas.mobile.client.pages.cookies.CookiesPage;
 import org.silverpeas.mobile.client.pages.main.HomePage;
 import org.silverpeas.mobile.client.pages.error.ErrorPage;
-import org.silverpeas.mobile.client.pages.search.SearchResultPage;
 import org.silverpeas.mobile.client.pages.termsofservice.TermsOfServicePage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
@@ -95,7 +94,6 @@ import org.silverpeas.mobile.shared.dto.authentication.UserProfileDTO;
 import org.silverpeas.mobile.shared.dto.configuration.Config;
 import org.silverpeas.mobile.shared.dto.configuration.IConfig;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
-import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 import org.silverpeas.mobile.shared.exceptions.AuthenticationException;
 
 import java.util.ArrayList;
@@ -635,30 +633,6 @@ public class SpMobil implements EntryPoint, AuthenticationEventHandler {
     RootPanel.get().clear();
     PageHistory.getInstance().clear();
     RootPanel.get().add(connexionPage);
-  }
-
-  public static void search(final String query) {
-    Notification.activityStart();
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
-      @Override
-      public void attempt() {
-        super.attempt();
-        ServicesLocator.getServiceSearch().search(query, this);
-      }
-
-      @Override
-      public void onSuccess(final RestMethod method, final List<ResultDTO> results) {
-        super.onSuccess(method, results);
-        getMainPage().resetSearchField();
-        getMainPage().closeMenu();
-        SearchResultPage page = new SearchResultPage();
-        page.setPageTitle(msg.results());
-        page.setResults(results);
-        page.show();
-        Notification.activityStop();
-      }
-    };
-    action.attempt();
   }
 
   public static void showFullScreen(final Widget content, final boolean zoomable, String bodyClass,

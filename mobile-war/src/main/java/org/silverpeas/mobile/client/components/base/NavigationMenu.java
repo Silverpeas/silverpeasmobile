@@ -32,8 +32,6 @@ import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.KeyCodes;
-import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
@@ -76,7 +74,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
   @UiField SpanElement iconInstall;
   private JavaScriptObject installationSubscription;
   @UiField SpanElement status, iconHelp, iconSettings, iconHome, iconLogout, iconUserCalendar, iconInbox, iconShareBox;
-  @UiField TextBox search;
   @UiField Image avatar;
   @UiField com.google.gwt.dom.client.Element userName;
   @UiField Button openProfile;
@@ -127,7 +124,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     iconInbox.setInnerHTML(resources.inbox().getText());
     iconShareBox.setInnerHTML(resources.sharebox().getText());
     EventBus.getInstance().addHandler(AbstractPageEvent.TYPE, this);
-    search.getElement().setAttribute("placeholder", msg.search());
 
     home.getElement().setAttribute("aria-label",msg.home());
 
@@ -227,18 +223,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
       }
     }, 400);
 
-  }
-
-  public void resetSearchField() {
-    search.setText("");
-    search.setFocus(false);
-  }
-
-  @UiHandler("search")
-  protected void search(KeyDownEvent event) {
-    if (event.getNativeKeyCode() == KeyCodes.KEY_ENTER) {
-      SpMobil.search(search.getText());
-    }
   }
 
   @UiHandler("home")

@@ -24,7 +24,10 @@
 
 package org.silverpeas.mobile.server.services;
 
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -42,6 +45,13 @@ import org.silverpeas.mobile.shared.dto.navigation.Apps;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
+import org.silverpeas.core.admin.component.model.ComponentInstLight;
+import org.silverpeas.core.admin.service.SpaceWithSubSpacesAndComponents;
+import org.silverpeas.mobile.server.services.helpers.AllowedSpaces;
 import java.util.List;
 
 @WebService
@@ -114,6 +124,73 @@ public class ServiceSearch extends AbstractRestWebService {
     }
 
     return results;
+  }
+
+  // Older installed clients still fetch the full scope before running the search.
+  @GET
+  @Path("scope/tree")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<Map<String, String>> scope() throws Exception {
+    return scope("", Set.of());
+  }
+
+  @GET
+  @Path("scope")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<Map<String, String>> limitedScope(@QueryParam("query") String query,
+      @QueryParam("app") Set<String> components) throws Exception {
+    return scope(query, components);
+  }
+
+  // Core REST search returns contributions, but no navigation labels or space hierarchy.
+  // The client IDs only narrow the authorized tree. Never use them to grant access.
+  @POST
+  @Path("scope")
+  @Consumes(MediaType.APPLICATION_JSON)
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<Map<String, String>> scope(@QueryParam("query") String query,
+      Set<String> components) throws Exception {
+    if (query == null || components == null) throw new jakarta.ws.rs.BadRequestException();
+    var tree = getAdministration().getAllowedFullTreeview(getUser().getId());
+    var allowed = new AllowedSpaces(getSettings().getString("spaces.allowed", ""),
+        getSettings().getString("spaces.excluded", ""));
+    List<Map<String, String>> rows = new ArrayList<>();
+    collect(tree, new HashMap<>(), allowed, getUser().getUserPreferences().getLanguage(),
+        components, query.toLowerCase(Locale.ROOT), rows);
+    return rows;
+  }
+
+  // Keep ancestors of matches, including spaces whose only supported app is in a child.
+  private boolean collect(SpaceWithSubSpacesAndComponents tree, Map<String, String> parents,
+      AllowedSpaces allowed, String language, Set<String> components, String query,
+      List<Map<String, String>> rows) throws Exception {
+    boolean hasApplications = false;
+    for (var child : tree.getSubSpaces()) {
+      var space = child.getSpace();
+      String id = space.getId();
+      parents.put(AllowedSpaces.normalizeId(id), space.getFatherId());
+      int before = rows.size();
+      boolean supported = collect(child, parents, allowed, language, components, query, rows);
+      if (!allowed.allows(id, parents::get)) continue;
+      for (var item : child.getComponents()) {
+        if (!(item instanceof ComponentInstLight app) || app.isHidden() ||
+            !ServiceNavigation.isSupportedApp(app)) continue;
+        supported = true;
+        String label = app.getLabel(language);
+        if (components.contains(app.getId()) || label.toLowerCase(Locale.ROOT).contains(query)) {
+          rows.add(Map.of("type", ContentsTypes.Component.name(), "id", app.getId(),
+              "name", label, "componentId", id));
+        }
+      }
+      hasApplications |= supported;
+      if (supported && (rows.size() > before ||
+          space.getName(language).toLowerCase(Locale.ROOT).contains(query))) {
+        rows.add(Map.of("type", ContentsTypes.Space.name(), "id", id,
+            "name", space.getName(language), "componentId",
+            "WA" + AllowedSpaces.normalizeId(space.getFatherId())));
+      }
+    }
+    return hasApplications;
   }
 
   private void buildSpaceComponentAvailableForUser(QueryDescription queryDescription,

@@ -36,6 +36,15 @@ public class ResultDTO implements Serializable{
   private String type;
   private String componentId;
   private String attachmentId;
+  private String description;
+  public String getDescription() { return description; }
+  private String creationDate;
+  public String getCreationDate() { return creationDate; }
+  private String updateDate;
+  public String getUpdateDate() { return updateDate; }
+  private String thumbnailURL;
+  public String getThumbnailURL() { return thumbnailURL; }
+
 
 
   public String getTitle() {
@@ -78,13 +87,18 @@ public class ResultDTO implements Serializable{
     this.attachmentId = attachmentId;
   }
 
-    public static ResultDTO fromJSON(JsPropertyMap<Object> json) {
-      ResultDTO dto = new ResultDTO();
-      dto.setId((String) json.get("id"));
-      dto.setTitle((String) json.get("title"));
-      dto.setType((String) json.get("type"));
-      dto.setComponentId((String) json.get("componentId"));
-      dto.setAttachmentId((String) json.get("attachmentId"));
-      return dto;
-    }
+  public static ResultDTO fromJSON(JsPropertyMap<Object> json) {
+    ResultDTO dto = new ResultDTO();
+    dto.setId((String) json.get("id"));
+    dto.setTitle((String) json.get("name"));
+    dto.description = (String) json.get("description");
+    dto.creationDate = (String) json.get("creationDate");
+    dto.updateDate = (String) json.get("updateDate");
+    dto.thumbnailURL = (String) json.get("thumbnailURL");
+
+    dto.setType((String) json.get("type"));
+    dto.setComponentId((String) json.get("componentId"));
+    dto.setAttachmentId((String) json.get("attachmentId"));
+    return dto;
+  }
 }

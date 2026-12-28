@@ -25,75 +25,282 @@
 package org.silverpeas.mobile.client.pages.search;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.event.dom.client.KeyCodes;
+import com.google.gwt.i18n.client.DateTimeFormat;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.Anchor;
-import com.google.gwt.user.client.ui.HTMLPanel;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
-import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.app.View;
-import org.silverpeas.mobile.client.components.UnorderedList;
+import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.ui.*;
+import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.common.ServicesLocator;
+import org.silverpeas.mobile.client.common.network.rest.RestMethod;
+import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.base.PageContent;
-import org.silverpeas.mobile.shared.dto.ContentDTO;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
+import java.util.*;
+import java.util.function.Consumer;
 
-import java.util.List;
+import static org.silverpeas.mobile.client.pages.search.SearchRegistry.*;
 
-/**
- * @author: svu
- */
-public class SearchResultPage extends PageContent implements View {
-
-  @UiField
-  UnorderedList list;
-  private List<ResultDTO> results;
-
-  interface SearchResultPageUiBinder extends
-      UiBinder<HTMLPanel, SearchResultPage> {
-  }
-
-  private static SearchResultPageUiBinder uiBinder = GWT.create(SearchResultPageUiBinder.class);
+public class SearchResultPage extends PageContent {
+  interface Binder extends UiBinder<FlowPanel, SearchResultPage> {}
+  private static final Binder binder = GWT.create(Binder.class);
+  @UiField FlowPanel tabs, list;
+  @UiField Label count;
+  @UiField TextBox input;
+  @UiField Button submit, clear, filter;
+  private final SearchModel model = new SearchModel();
+  private final List<SearchModel.Hit> visible = new ArrayList<>();
+  private String query = "", category = "";
+  private int scrollTop, generation;
+  private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size", "25"), 25);
 
   public SearchResultPage() {
-    initWidget(uiBinder.createAndBindUi(this));
+    initWidget(binder.createAndBindUi(this));
+    setPageTitle(msg.title());
+    input.getElement().setAttribute("placeholder", msg.hint());
+    input.getElement().setAttribute("enterkeyhint", "search");
+    input.getElement().setAttribute("aria-label", msg.title());
+    input.addKeyDownHandler(e -> {
+      if (e.getNativeKeyCode() == KeyCodes.KEY_ENTER) search();
+    });
+    submit.setHTML(icons.search().getText());
+    submit.getElement().setAttribute("aria-label", msg.hint());
+    submit.addClickHandler(e -> search());
+    clear.setHTML(icons.directoryClear().getText());
+    clear.getElement().setAttribute("aria-label", msg.clear());
+    clear.addClickHandler(e -> {
+      input.setText("");
+      search();
+      input.setFocus(true);
+    });
+    filter.addClickHandler(e -> new SearchFilters(model, () -> {
+      category = "";
+      render();
+    }).show());
   }
 
-  public void setResults(final List<ResultDTO> results){
-    this.results = results;
-    display();
+  private Consumer<String> remember;
+
+  @Override public boolean requiresImmediateFocus() {
+    return true;
   }
 
-  private void display() {
-    for (final ResultDTO result : results) {
-      final Anchor link = new Anchor();
-      link.setStyleName("ui-btn ui-btn-icon-right ui-icon-carat-r");
-      link.addClickHandler(new ClickHandler() {
-        @Override
-        public void onClick(final ClickEvent event) {
-          ContentDTO content = new ContentDTO();
-          content.setId(result.getId());
-          content.setType(result.getType());
-          content.setInstanceId(result.getComponentId());
-          if (result.getType().equals(ContentsTypes.Attachment.toString())) {
-            Anchor l = ((Anchor)event.getSource());
-            if (l.getHref().isEmpty()) {
-              content.setLink(l);
-            }
-          }
-          EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
+  public void open(String text, Consumer<String> remember) {
+    this.remember = remember;
+    input.setText(text);
+    show();
+    if (!text.isEmpty()) search();
+    else render();
+    focusQuery();
+  }
+
+  public void focusQuery() {
+    Window.scrollTo(0, 0);
+    input.setFocus(true);
+    input.selectAll();
+  }
+
+  private void search() {
+    final int request = ++generation;
+    String text = input.getText().trim();
+    remember.accept(text);
+    category = "";
+    input.setFocus(false);
+    if (text.isEmpty()) {
+      query = "";
+      model.hits.clear();
+      render();
+      return;
+    }
+    new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
+      @Override public void attempt() {
+        super.attempt();
+        ServicesLocator.getServiceSearch().search(text, this);
+      }
+      @Override public void onSuccess(RestMethod method, List<ResultDTO> results) {
+        super.onSuccess(method, results);
+        if (request != generation) return;
+        Set<String> components = new HashSet<>();
+        for (ResultDTO row : results) {
+          if (SearchRegistry.resolve(row) != null) components.add(row.getComponentId());
         }
-      });
-      link.setText(result.getTitle());
-      if (result.getType().equals(ContentsTypes.Publication.toString())) {
-        list.add(link, "publication");
-      } else if (result.getType().equals(ContentsTypes.Photo.toString()) || result.getType().equals(ContentsTypes.Sound.toString()) || result.getType().equals(ContentsTypes.Video.toString()) || result.getType().equals(ContentsTypes.Streaming.toString())) {
-        list.add(link, "media");
-      } else {
-        list.add(link);
+        new RestMethodCallbackOnlineOnly<List<ResultDTO>>() {
+          @Override public void attempt() {
+            super.attempt();
+            ServicesLocator.getServiceSearch().scope(text, components, this);
+          }
+          @Override public void onSuccess(RestMethod method, List<ResultDTO> scope) {
+            super.onSuccess(method, scope);
+            if (request != generation) return;
+            query = text;
+            model.space = model.app = model.period = model.since = "";
+            model.scope.clear();
+            for (ResultDTO entry : scope) model.scope.put(entry.getId(), entry);
+            model.load(query, results);
+            render();
+          }
+        }.attempt();
+      }
+    }.attempt();
+  }
+
+  private void render() {
+    scrollTop = 0;
+    if (isVisible() && isAttached()) Window.scrollTo(0, 0);
+    Set<String> available = new HashSet<>();
+    visible.clear();
+    for (SearchModel.Hit hit : model.hits) {
+      if (!model.matches(hit, model.space, model.app, model.since)) continue;
+      available.add(hit.rule.label);
+      if (category.isEmpty() || category.equals(hit.rule.label)) visible.add(hit);
+    }
+    tabs.clear();
+    tabs.setVisible(available.size() > 1);
+    tab("", msg.all());
+    for (SearchRegistry rule : rules) {
+      if (available.remove(rule.label)) tab(rule.label, rule.label);
+    }
+    int n = visible.size();
+    count.setText(n == 1 ? msg.one() : msg.many(n));
+    int active = (model.app.isEmpty() ? 0 : 1) + (model.space.isEmpty() ? 0 : 1) +
+        (model.period.isEmpty() ? 0 : 1);
+    filter.setText(msg.filter() + (active > 0 ? " (" + active + ")" : ""));
+    filter.setEnabled(!query.isEmpty());
+    list.clear();
+    if (n == 0) list.add(new Label(query.isEmpty() ? msg.hint() : msg.empty()));
+    else append(0);
+  }
+
+  private void tab(String id, String label) {
+    Button button = new Button();
+    button.setText(label);
+    button.getElement().setAttribute("aria-pressed", String.valueOf(category.equals(id)));
+    button.addClickHandler(e -> { category = id; render(); });
+    tabs.add(button);
+    if (category.equals(id)) Scheduler.get().scheduleDeferred(() ->
+        tabs.getElement().setScrollLeft(Math.max(0, button.getElement().getOffsetLeft() -
+            (tabs.getOffsetWidth() - button.getOffsetWidth()) / 2)));
+  }
+
+  private void append(int start) {
+    int end = start + Math.min(batch, visible.size() - start);
+    for (int i = start; i < end; i++) list.add(row(visible.get(i)));
+    if (end < visible.size()) {
+      Button more = new Button();
+      more.setStyleName("sr-more");
+      more.setText(msg.more());
+      more.addClickHandler(e -> { list.remove(more); append(end); });
+      list.add(more);
+    }
+  }
+
+  private Widget row(SearchModel.Hit hit) {
+    ResultDTO row = hit.row;
+    Button button = new Button();
+    button.setStyleName("sr-row");
+    SafeHtmlBuilder html = new SafeHtmlBuilder();
+    String thumb = row.getThumbnailURL();
+    boolean file = hit.rule.target == ContentsTypes.Attachment;
+    boolean thumbnail = thumb != null && thumb.startsWith("/") && !thumb.startsWith("//")
+        && !thumb.contains("\\");
+    if (file || thumbnail) {
+      // Use the same authenticated thumbnail route as the News list.
+      String src = file ? GWT.getHostPageBaseURL() + "icons/files/file-type-" +
+          fileIcon(row.getTitle()) + ".svg" : thumbnailUrl(thumb);
+      html.appendHtmlConstant("<img alt=\"\" loading=\"lazy\" src=\"")
+          .appendEscaped(src).appendHtmlConstant("\">");
+    } else if (hit.rule.icon(row) != null) {
+      html.appendHtmlConstant(hit.rule.icon(row).getText());
+    }
+    if (hit.rule.target == ContentsTypes.Component) button.addStyleName("sr-app");
+    html.appendHtmlConstant("<span><strong>");
+    mark(html, row.getTitle());
+    html.appendHtmlConstant("</strong>");
+    if (row.getDescription() != null && !row.getDescription().isEmpty()) {
+      html.appendHtmlConstant("<span class=\"sr-desc\">");
+      mark(html, row.getDescription());
+      html.appendHtmlConstant("</span>");
+    }
+    ResultDTO origin = model.scope.get(row.getComponentId());
+    String source = origin == null ? hit.rule.label : origin.getTitle();
+    String date = format(row.getUpdateDate());
+    html.appendHtmlConstant("<small>").appendEscaped(source);
+    if (!date.isEmpty()) html.appendEscaped(" · " + date);
+    html.appendHtmlConstant("</small></span>");
+    button.setHTML(html.toSafeHtml());
+    button.addClickHandler(e -> clickGesture(() -> hit.rule.open(row)));
+    return button;
+  }
+
+  private static String thumbnailUrl(String url) {
+    int route = url.indexOf("/OnlineFileServer/");
+    int parameters = url.indexOf('?');
+    if (route > 0 && parameters > route && url.contains("SourceFile=")) {
+      return url.substring(0, route) + "/FileServer/thumbnail" + url.substring(parameters);
+    }
+    return url;
+  }
+
+  private void mark(SafeHtmlBuilder html, String text) {
+    String lower = text.toLowerCase(), needle = query.toLowerCase();
+    int from = 0;
+    if (!needle.isEmpty() && lower.length() == text.length()) {
+      int at;
+      while ((at = lower.indexOf(needle, from)) >= 0) {
+        html.appendEscaped(text.substring(from, at)).appendHtmlConstant("<b>")
+            .appendEscaped(text.substring(at, at + needle.length())).appendHtmlConstant("</b>");
+        from = at + needle.length();
       }
     }
+    html.appendEscaped(text.substring(from));
+  }
+
+  private static String format(String date) {
+    if (date == null || date.isEmpty()) return "";
+    if (date.equals(SearchModel.cutoff("1"))) return msg.today();
+    if (date.equals(SearchModel.cutoff("2"))) return msg.yesterday();
+    try {
+      return localizedDate(DateTimeFormat.getFormat(SearchModel.ISO).parseStrict(date).getTime(),
+          SpMobil.getUser().getLanguage());
+    } catch (IllegalArgumentException ignored) {
+      return "";
+    }
+  }
+
+  private static native String localizedDate(double millis, String language) /*-{
+    return new Date(millis).toLocaleDateString(language, {day:'numeric', month:'short', year:'numeric'});
+  }-*/;
+
+  private static String fileIcon(String title) {
+    String ext = title.substring(title.lastIndexOf('.') + 1).toLowerCase();
+    switch (ext) {
+      case "pdf": case "zip": return ext;
+      case "doc": case "docx": return "word";
+      case "xls": case "xlsx": return "excel";
+      case "ppt": case "pptx": return "powerpoint";
+      case "odt": return "writer";
+      case "ods": return "calc";
+      case "odp": return "presentation";
+      case "png": case "jpg": case "jpeg": case "gif": return "image";
+      default: return "unknown";
+    }
+  }
+
+  @Override public void hide() {
+    scrollTop = Window.getScrollTop();
+    super.hide();
+  }
+
+  // Page reparents the view after the slide transition. Restore only once attached.
+  @Override protected void onLoad() {
+    super.onLoad();
+    Scheduler.get().scheduleDeferred(() -> {
+      if (isAttached() && isVisible()) Window.scrollTo(0, scrollTop);
+    });
   }
 }

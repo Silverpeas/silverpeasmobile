@@ -38,6 +38,7 @@ import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.animation.RippleAnimation;
 import org.silverpeas.mobile.client.common.navigation.PageHistory;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
+import org.silverpeas.mobile.client.pages.search.SearchResultPage;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
 import org.silverpeas.mobile.shared.dto.ContentDTO;
@@ -51,7 +52,8 @@ public class PageFooter extends Composite {
   }
 
   @UiField protected HTMLPanel footer;
-  @UiField protected Anchor tchat, contact, tasks, favoris, browse;
+  @UiField protected Anchor tchat, contact, tasks, favoris, browse, search;
+  private String lastQuery = "";
   @UiField(provided = true) protected ApplicationMessages msg = null;
   protected ApplicationResources ressources = null;
 
@@ -67,6 +69,8 @@ public class PageFooter extends Composite {
 
     browse.setHTML(ressources.homeShortcut().getText());
     favoris.setHTML(ressources.favoritesShortcut().getText());
+    search.setHTML(ressources.search().getText());
+    search.getElement().setAttribute("aria-label", msg.search());
     tasks.setHTML(ressources.tasksShortcut().getText());
     tchat.setHTML(ressources.chatShortcut().getText());
     contact.setHTML(ressources.peoples().getText());
@@ -106,6 +110,18 @@ public class PageFooter extends Composite {
     content.setType(ContentsTypes.Favortis.toString());
     content.setInstanceId("");
     EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
+    RippleAnimation.play(event, 150);
+  }
+
+  @UiHandler("search")
+  protected void goSearch(ClickEvent event) {
+    PageHistory history = PageHistory.getInstance();
+    PageContent current = history.size() == 0 ? null : history.getCurrent();
+    if (current instanceof SearchResultPage) {
+      ((SearchResultPage) current).focusQuery();
+    } else if (current == null || current.canLeave()) {
+      new SearchResultPage().open(lastQuery, value -> lastQuery = value);
+    }
     RippleAnimation.play(event, 150);
   }
 

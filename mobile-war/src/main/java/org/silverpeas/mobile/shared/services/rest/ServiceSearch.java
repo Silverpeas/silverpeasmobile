@@ -24,18 +24,44 @@
 
 package org.silverpeas.mobile.shared.services.rest;
 
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.search.ResultDTO;
 
+import elemental2.core.Global;
+import elemental2.core.JsArray;
 import java.util.List;
+import java.util.Set;
 
 
 public class ServiceSearch extends AbstractService {
 
-  public final static String PATH = "/silverpeas/services/mobile/search";
+  private static final String SERVICES = ApplicationContext.path() + "/services/";
+
+  public void scope(String query, Set<String> components, RestCallback<List<ResultDTO>> callback) {
+    String base = SERVICES + "mobile/search/scope?query=" + encode(query);
+    StringBuilder url = new StringBuilder(base);
+    for (String id : components) url.append("&app=").append(encode(id));
+    if (url.length() <= maxUrlLength()) {
+      get(url.toString(), this::mapResults, callback);
+    } else {
+      JsArray<String> ids = new JsArray<>();
+      for (String id : components) ids.push(id);
+      post(base, Global.JSON.stringify(ids), this::mapResults, callback);
+    }
+  }
+
+  private int maxUrlLength() {
+    try {
+      return Integer.parseInt(ResourcesManager.getParam("search.scope.url.length", "1800"));
+    } catch (NumberFormatException ignored) {
+      return 1800;
+    }
+  }
 
   public void search(String query, RestCallback<List<ResultDTO>> callback) {
-    get(PATH + "/" + query,
+    get(SERVICES + "search?query=" + encode(query),
             this::mapResults,
             callback);
   }

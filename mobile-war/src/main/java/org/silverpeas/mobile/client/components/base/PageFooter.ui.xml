@@ -30,6 +30,7 @@
   <g:HTMLPanel ui:field="footer">
     <g:Anchor stylePrimaryName="btn-list-navigation" ui:field="browse"></g:Anchor>
     <g:Anchor stylePrimaryName="btn-list-favoris" ui:field="favoris"></g:Anchor>
+    <g:Anchor stylePrimaryName="btn-search" ui:field="search"/>
     <g:Anchor stylePrimaryName="btn-find-contact" ui:field="contact"></g:Anchor>
     <g:Anchor stylePrimaryName="btn-list-task" ui:field="tasks"></g:Anchor>
     <g:Anchor stylePrimaryName="btn-update-tchat" ui:field="tchat" href="chat.jsp" target="_blank"></g:Anchor>

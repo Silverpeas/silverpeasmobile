@@ -135,6 +135,10 @@ public abstract class PageContent extends Composite implements View, NativePrevi
     return PageHistory.getInstance().isVisible(this);
   }
 
+  public boolean requiresImmediateFocus() {
+    return false;
+  }
+
   public boolean canLeave() {
     return true;
   }
