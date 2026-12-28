@@ -82,9 +82,9 @@ public class FavoriteItem extends SelectableItem {
 
   public void setData(MyLinkDTO data) {
     this.data = data;
-    title.setInnerHTML(data.getName());
+    title.setInnerText(data.getName());
     if (!data.getName().equals(data.getDescription())) {
-      desc.setInnerHTML(data.getDescription());
+      desc.setInnerText(data.getDescription() == null ? "" : data.getDescription());
     }
 
     if(data.getUrl().startsWith("/")) {
@@ -102,7 +102,7 @@ public class FavoriteItem extends SelectableItem {
 
   @UiHandler("link")
   protected void startTouch(TouchStartEvent event) {
-    startTouch(event, minimalView);
+    startTouch(event, false);
   }
 
   @UiHandler("link")

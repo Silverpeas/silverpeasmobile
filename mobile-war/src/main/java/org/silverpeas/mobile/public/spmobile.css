@@ -2628,24 +2628,46 @@ form .forms .fields > li:nth-child(even) {
   right: 2px;
   padding: 0;
   margin: 0;
-  width: 10em;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--white);
   z-index: 100;
   list-style-type: none;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.2);
 }
 
-#action-bloc li {
-  padding: 0.2em 0.5em;
-}
-
 #action-bloc a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: .5em .85em;
   text-decoration: none;
   color: var(--main-font-color);
-  line-height: 200%;
-  font-size: 0.9em;
-  display: block;
-  width: 100%;
+  line-height: 1.3;
+  font-size: .9em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#action-bloc .destructive-action a {
+  /* Compensate for the inverted colors of #actions. */
+  filter: invert(1);
+  color: #ff5252;
+}
+
+#action-bloc .destructive-action a::before {
+  content: "";
+  flex: 0 0 24px;
+  height: 24px;
+  margin-right: .5em;
+  background-color: currentColor;
+  -webkit-mask: url(icons/delete.svg) center no-repeat;
+  mask: url(icons/delete.svg) center no-repeat;
 }
 
 #actionsList {
@@ -4364,3 +4386,91 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 #event .ag-response { justify-content: space-between; }
 #event .ag-response input { accent-color: #578523; width: 1.15em; height: 1.15em; vertical-align: middle; }
 #event .ag-response label { padding: .6em .2em; }
+
+/* Personal favorites */
+#header.selection-active h1 { color: var(--main-color); }
+#header.selection-active .back {
+  background: none;
+  mask: none;
+  -webkit-mask: none;
+}
+#header.selection-active .back::before, #header.selection-active .back::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  width: 26px;
+  height: 3px;
+  background: var(--white);
+  transform: rotate(45deg);
+}
+#header.selection-active .back::after { transform: rotate(-45deg); }
+.fav-tools, .fav-editor { padding: .7em; }
+.fav-tools input, .fav-editor input, .fav-editor select, .fav-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid #bbb;
+  background: var(--white);
+  color: var(--black);
+  border-radius: 0;
+  font: inherit;
+  padding: .5em;
+  min-height: 44px;
+}
+.fav-tools input[type=search] {
+  background: var(--white) url(icons/search.svg) no-repeat .6em center;
+  background-size: 24px;
+  padding-left: 2.6em;
+}
+.fav-tools .gwt-Label { padding-top: .6em; }
+.fav-list { list-style: none; margin: 0; padding: 0; }
+.fav-list li { padding: 0; margin: 0; }
+.fav-list button, .fav-editor button {
+  width: 100%;
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 46px;
+  padding: .55em .85em;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  border-radius: 0;
+  text-align: left;
+  box-shadow: none;
+  text-shadow: none;
+  font: inherit;
+  font-weight: bold;
+  color: var(--black);
+  background: var(--main-color);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.fav-list .fav-section::after {
+  content: "";
+  background: url(icons/expand_more.svg) center no-repeat;
+  flex: 0 0 24px;
+  height: 24px;
+  margin-left: auto;
+}
+.fav-list .fav-section[aria-expanded=true]::after { transform: rotate(180deg); }
+.fav-list .fav-row {
+  min-height: 64px;
+  padding-left: 0;
+  font-weight: normal;
+  background: var(--white);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.fav-list .fav-selected { box-shadow: inset 8px 0 var(--main-color); }
+.fav-row .fav-icon { flex: 0 0 3.2em; }
+.fav-row svg { display: block; width: 26px; height: 26px; margin: auto; fill: currentColor; }
+.fav-row .fav-app { color: var(--main-color); }
+.fav-row small { display: block; color: #595959; font-size: .85em; }
+.fav-editor .gwt-Label { margin: .6em 0 .35em; }
+.fav-editor textarea { min-height: 5em; }
+.fav-editor button { justify-content: center; margin-top: 1em; }
+.fav-editor button:disabled { opacity: .55; }
+.fav-editor .fav-remove { color: #b52520; background: var(--white); }

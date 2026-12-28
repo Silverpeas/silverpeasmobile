@@ -29,7 +29,45 @@ import com.google.gwt.i18n.client.Messages;
 public interface FavoritesMessages extends Messages {
   String addToFavoritesContent();
   String favoriteAdded();
-
-  String deleteConfirmation();
-
+  String deleteConfirmation(int count);
+  String deleteOne();
+  String select();
+  String selected(int count);
+  String oneSelected();
+  String cancel();
+  String expand();
+  String collapse();
+  String search();
+  String empty();
+  String none();
+  String results(int count);
+  String oneResult();
+  String external();
+  String create();
+  String manage();
+  String removeCategory();
+  String confirmCategory();
+  String edit();
+  String editTitle();
+  String move();
+  String copy();
+  String copied();
+  String failed();
+  String remove();
+  String name();
+  String description();
+  String category();
+  String address();
+  String invalid();
+  String required();
+  String save();
+  String add();
+  String saved();
+  String space();
+  String application();
+  String folder();
+  String publication();
+  String event();
+  String choose();
+  String partial(int count);
 }

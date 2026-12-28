@@ -34,7 +34,7 @@ import com.google.gwt.user.client.ui.HTMLPanel;
 import org.silverpeas.mobile.client.apps.favorites.events.app.AddFavoriteEvent;
 import org.silverpeas.mobile.client.apps.favorites.resources.FavoritesMessages;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.components.Snackbar;
+
 import org.silverpeas.mobile.client.components.base.ActionItem;
 import org.silverpeas.mobile.client.components.base.ActionsMenu;
 
@@ -68,7 +68,7 @@ public class AddToFavoritesButton extends ActionItem {
     }
 
     @UiHandler("addToFavorites")
-    void displayNotificationPage(ClickEvent event){
+    void addFavorite(ClickEvent event){
         AddFavoriteEvent addEvent = new AddFavoriteEvent();
         addEvent.setDescription(title);
         addEvent.setInstanceId(instanceId);
@@ -76,9 +76,7 @@ public class AddToFavoritesButton extends ActionItem {
         addEvent.setObjectType(contentType);
         EventBus.getInstance().fireEvent(addEvent);
 
-        // hide menu
         ActionsMenu.close(getElement());
-        Snackbar.show(msg.favoriteAdded(), Snackbar.DELAY, Snackbar.INFO);
     }
 
 }

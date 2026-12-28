@@ -30,6 +30,7 @@
   <ui:with field='msg' type='org.silverpeas.mobile.client.resources.ApplicationMessages' />
 
   <g:HTMLPanel styleName="ui-content ui-body-a">
-    <components:UnorderedList ui:field="favorites" stylePrimaryName="ui-listview ui-listview-inset ui-corner-all ui-shadow favoris"></components:UnorderedList>
+    <g:FlowPanel ui:field="tools" styleName="fav-tools"/>
+    <components:UnorderedList ui:field="favorites" stylePrimaryName="favoris fav-list"></components:UnorderedList>
   </g:HTMLPanel>
 </ui:UiBinder> 

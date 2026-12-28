@@ -34,6 +34,16 @@ public class ActionItem extends Composite {
 
   private String id;
   private Command callback;
+  private boolean destructive;
+
+  public ActionItem asDestructive() {
+    destructive = true;
+    return this;
+  }
+
+  boolean isDestructive() {
+    return destructive;
+  }
 
 
   public String getId() {

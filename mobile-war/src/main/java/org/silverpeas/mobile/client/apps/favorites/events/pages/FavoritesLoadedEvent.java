@@ -25,13 +25,16 @@
 package org.silverpeas.mobile.client.apps.favorites.events.pages;
 
 import java.util.List;
+import org.silverpeas.mobile.shared.dto.MyLinkDTO;
+import org.silverpeas.mobile.shared.dto.MyLinkCategoryDTO;
 
 public class FavoritesLoadedEvent extends AbstractFavoritesPagesEvent {
 
-  List favorites;
+  private final List<MyLinkCategoryDTO> categories;
+  private final List<MyLinkDTO> favorites;
 
-  public FavoritesLoadedEvent(List favorites) {
-    super();
+  public FavoritesLoadedEvent(List<MyLinkCategoryDTO> categories, List<MyLinkDTO> favorites) {
+    this.categories = categories;
     this.favorites = favorites;
   }
 
@@ -40,7 +43,6 @@ public class FavoritesLoadedEvent extends AbstractFavoritesPagesEvent {
     handler.onFavoritesLoaded(this);
   }
 
-  public List getFavorites() {
-    return favorites;
-  }
+  public List<MyLinkDTO> getFavorites() { return favorites; }
+  public List<MyLinkCategoryDTO> getCategories() { return categories; }
 }

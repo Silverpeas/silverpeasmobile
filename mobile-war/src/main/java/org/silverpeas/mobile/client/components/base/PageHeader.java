@@ -142,6 +142,11 @@ public class PageHeader extends Composite {
     back.setVisible(visible);
   }
 
+  public void setSelectionLabel(String cancelLabel) {
+    header.setStyleName("selection-active", cancelLabel != null);
+    back.getElement().setAttribute("aria-label", cancelLabel == null ? msg.back() : cancelLabel);
+  }
+
   public void setPageTitle(String title) {
     this.title.setInnerHTML(title);
     adjustTitle();

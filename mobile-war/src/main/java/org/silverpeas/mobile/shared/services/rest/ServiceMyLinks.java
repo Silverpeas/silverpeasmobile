@@ -79,4 +79,30 @@ public class ServiceMyLinks extends AbstractService {
             this::mapMyLinkCategories,
             callback);
   }
+
+  public void updateLink(MyLinkDTO link, RestCallback<MyLinkDTO> callback) {
+    put(PATH + "/" + link.getLinkId().intValue(), Global.JSON.stringify(Js.asAny(link.toJSON())),
+        result -> MyLinkDTO.fromJSON(Js.uncheckedCast(result)), callback);
+  }
+
+  public void saveCategory(MyLinkCategoryDTO category, RestCallback<MyLinkCategoryDTO> callback) {
+    JsPropertyMap<Object> data = JsPropertyMap.of();
+    data.set("name", category.getName());
+    data.set("description", category.getDescription());
+    String path = PATH + "/categories";
+    if (category.getCatId() == null) {
+      post(path, Global.JSON.stringify(Js.asAny(data)),
+          result -> MyLinkCategoryDTO.fromJSON(Js.uncheckedCast(result)), callback);
+    } else {
+      data.set("catId", category.getCatId());
+      data.set("position", category.getPosition());
+      data.set("userId", category.getUserId());
+      put(path + "/" + category.getCatId().intValue(), Global.JSON.stringify(Js.asAny(data)),
+          result -> MyLinkCategoryDTO.fromJSON(Js.uncheckedCast(result)), callback);
+    }
+  }
+
+  public void deleteCategory(int id, RestCallback<Void> callback) {
+    delete(PATH + "/categories/" + id, null, result -> null, callback);
+  }
 }

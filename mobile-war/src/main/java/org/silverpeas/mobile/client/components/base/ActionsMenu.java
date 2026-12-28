@@ -99,11 +99,19 @@ public class ActionsMenu  extends Composite {
     }
 
     public void addAction(ActionItem action) {
+        ActionItem firstDestructive = null;
         for (int i = 0; i < listActions.getWidgetCount(); i++) {
           ActionItem act = (ActionItem) listActions.getWidget(i);
           if (act.getId().equals(action.getId())) return;
+          if (firstDestructive == null && act.isDestructive()) firstDestructive = act;
         }
         listActions.add(action);
+        if (action.isDestructive()) {
+          action.addStyleName("destructive-action");
+        } else if (firstDestructive != null) {
+          listActions.getElement().insertBefore(listActions.getElement().getLastChild(),
+              firstDestructive.getElement());
+        }
         action.setVisible(false);
         show();
     }
