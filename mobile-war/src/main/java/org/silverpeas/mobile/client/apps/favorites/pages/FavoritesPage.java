@@ -30,6 +30,7 @@ import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.dom.client.*;
+import com.google.gwt.storage.client.Storage;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
@@ -69,6 +70,9 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
   @UiField UnorderedList favorites;
   @UiField FlowPanel tools;
   private final TextBox search = new TextBox();
+  private final Button toggleAll = new Button();
+  private final Set<Integer> visibleGroups = new HashSet<>();
+  private final String foldedKey = "favorites.folded." + SpMobil.getUser().getId();
   private final Label status = new Label();
   private final Set<Integer> selected = new HashSet<>();
   private final Set<Integer> folded = new HashSet<>();
@@ -91,6 +95,14 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       render();
     });
     tools.add(search);
+    restoreFolded();
+    toggleAll.setStyleName("fav-toggle-all");
+    toggleAll.addClickHandler(e -> {
+      if (collapsed().containsAll(visibleGroups)) collapsed().removeAll(visibleGroups);
+      else collapsed().addAll(visibleGroups);
+      foldingChanged();
+    });
+    tools.add(toggleAll);
     status.getElement().setAttribute("role", "status");
     tools.add(status);
     EventBus.getInstance().addHandler(AbstractFavoritesPagesEvent.TYPE, this);
@@ -108,6 +120,7 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
     categories.addAll(event.getCategories());
     groups.clear();
     for (MyLinkCategoryDTO category : categories) groups.put(id(category.getCatId()), new ArrayList<>());
+    folded.retainAll(groups.keySet());
     links = event.getFavorites();
     for (MyLinkDTO link : links) {
       List<MyLinkDTO> group = groups.get(id(link.getCategoryId()));
@@ -125,9 +138,53 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
     return search.getText().trim().isEmpty() ? folded : searchFolded;
   }
 
+  private void restoreFolded() {
+    try {
+      Storage storage = Storage.getLocalStorageIfSupported();
+      String saved = storage == null ? null : storage.getItem(foldedKey);
+      if (saved == null || saved.isEmpty()) return;
+      for (String key : saved.split(",")) {
+        try {
+          folded.add(Integer.valueOf(key));
+        } catch (NumberFormatException ignored) {
+          // Ignore invalid category identifiers.
+        }
+      }
+    } catch (RuntimeException ignored) {
+      // Storage can be disabled by the browser.
+    }
+  }
+
+  private void foldingChanged() {
+    if (collapsed() == folded) {
+      try {
+        Storage storage = Storage.getLocalStorageIfSupported();
+        if (storage != null) {
+          StringBuilder saved = new StringBuilder();
+          for (Integer key : folded) {
+            if (saved.length() > 0) saved.append(',');
+            saved.append(key);
+          }
+          storage.setItem(foldedKey, saved.toString());
+        }
+      } catch (RuntimeException ignored) {
+        // Keep the in-memory state when storage is unavailable.
+      }
+    }
+    render();
+  }
+
+  private void updateToggle() {
+    toggleAll.setVisible(!isSelectionMode() && visibleGroups.size() > 1);
+    boolean expand = collapsed().containsAll(visibleGroups);
+    toggleAll.setText(expand ? msg.expand() : msg.collapse());
+    toggleAll.setStyleDependentName("expand", expand);
+  }
+
   private void render() {
     if (!ready) return;
     favorites.clear();
+    visibleGroups.clear();
     String query = search.getText().trim().toLowerCase();
     int total = 0;
     for (MyLinkCategoryDTO category : categories) {
@@ -140,6 +197,7 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
         }
       }
       if (matches.isEmpty()) continue;
+      visibleGroups.add(key);
       total += matches.size();
       boolean open = !collapsed().contains(key);
       Button bar = new Button();
@@ -154,11 +212,12 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       bar.addClickHandler(e -> {
         if (open) collapsed().add(key);
         else collapsed().remove(key);
-        render();
+        foldingChanged();
       });
       favorites.add(bar);
       if (open) for (MyLinkDTO link : matches) favorites.add(new Row(link, updateCount));
     }
+    updateToggle();
     status.setText(links.isEmpty() ? msg.empty() : query.isEmpty() ? "" :
         total == 0 ? msg.none() : total == 1 ? msg.oneResult() : msg.results(total));
     status.setVisible(!status.getText().isEmpty());
@@ -329,6 +388,7 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
     header.closeMenuQVF();
     header.setSelectionLabel(isSelectionMode() ? msg.cancel() : null);
     search.setEnabled(!isSelectionMode());
+    updateToggle();
     int count = selected.size();
     if (!isSelectionMode()) {
       if (!links.isEmpty()) addActionMenu(new MenuEntry("select", msg.select(), () -> {
@@ -339,10 +399,6 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       addActionMenu(new MenuEntry("create", msg.create(), () -> FavoriteEditor.category(categories, false)));
       if (categories.size() > 1) {
         addActionMenu(new MenuEntry("manage", msg.manage(), () -> FavoriteEditor.category(categories, true)));
-      }
-      if (!links.isEmpty()) {
-        addActionMenu(new MenuEntry("expand", msg.expand(), () -> { collapsed().clear(); render(); }));
-        addActionMenu(new MenuEntry("collapse", msg.collapse(), () -> { collapsed().addAll(groups.keySet()); render(); }));
       }
       setPageTitle(app.favorites().asString());
       return;

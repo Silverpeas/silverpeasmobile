@@ -4419,12 +4419,28 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
   padding: .5em;
   min-height: 44px;
 }
+.fav-tools {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+}
 .fav-tools input[type=search] {
+  min-width: 0;
   background: var(--white) url(icons/search.svg) no-repeat .6em center;
   background-size: 24px;
   padding-left: 2.6em;
 }
-.fav-tools .gwt-Label { padding-top: .6em; }
+.fav-tools .fav-toggle-all {
+  display: block; width: 44px; min-height: 44px; padding: 0; margin: 0 0 0 .45em;
+  border: 0; border-radius: 0; background: transparent; color: var(--black);
+  font: inherit; white-space: nowrap; overflow: hidden; text-indent: 100%; position: relative;
+  box-shadow: none; text-shadow: none; cursor: pointer;
+}
+.fav-toggle-all::before {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; background-color: currentColor;
+  -webkit-mask: url(icons/favorites_fold.svg) center / contain no-repeat;
+  mask: url(icons/favorites_fold.svg) center / contain no-repeat;
+}
+.fav-toggle-all-expand::before { transform: rotate(180deg); }
+.fav-tools .gwt-Label { grid-column: 1 / -1; padding-top: .6em; }
 .fav-list { list-style: none; margin: 0; padding: 0; }
 .fav-list li { padding: 0; margin: 0; }
 .fav-list button, .fav-editor button {
