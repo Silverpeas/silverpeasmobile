@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.shared.services.rest;
 
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import elemental2.core.Global;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
@@ -38,7 +39,7 @@ import java.util.List;
  */
 public class ServiceMyLinks extends AbstractService {
 
-  public final static String PATH = "/silverpeas/services/mylinks";
+  public final static String PATH = ApplicationContext.path() + "/services/mylinks";
 
   public void addLink(MyLinkDTO newLink, RestCallback<MyLinkDTO> callback) {
     post(PATH,

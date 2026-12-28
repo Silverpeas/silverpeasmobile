@@ -32,7 +32,7 @@
     <g:HTMLPanel styleName="dir-search">
       <g:HTML ui:field="searchIcon"/>
       <g:TextBox ui:field="filter"/>
-      <g:Button ui:field="clear" styleName="dir-clear">×</g:Button>
+      <g:Button ui:field="clear" styleName="dir-clear"></g:Button>
     </g:HTMLPanel>
     <g:Label ui:field="summary" styleName="dir-summary"/>
     <components:UnorderedList ui:field="list" styleName="dir-list"/>

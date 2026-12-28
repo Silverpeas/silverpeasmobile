@@ -93,6 +93,7 @@ public class ContactsPage extends PageContent implements ContactsPagesEventHandl
     filter.getElement().setAttribute("placeholder", msg.search());
     filter.getElement().setAttribute("aria-label", msg.search());
     filter.getElement().setAttribute("enterkeyhint", "search");
+    clear.setHTML(icons.directoryClear().getText());
     clear.getElement().setAttribute("aria-label", msg.clearSearch());
     clear.addClickHandler(e -> {
       filter.setText("");

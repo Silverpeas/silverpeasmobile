@@ -53,19 +53,19 @@ public class LinksManager {
   }
 
   public static String createApplicationPermalink(String instanceId) {
-    return "/silverpeas/Component/" + instanceId;
+    return ApplicationContext.path() + "/Component/" + instanceId;
   }
 
   public static String createAlbumPermalink(String instanceId, String id) {
-    return "/silverpeas/Topic/"+id+"?ComponentId=" + instanceId;
+    return ApplicationContext.path() + "/Topic/"+id+"?ComponentId=" + instanceId;
   }
 
   public static String createMediaPermalink(String id) {
-    return "/silverpeas/Media/"+id;
+    return ApplicationContext.path() + "/Media/"+id;
   }
   public static void processLink(HyperLinkDTO hyperLinkDTO) {
     String url = hyperLinkDTO.getUrl();
-    if(sameContext(url)) {
+    if (ApplicationContext.contains(url)) {
       String shortcutContentType = "";
       String shortcutContentRole = null;
       String shortcutAppId = null;
@@ -96,7 +96,7 @@ public class LinksManager {
         eventGoApp.setInstanceId(shortcutContentId);
         EventBus.getInstance().fireEvent(eventGoApp);
         return;
-      } else if (url.contains("/silverpeas/Rdirectory/jsp/Main")) {
+      } else if (url.contains("/Rdirectory/jsp/Main")) {
         String type = "";
         String filter = "";
         if (url.contains("GroupIds=")) {
@@ -129,17 +129,6 @@ public class LinksManager {
       return;
     }
     openExternalLink(url, hyperLinkDTO.getOpenNewWindow(), hyperLinkDTO.getInternalLink());
-  }
-
-  private static boolean sameContext(String url) {
-    String context = Window.Location.getHref();
-    int i = context.indexOf("#");
-    if (i >= 0) {
-      context = context.substring(0, i);
-    }
-    context = context.replaceAll(Window.Location.getPath(), "") + "/silverpeas";
-
-    return ((url.startsWith("/") || url.startsWith(context)));
   }
 
   public static void openExternalLink(String url, boolean openNewWindow, boolean internalLink) {

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.favorites.pages;
 
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Document;
@@ -378,12 +379,7 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
   }
 
   private void copy(MyLinkDTO link) {
-    String url = text(link.getUrl());
-    if (url.startsWith("/")) {
-      url = Window.Location.getProtocol() + "//" + Window.Location.getHost() +
-          (url.startsWith("/silverpeas/") ? "" : "/silverpeas") + url;
-    }
-    copyValue(url);
+    copyValue(ApplicationContext.absoluteLink(text(link.getUrl())));
     exitSelection();
   }
 

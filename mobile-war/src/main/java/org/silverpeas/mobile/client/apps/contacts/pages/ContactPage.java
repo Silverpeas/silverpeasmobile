@@ -50,15 +50,8 @@ public class ContactPage extends PageContent {
   private static final Binder BINDER = GWT.create(Binder.class);
   private final ContactsMessages msg = GWT.create(ContactsMessages.class);
   private final ApplicationResources icons = GWT.create(ApplicationResources.class);
-  private static final String MAIL = svg("M2 4h20v16H2z M3 6l9 7 9-7v2l-9 7-9-7z");
-  private static final String BELL = svg("M10 3a2 2 0 0 1 4 0c4 1 5 4 5 8v4l2 2v1H3v-1l2-2v-4c0-4 1-7 5-8M9 20h6a3 3 0 0 1-6 0");
-  private static final String COPY = svg("M3 2h13v2H5v13H3z M7 6h14v16H7z M9 8v12h10V8z");
   @UiField FlowPanel identity, actions, choices;
   @UiField UnorderedList fields;
-
-  private static String svg(String path) {
-    return "<svg viewBox='0 0 24 24' aria-hidden='true'><path fill-rule='evenodd' d='" + path + "'/></svg>";
-  }
 
   public ContactPage() {
     initWidget(BINDER.createAndBindUi(this));
@@ -111,10 +104,10 @@ public class ContactPage extends PageContent {
       else details.add(p);
     }
     if (!phones.isEmpty()) actions.add(ContactItem.call(phones, choices, true));
-    if (!email.isEmpty()) link(MAIL, msg.emailAction(), "mailto:" + email);
+    if (!email.isEmpty()) link(icons.directoryMail().getText(), msg.emailAction(), "mailto:" + email);
     if (!mobile.isEmpty()) link(icons.sms().getText(), msg.sms(), "sms:" + mobile.replaceAll("[ ().-]", ""));
     if (!external && !user.getId().equals(SpMobil.getUser().getId())) {
-      Button notify = new Button(caption(BELL, msg.notifyUser()));
+      Button notify = new Button(caption(icons.directoryBell().getText(), msg.notifyUser()));
       notify.addClickHandler(e -> NotificationSenderPage.openForContact(user, msg.sendNotification()));
       actions.add(notify);
     }
@@ -167,7 +160,7 @@ public class ContactPage extends PageContent {
     String label = text(property.getLabel()).isEmpty() ? property.getKey() : property.getLabel();
     item.setData(label, property);
     if (!text(property.getHref()).isEmpty()) {
-      Button copy = new Button(COPY);
+      Button copy = new Button(icons.directoryCopy().getText());
       copy.getElement().setAttribute("aria-label", msg.copy() + " " + label);
       copy.addClickHandler(e -> copyValue(property.getValue()));
       item.setContent(copy);

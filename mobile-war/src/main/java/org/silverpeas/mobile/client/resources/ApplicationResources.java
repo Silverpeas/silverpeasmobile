@@ -202,5 +202,20 @@ public interface ApplicationResources extends ClientBundle {
   @Source("icons/apps/orgchartgroup.svg")
   @DataResource.MimeType("image/svg+xml")
   TextResource orgchartGroup();
-}
 
+  @Source("icons/directory/mail.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource directoryMail();
+
+  @Source("icons/directory/bell.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource directoryBell();
+
+  @Source("icons/directory/copy.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource directoryCopy();
+
+  @Source("icons/directory/clear.svg")
+  @DataResource.MimeType("image/svg+xml")
+  TextResource directoryClear();
+}
