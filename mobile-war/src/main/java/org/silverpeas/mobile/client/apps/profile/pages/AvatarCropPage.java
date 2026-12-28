@@ -51,7 +51,7 @@ public final class AvatarCropPage extends PageContent {
     setPageTitle(msg.cropTitle());
     panel.add(new HTML("<canvas></canvas>"));
     panel.add(new Label(msg.cropHelp()));
-    HTML zoom = new HTML("<button type='button'></button><input type='range' min='1' step='0.01' value='1'><button type='button'></button>");
+    HTML zoom = new HTML("<button type='button'></button><input type='range' min='1' value='1'><button type='button'></button>");
     zoom.setStyleName("crop-zoom");
     zoom.getElement().getFirstChildElement().setAttribute("aria-label", msg.zoomOut());
     zoom.getElement().getElementsByTagName("button").getItem(1).setAttribute("aria-label", msg.zoomIn());
@@ -68,7 +68,8 @@ public final class AvatarCropPage extends PageContent {
     save.addClickHandler(e -> save());
     panel.add(save);
     init(input, panel.getElement(), (int) setting("avatar.crop.size", 512, 96, 2048),
-        setting("avatar.crop.quality", .9, .1, 1), setting("avatar.crop.maxZoom", 4, 2, 10));
+        setting("avatar.crop.quality", .9, .1, 1), setting("avatar.crop.maxZoom", 4, 2, 10),
+        setting("avatar.crop.zoomIncrement", .25, .001, 1), setting("avatar.crop.zoomStep", .01, .001, 1));
   }
 
   private static double setting(String key, double fallback, double min, double max) {
@@ -118,7 +119,8 @@ public final class AvatarCropPage extends PageContent {
     super.stop();
   }
 
-  private native void init(Element input, Element root, int size, double quality, double maxZoom) /*-{
+  private native void init(Element input, Element root, int size, double quality, double maxZoom,
+      double zoomIncrement, double zoomStep) /*-{
     var self = this, file = input.files[0], url = $wnd.URL.createObjectURL(file);
     input.value = '';
     var image = new $wnd.Image(), canvas = root.querySelector('canvas');
@@ -126,6 +128,7 @@ public final class AvatarCropPage extends PageContent {
     var pointers = {}, angle = 0, x = 0, y = 0, zoom = 1, ready = false;
     var request, stopped = false;
     slider.max = maxZoom;
+    slider.step = zoomStep;
     canvas.width = canvas.height = size;
     var ctx = canvas.getContext('2d');
     function finish(code) {
@@ -159,8 +162,8 @@ public final class AvatarCropPage extends PageContent {
     }
     function center(value) { change(value, 0, 0, 0, 0); }
     slider.oninput = function() { center(Number(slider.value)); };
-    slider.previousElementSibling.onclick = function() { center(zoom - .25); };
-    slider.nextElementSibling.onclick = function() { center(zoom + .25); };
+    slider.previousElementSibling.onclick = function() { center(zoom - zoomIncrement); };
+    slider.nextElementSibling.onclick = function() { center(zoom + zoomIncrement); };
     root.querySelector('.crop-rotate').onclick = function() {
       var old = x;
       x = -y;
