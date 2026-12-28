@@ -35,14 +35,15 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.ui.*;
+import com.google.gwt.user.datepicker.client.CalendarUtil;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.agenda.events.app.*;
 import org.silverpeas.mobile.client.apps.agenda.events.pages.*;
 import org.silverpeas.mobile.client.apps.agenda.pages.widgets.*;
 import org.silverpeas.mobile.client.apps.agenda.resources.AgendaMessages;
 import org.silverpeas.mobile.client.apps.notifications.pages.widgets.NotifyButton;
-import org.silverpeas.mobile.client.common.DateUtil;
 import org.silverpeas.mobile.client.common.EventBus;
+import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.common.PublicationContentHelper;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.attachments.Attachment;
@@ -71,6 +72,10 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
 
   @UiField
   HeadingElement header;
+  @UiField DivElement summary, placeRow, descriptionBlock;
+  @UiField SpanElement calendarName;
+  @UiField HTMLPanel response;
+  @UiField RadioButton accept, maybe, decline;
   @UiField
   ParagraphElement description;
 
@@ -94,23 +99,17 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
   private ReminderDTO reminderDTO;
   private ApplicationInstanceDTO instance;
 
-  private DateTimeFormat dtf = DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mmZZZ");
-  private DateTimeFormat df = DateTimeFormat.getFormat("yyyy-MM-dd");
-
-  private DateTimeFormat displayDf = DateTimeFormat.getFormat("dd/MM/yyyy");
-  private DateTimeFormat displayDtf = DateTimeFormat.getFormat("HH:mm");
+  private final AgendaFormats formats;
 
   private NotifyButton notification = new NotifyButton();
   private AddReminderButton addReminder = new AddReminderButton();
-  private AcceptParticipationButton participation = new AcceptParticipationButton();
-  private RejectParticipationButton rejectParticipation = new RejectParticipationButton();
-  private TentativeParticipationButton tentativeParticipation = new TentativeParticipationButton();
 
   interface EventPageUiBinder extends UiBinder<Widget, EventPage> {
   }
 
   public EventPage() {
     msg = GWT.create(AgendaMessages.class);
+    formats = new AgendaFormats(msg);
     setPageTitle(msg.titleEvent());
     initWidget(uiBinder.createAndBindUi(this));
     container.getElement().setId("event");
@@ -120,6 +119,10 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
     EventBus.getInstance().addHandler(AbstractEventPagesEvent.TYPE, this);
   }
 
+  void setCalendarColor(String color) {
+    summary.getStyle().setBorderColor(color);
+  }
+
   public void setData(ApplicationInstanceDTO instance, CalendarEventDTO event, CalendarDTO calendar) {
     EventBus.getInstance().fireEvent(new RemindersLoadEvent(event));
     EventBus.getInstance().fireEvent(new AttachmentsLoadEvent(event));
@@ -127,47 +130,27 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
     this.calendar = calendar;
     this.instance = instance;
 
-    participation.setEvent(event);
-    rejectParticipation.setEvent(event);
-    tentativeParticipation.setEvent(event);
+    calendarName.setInnerText(calendar.getTitle());
 
-    // title and description
-    setPageTitle(calendar.getTitle());
+    if (event.getDescription() == null || event.getDescription().isEmpty()) {
+      descriptionBlock.getStyle().setDisplay(Style.Display.NONE);
+    }
     header.setInnerText(event.getTitle());
     description.setInnerText(event.getDescription());
 
     // location
     if (event.getLocation() == null || event.getLocation().isEmpty()) {
-      location.getStyle().setDisplay(Style.Display.NONE);
+      placeRow.getStyle().setDisplay(Style.Display.NONE);
     } else {
       location.getStyle().setDisplay(Style.Display.BLOCK);
       location.setInnerText(event.getLocation());
     }
 
-
-
-    if (event.isOnAllDay()) {
-      Date start = df.parse(event.getStartDate());
-      Date end = df.parse(event.getEndDate());
-      end = DateUtil.addDays(end, -1);
-      if (DateUtil.isSameDate(start, end)) {
-        dateEvent.setInnerText(displayDf.format(start));
-      } else {
-        dateEvent.setInnerText(msg.from() + " " + displayDf.format(start) + " " + msg.toDay() + " " + displayDf.format(end));
-      }
-    } else {
-      Date start = dtf.parse(event.getStartDate());
-      Date end = dtf.parse(event.getEndDate());
-      String st = displayDf.format(start);
-      String en = displayDf.format(end);
-      if (st.equals(en)) {
-        dateEvent.setInnerText(
-            st + " " + msg.to() + " " + displayDtf.format(start) + " - " + displayDtf.format(end));
-      } else {
-        dateEvent.setInnerText(
-            st + " " + msg.to() + " " + displayDtf.format(start) + " " + msg.toDay() + " " + en + " " + msg.to() + " " + displayDtf.format(end));
-      }
-    }
+    DateTimeFormat parser = event.isOnAllDay() ? AgendaFormats.DATE : AgendaFormats.TIMESTAMP;
+    Date start = parser.parse(event.getStartDate());
+    Date end = parser.parse(event.getEndDate());
+    if (event.isOnAllDay()) CalendarUtil.addDaysToDate(end, -1);
+    dateEvent.setInnerText(formats.range(event.isOnAllDay(), start, end));
 
     // link
     for (CalendarEventAttributeDTO attr : event.getAttributes()) {
@@ -204,19 +187,21 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
           repeat.setInnerText("" + event.getRecurrence().getCount());
         }
       } else {
-        Date end = df.parse(event.getRecurrence().getEndDate());
-        repeat.setInnerText(displayDf.format(end));
+        Date until = AgendaFormats.DATE.parse(event.getRecurrence().getEndDate());
+        repeat.setInnerText(formats.date.format(until));
       }
     }
 
+    if (event.getAttendees().isEmpty()) {
+      attendees.getElement().getParentElement().getStyle().setDisplay(Style.Display.NONE);
+    }
     for (CalendarEventAttendeeDTO attendee : event.getAttendees()) {
       if (attendee.getId().equals(SpMobil.getUser().getId())) {
-        addActionMenu(participation);
-        addActionMenu(rejectParticipation);
-        addActionMenu(tentativeParticipation);
-        participation.setVisible(!attendee.getParticipationStatus().equals(ParticipationStatusDTO.ACCEPTED));
-        rejectParticipation.setVisible(!attendee.getParticipationStatus().equals(ParticipationStatusDTO.DECLINED));
-        tentativeParticipation.setVisible(!attendee.getParticipationStatus().equals(ParticipationStatusDTO.TENTATIVE));
+        response.setVisible(true);
+        updateAnswer(attendee.getParticipationStatus());
+        accept.addClickHandler(e -> answer(ParticipationStatusDTO.ACCEPTED));
+        maybe.addClickHandler(e -> answer(ParticipationStatusDTO.TENTATIVE));
+        decline.addClickHandler(e -> answer(ParticipationStatusDTO.DECLINED));
       }
 
       AttendeeItem item = new AttendeeItem();
@@ -236,50 +221,49 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
 
   @Override
   public void onRemindersLoaded(final RemindersLoadedEvent event) {
+    reminderDurations.clear();
+    for (String duration : event.getDurations()) {
+      reminderDurations.addItem(formatDuration(duration), duration);
+    }
     if (event.getDurations().isEmpty()) {
       removeActionMenu(addReminder);
-    }
-    for (String duration : event.getDurations()) {
-      String durationLabel = "";
-      if (duration.equals("0MINUTE")) {
-        durationLabel = msg.ATTIME();
-      } else if(duration.equals("15MINUTE")) {
-        durationLabel = msg.MINUTES("15");
-      } else if(duration.equals("30MINUTE")) {
-        durationLabel = msg.MINUTES("30");
-      } else if(duration.equals("1HOUR")) {
-        durationLabel = msg.HOUR();
-      } else if(duration.equals("2HOUR")) {
-        durationLabel = msg.HOURS("2");
-      } else if(duration.equals("1DAY")) {
-        durationLabel = msg.OneDAY();
-      } else if(duration.equals("2DAY")) {
-        durationLabel = msg.TwoDay();
-      } else if(duration.equals("1WEEK")) {
-        durationLabel = msg.OneWeek();
-      }
-      reminderDurations.addItem(durationLabel, duration);
-    }
-
-    if (event.getDurations().isEmpty()) {
       reminder.getStyle().setDisplay(Style.Display.NONE);
+    } else if (!event.getReminders().isEmpty()) {
+      reminderDTO = event.getReminders().get(0);
+      selectDuration(reminderDTO.getDuration() + reminderDTO.getTimeUnit().name());
+      reminder.getStyle().clearDisplay();
     } else {
-      if (!event.getReminders().isEmpty()) {
-        ReminderDTO r = event.getReminders().get(0);
-        this.reminderDTO = r;
+      reminder.getStyle().setDisplay(Style.Display.NONE);
+      addReminder.setVisible(true);
+    }
+  }
 
-        String duration = r.getDuration() + r.getTimeUnit().name();
-        for (int i = 0; i < reminderDurations.getItemCount(); i++) {
-          if (reminderDurations.getValue(i).equals(duration)) {
-            reminderDurations.setSelectedIndex(i);
-            break;
-          }
-        }
-        reminder.getStyle().setDisplay(Style.Display.BLOCK);
-      } else {
-        reminder.getStyle().setDisplay(Style.Display.NONE);
-        addReminder.setVisible(true);
+  private void selectDuration(String duration) {
+    for (int i = 0; i < reminderDurations.getItemCount(); i++) {
+      if (duration.equals(reminderDurations.getValue(i))) {
+        reminderDurations.setSelectedIndex(i);
+        return;
       }
+    }
+    // Core can exclude the preferred delay when the event is about to start.
+    reminderDurations.setSelectedIndex(0);
+  }
+
+  private String formatDuration(String duration) {
+    String[] parts = decodeDuration(duration);
+    String amount = parts[0];
+    if ("0".equals(amount)) return msg.ATTIME();
+    boolean single = "1".equals(amount);
+    switch (TimeUnitDTO.valueOf(parts[1])) {
+      case MILLISECOND: return msg.beforeMilliseconds(amount);
+      case SECOND: return msg.beforeSeconds(amount);
+      case MINUTE: return msg.beforeMinutes(amount);
+      case HOUR: return msg.beforeHours(amount);
+      case DAY: return single ? msg.beforeDay() : msg.beforeDays(amount);
+      case WEEK: return single ? msg.beforeWeek() : msg.beforeWeeks(amount);
+      case MONTH: return single ? msg.beforeMonth() : msg.beforeMonths(amount);
+      case YEAR: return single ? msg.beforeYear() : msg.beforeYears(amount);
+      default: throw new IllegalArgumentException(duration);
     }
   }
 
@@ -303,11 +287,11 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
 
   @Override
   public void onRemindersAdding(final RemindersAddingEvent remindersAddingEvent) {
-    if (this.isVisible()) {
-      reminder.getStyle().setDisplay(Style.Display.BLOCK);
+    if (this.isVisible() && reminderDurations.getItemCount() > 0) {
+      reminder.getStyle().clearDisplay();
 
-      reminderDurations.setSelectedIndex(1);
-      String[] d = decodeDuration();
+      selectDuration(ResourcesManager.getParam("calendar.default.reminder"));
+      String[] d = decodeDuration(reminderDurations.getSelectedValue());
 
       ReminderDTO dto = new ReminderDTO();
       dto.setDuration(Integer.parseInt(d[0]));
@@ -318,7 +302,6 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
       dto.setCanBeModified(true);
       dto.setcProperty("NEXT_START_DATE_TIME");
       dto.setcId(instance.getId() + ":CalendarEvent:" + this.event.getEventId());
-
 
       this.reminderDTO = dto;
       EventBus.getInstance().fireEvent(new ReminderCreateEvent(this.event, this.reminderDTO));
@@ -334,21 +317,7 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
 
   @Override
   public void onParticipationUpdated(final ParticipationUpdatedEvent event) {
-    // update actions menu
-    if (event.getStatus().equals(ParticipationStatusDTO.ACCEPTED)) {
-      participation.setVisible(false);
-      tentativeParticipation.setVisible(true);
-      rejectParticipation.setVisible(true);
-    } else if (event.getStatus().equals(ParticipationStatusDTO.TENTATIVE)) {
-      participation.setVisible(true);
-      tentativeParticipation.setVisible(false);
-      rejectParticipation.setVisible(true);
-    } else if (event.getStatus().equals(ParticipationStatusDTO.DECLINED)) {
-      participation.setVisible(true);
-      tentativeParticipation.setVisible(true);
-      rejectParticipation.setVisible(false);
-    }
-
+    updateAnswer(event.getStatus());
     // update status
     Iterator<Widget> it = attendees.iterator();
     while (it.hasNext()) {
@@ -359,6 +328,24 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
           data.setParticipationStatus(event.getStatus());
           ((AttendeeItem)w).setData(data);
         }
+      }
+    }
+  }
+
+  private void updateAnswer(ParticipationStatusDTO status) {
+    accept.setValue(status == ParticipationStatusDTO.ACCEPTED);
+    maybe.setValue(status == ParticipationStatusDTO.TENTATIVE);
+    decline.setValue(status == ParticipationStatusDTO.DECLINED);
+  }
+
+  private void answer(ParticipationStatusDTO status) {
+    for (CalendarEventAttendeeDTO attendee : event.getAttendees()) {
+      if (attendee.getId().equals(SpMobil.getUser().getId())) {
+        updateAnswer(attendee.getParticipationStatus());
+        if (attendee.getParticipationStatus() != status) {
+          EventBus.getInstance().fireEvent(new ParticipationEvent(status, event));
+        }
+        break;
       }
     }
   }
@@ -376,16 +363,16 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
 
   @UiHandler("reminderDurations")
   protected  void changeReminderDuration(ChangeEvent event) {
-    String[] d = decodeDuration();
+    String[] d = decodeDuration(reminderDurations.getSelectedValue());
     this.reminderDTO.setDuration(Integer.parseInt(d[0]));
     this.reminderDTO.setTimeUnit(TimeUnitDTO.valueOf(d[1]));
     EventBus.getInstance().fireEvent(new ReminderUpdateEvent(this.event, this.reminderDTO));
   }
 
-  private String[] decodeDuration() {
+  private String[] decodeDuration(String duration) {
     String[] result = new String[2];
     RegExp regExp = RegExp.compile("(\\d+)(.*)$");
-    MatchResult r = regExp.exec(reminderDurations.getSelectedValue());
+    MatchResult r = regExp.exec(duration);
     result[0] = r.getGroup(1);
     result[1] = r.getGroup(2);
     return result;
@@ -394,7 +381,6 @@ public class EventPage  extends PageContent implements EventPagesEventHandler {
   public static void showContent(String eventId, String appId, String title) {
     PublicationContentHelper.showContent(eventId, appId, title);
   }
-
 
   @Override
   public void stop() {

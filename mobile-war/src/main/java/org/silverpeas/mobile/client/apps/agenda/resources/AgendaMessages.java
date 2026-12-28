@@ -30,10 +30,6 @@ public interface AgendaMessages extends Messages {
   String title();
   String titleEvent();
 
-  String to();
-  String toDay();
-  String from();
-
   String content();
   String delete();
   String add();
@@ -45,7 +41,6 @@ public interface AgendaMessages extends Messages {
 
   String NEVER();
 
-
   String AWAITING();
   String ACCEPTED();
   String DECLINED();
@@ -53,24 +48,25 @@ public interface AgendaMessages extends Messages {
 
   String ATTIME();
 
-  String HOUR();
-  String HOURS(String number);
-  String MINUTES(String number);
-  String OneDAY();
-  String TwoDay();
-  String OneWeek();
+  String beforeMilliseconds(String amount);
+  String beforeSeconds(String amount);
+  String beforeMinutes(String amount);
+  String beforeHours(String amount);
+  String beforeDay();
+  String beforeDays(String amount);
+  String beforeWeek();
+  String beforeWeeks(String amount);
+  String beforeMonth();
+  String beforeMonths(String amount);
+  String beforeYear();
+  String beforeYears(String amount);
 
   String addReminder();
-  String acceptParticipation();
 
   String participants();
-  String rejectParticipation();
-  String tentativeParticipation();
 
   String weekFilter();
-  String mouthFilter();
-
-  String weekTitle(String number);
+  String monthFilter();
 
   String january();
   String february();
@@ -93,9 +89,6 @@ public interface AgendaMessages extends Messages {
   String saturday();
   String sunday();
 
-  String noEvent();
-
-  String the();
   String create();
 
   String newtitleEvent();
@@ -120,6 +113,29 @@ public interface AgendaMessages extends Messages {
   String frequencyNone();
   String frequencyDay();
   String frequencyWeek();
-  String frequencyMouth();
+  String frequencyMonth();
   String frequencyYear();
+  String planning();
+  String today();
+  String previousPeriod();
+  String nextPeriod();
+  String emptyPeriod();
+  String allCalendars();
+  String dayLong();
+  String myParticipation();
+  String maybe();
+  String place();
+  String reminderLabel();
+  String intervalLabel();
+  String untilLabel();
+
+  String datePattern();
+  String timePattern();
+  String endOfDay();
+  String dayHeading(String weekday, String day, String month);
+  String monthHeading(String month, String year);
+  String dayCount(String day, String count);
+  String dateRange(String start, String end);
+  String timedDay(String day, String startTime, String endTime);
+  String timedRange(String start, String startTime, String end, String endTime);
 }

@@ -97,6 +97,17 @@ public class CalendarDTO {
         this.ownerName = ownerName;
     }
 
+    /** An aggregated calendar can belong to a different component than the current one. */
+    public String getComponentInstanceId(String fallback) {
+        if (uri == null || id == null) return fallback;
+        String path = uri.split("[?#]", 2)[0];
+        if (path.endsWith("/")) path = path.substring(0, path.length() - 1);
+        int end = path.lastIndexOf('/');
+        if (end <= 0 || !path.substring(end + 1).equals(id)) return fallback;
+        int start = path.lastIndexOf('/', end - 1) + 1;
+        return start < end ? path.substring(start, end) : fallback;
+    }
+
     public String getUri() {
         return uri;
     }

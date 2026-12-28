@@ -2899,152 +2899,7 @@ a.popin-btn {
   clear: both;
 }
 
-/* EVENT LIST */
-.ui-control-controls a {
-  display: inline-block;
-  padding: 8px;
-  font-size: 0.9em
-}
-
-.ui-control-controls a:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.ui-control-controls a:last-child {
-  border-radius: 0 6px 6px 0;
-}
-
-.ui-control-horizontal .ui-control-controls {
-  display: inline-block;
-}
-
-.ui-control-horizontal .select-calendar {
-  float: right;
-  text-align: right;
-}
-
-.ui-control-horizontal .select-calendar select {
-  max-width: 13em;
-  font-size: 0.9em;
-  font-weight: 500;
-  padding: .4em 0.5em;
-  text-align: left;
-}
-
-#list-events .ui-control-horizontal {
-  padding: 0.5em;
-}
-
-.ui-list-graduate {
-  list-style-type: none;
-  padding: 0;
-  margin: 0;
-  border-top: 1px solid #ddd;
-}
-
-.ui-list-graduate > li {
-  background: url('icons/expand_more.svg') top right no-repeat;
-  border-bottom: 1px solid #ddd;
-  position: relative;
-}
-
-.ui-list-graduate li .label {
-  padding: 0.4em 0.7em;
-  margin: 0;
-  display: inline-block
-}
-
-.graduate-time {
-  line-height: 2em;
-}
-
-.ui-list-graduate li .nb-event {
-  position: absolute;
-  right: 2em;
-  top: 0.4em;
-  background: transparent url('icons/calendar_today.svg') no-repeat right;
-  padding-right: 2.5em;
-}
-
-.ui-list-graduate li.open .nb-event {
-
-}
-
-.ui-list-graduate > li:nth-child(odd) {
-  background-color: var(--main-bg-color);
-}
-
-.ui-list-graduate li.open {
-  background: url('icons/expand_less.svg') top right no-repeat;
-  border: 0;
-}
-
-.ui-list-graduate li.open .label {
-
-}
-
-.ui-list-graduate li ul {
-  display: none;
-}
-
-.ui-list-graduate li.open ul {
-
-}
-
-#list-events .open .ui-listview {
-  display: table;
-  width: 100%
-}
-
-#list-events .ui-listview li {
-  background-color: var(--white);
-  display: table-row;
-}
-
-#list-events .ui-listview .event-info {
-  display: table-cell;
-  vertical-align: top;
-  padding: 0.5em 0.7em;
-  border-bottom: 1px solid #ccc;
-}
-
-#list-events .ui-listview .date-event {
-  display: table-cell;
-  padding: 0.5em 0.7em;
-  vertical-align: top;
-  font-size: 0.95em;
-  color: #999;
-  text-align: right;
-  border-bottom: 1px solid #ccc;
-}
-
-#list-events .ui-listview .date-event strong {
-  font-weight: 500;
-  color: var(--black);
-  white-space: nowrap;
-}
-
-#list-events .ui-listview .date-event span {
-  white-space: nowrap;
-}
-
-.ui-listview .event-calendar {
-  font-size: 0.9em;
-  padding: 0.5em;
-  margin-top: 0.5em;
-  max-width: 80%;
-  text-overflow: ellipsis;
-  line-height: 1em;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-#list-events .message {
-  padding-top: 2em;
-  display: inline-block;
-  padding-left: 1em;
-}
-
+/* Calendar event form */
 #eventForm {
   padding-top: 2em;
 }
@@ -4245,3 +4100,123 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 }
 .ged-metadata input, .ged-metadata textarea { padding: .5em; border: 1px solid #999; }
 .ged-metadata [role="alert"] { color: #a32020; }
+
+/* Mobile calendar */
+#mobile-agenda, #event.ag-detail {
+  color: #313131;
+  overflow-wrap: anywhere;
+}
+#mobile-agenda .app-introduction:empty { display: none; }
+#mobile-agenda .ag-filter { width: 100%; padding: .6em; background: white; color: inherit; }
+#mobile-agenda button {
+  appearance: none;
+  background: white;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  min-height: 44px;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#mobile-agenda .ag-tabs, #mobile-agenda .ag-period, #mobile-agenda .ag-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  background: white;
+}
+#mobile-agenda .ag-tabs button { font-size: .94em; }
+#mobile-agenda .ag-tabs button[aria-pressed=true] {
+  box-shadow: inset 0 -4px var(--main-color);
+  font-weight: bold;
+}
+#mobile-agenda .ag-period { grid-template-columns: 52px 1fr 52px; }
+#mobile-agenda .ag-period button { background: #ededed; font-size: 1.1em; font-weight: 600; }
+#mobile-agenda .ag-period button:not(:nth-child(2)) { font: 32px/1 sans-serif; }
+#mobile-agenda .ag-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0 5px 5px;
+}
+#mobile-agenda .ag-grid > div { color: #656565; padding: .45em 0; font-size: .85em; font-weight: 600; }
+#mobile-agenda .ag-grid button { width: 100%; line-height: 1.25; }
+#mobile-agenda .ag-grid .ag-adjacent { color: #767676; }
+#mobile-agenda .ag-grid .ag-today { outline: 2px solid var(--main-color); outline-offset: -4px; }
+#mobile-agenda .ag-grid button[aria-pressed=true] {
+  background: var(--main-color);
+  box-shadow: inset 0 0 0 2px white;
+  font-weight: bold;
+  color: #18220e;
+}
+#mobile-agenda .ag-grid button > span {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 6px;
+  margin-top: 3px;
+}
+#mobile-agenda .ag-grid span span { width: 6px; border-radius: 50%; box-shadow: 0 0 0 1px white; }
+#mobile-agenda .ag-heading, #event .ag-section {
+  background: var(--main-color);
+  color: #18220e;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  box-sizing: border-box;
+  width: 100%;
+  gap: .5em;
+  padding: .6em .9em;
+}
+#mobile-agenda .ag-heading span { font-size: .84em; white-space: nowrap; }
+#mobile-agenda .ag-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4.1em 1fr 1em;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+  font-weight: 600;
+  padding: .8em .9em;
+}
+#mobile-agenda .ag-row::after {
+  content: "";
+  width: .44em;
+  height: .44em;
+  border: solid black;
+  border-width: 0 3px 3px 0;
+  transform: rotate(-45deg);
+}
+#mobile-agenda .ag-row > span:nth-child(2) {
+  line-height: 1.3;
+  padding: .1em .8em;
+  border-left: 4px solid;
+  min-height: 2.5em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#mobile-agenda .ag-row span span { display: block; color: #656565; font-size: .92em; font-weight: 400; }
+#mobile-agenda .ag-empty { text-align: center; padding: 2em 1em; color: #656565; }
+#event.ag-detail { background: white; line-height: 1.4; }
+#event .ag-summary { margin: 0 1em; padding: 0 .85em; border-left: 5px solid var(--main-color); }
+#event.ag-detail { padding-top: 1em; }
+#event .ag-summary h2 { line-height: 1.25; font-size: 1.35em; margin: 0 0 .35em; }
+#event .ag-summary #date-event { margin-bottom: 1em; }
+#event .ag-field, #event.ag-detail .rappel-event, #event .ag-response {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  padding: .9em;
+  border-top: 1px solid #ddd;
+}
+#event .ag-field > span:first-child, #event .rappel-event > span { color: #656565; flex: 0 0 36%; }
+#event.ag-detail .rappel-event select { max-width: 48%; }
+#event.ag-detail p { white-space: pre-line; padding: 1em; margin: 0; }
+#event .ag-response { justify-content: space-between; }
+#event .ag-response input { accent-color: #578523; width: 1.15em; height: 1.15em; vertical-align: middle; }
+#event .ag-response label { padding: .6em .2em; }

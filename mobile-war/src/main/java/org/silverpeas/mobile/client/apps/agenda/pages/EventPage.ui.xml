@@ -29,30 +29,39 @@
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.agenda.resources.AgendaMessages' />
 
-  <g:HTMLPanel ui:field="container" styleName="content ui-content ui-body-a">
-    <h2 ui:field="header" class="appHeader"></h2>
-    <p ui:field="description" class="publiDesc"></p>
-
+  <g:HTMLPanel ui:field="container" styleName="content ag-detail">
+    <div class="ag-summary" ui:field="summary">
+      <h2 ui:field="header"></h2>
+      <div ui:field="dateEvent"></div>
+    </div>
+    <div class="ag-field"><span><ui:text from="{msg.calendarField}"/></span><span ui:field="calendarName"/></div>
+    <div class="ag-field" ui:field="placeRow"><span><ui:text from="{msg.place}"/></span><div ui:field="location"/></div>
+    <div class="ag-field" style="display:none;" ui:field="linkContainer"><g:Anchor ui:field="link" target="_blank"/></div>
     <div ui:field="reminder" class="rappel-event" style="display:none;">
+      <span><ui:text from="{msg.reminderLabel}"/></span>
       <g:ListBox ui:field="reminderDurations" styleName="filter-list"/>
       <div class="actions-rappel">
         <g:Anchor ui:field="delete" styleName="delete"><ui:text from="{msg.delete}" /></g:Anchor>
       </div>
     </div>
-    <div id="info-event" class="elts-pub">
-      <div ui:field="dateEvent"></div>
-      <div id="info-extra-event">
-        <div ui:field="location" class="location"></div>
-        <div class="link" style="display:none;" ui:field="linkContainer"><g:Anchor ui:field="link" target="_blank"></g:Anchor></div>
-      </div>
+    <div ui:field="descriptionBlock">
+      <div class="ag-section"><ui:text from="{msg.descriptionField}"/></div>
+      <p ui:field="description"></p>
     </div>
-
+    <g:HTMLPanel ui:field="response" visible="false">
+      <div class="ag-section"><ui:text from="{msg.myParticipation}"/></div>
+      <div class="ag-response">
+        <g:RadioButton name="event-answer" ui:field="accept" text="{msg.yes}"/>
+        <g:RadioButton name="event-answer" ui:field="maybe" text="{msg.maybe}"/>
+        <g:RadioButton name="event-answer" ui:field="decline" text="{msg.no}"/>
+      </div>
+    </g:HTMLPanel>
     <div id="content"><g:Anchor ui:field="content" styleName="ui-btn ui-btn-icon-right"><ui:text from="{msg.content}" /></g:Anchor></div>
 
     <div ui:field="reccurence" class="list-detail-event reccurence">
-      <div><span class="label">Périodicité : </span><span class="field" ui:field="frequency"></span></div>
-      <div><span class="label">Fréquence  : </span><span class="field" ui:field="duration"></span></div>
-      <div><span class="label">Fin Après : </span><span class="field" ui:field="repeat"></span></div>
+      <div><span class="label"><ui:text from="{msg.frequencyField}"/> </span><span class="field" ui:field="frequency"></span></div>
+      <div><span class="label"><ui:text from="{msg.intervalLabel}"/> </span><span class="field" ui:field="duration"></span></div>
+      <div><span class="label"><ui:text from="{msg.untilLabel}"/> </span><span class="field" ui:field="repeat"></span></div>
     </div>
 
     <components:UnorderedList ui:field="attachments"/>

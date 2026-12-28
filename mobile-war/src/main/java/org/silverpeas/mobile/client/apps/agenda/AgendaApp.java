@@ -26,9 +26,7 @@ package org.silverpeas.mobile.client.apps.agenda;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.i18n.client.DateTimeFormat;
-import com.google.gwt.user.datepicker.client.CalendarUtil;
 import org.silverpeas.mobile.client.SpMobil;
-import org.silverpeas.mobile.client.apps.agenda.events.TimeRange;
 import org.silverpeas.mobile.client.apps.agenda.events.app.*;
 import org.silverpeas.mobile.client.apps.agenda.events.pages.*;
 import org.silverpeas.mobile.client.apps.agenda.pages.AgendaPage;
@@ -39,7 +37,6 @@ import org.silverpeas.mobile.client.apps.navigation.events.app.external.Navigati
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationEventHandler;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.Notification;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
@@ -55,9 +52,9 @@ import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 import org.silverpeas.mobile.shared.dto.navigation.Apps;
 import org.silverpeas.mobile.shared.dto.reminder.ReminderDTO;
+import org.silverpeas.mobile.shared.services.rest.ServiceAlmanach;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 public class AgendaApp extends App implements AgendaAppEventHandler, NavigationEventHandler {
@@ -73,6 +70,7 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
     @Override
     public void onCalendarEventsLoaded(final CalendarLoadedEvent event) {
+      EventBus.getInstance().removeHandler(AbstractAgendaPagesEvent.TYPE, this);
       for (CalendarEventDTO ev : getAppEvents()) {
         if (ev.getEventId().endsWith(contributionId)) {
           CalendarDTO cal = null;
@@ -91,7 +89,7 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
     }
   }
 
-
+  private int requestId;
   private AgendaMessages msg;
   private List<CalendarDTO> calendars = null;
 
@@ -126,18 +124,14 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
       AgendaPage page = new AgendaPage();
       page.setApplicationRoot(true);
-      page.setPageTitle(event.getInstance().getLabel());
+      if (!event.getInstance().getPersonnal()) page.setPageTitle(event.getInstance().getLabel());
       loadUsersAndGroups(page);
 
       RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<CalendarDTO>>() {
         @Override
         public void attempt() {
           super.attempt();
-          if (getApplicationInstance().getType().equals(Apps.userCalendar.name())) {
-            ServicesLocator.getServiceUserCalendar().getCalendars(getApplicationInstance().getId(), this);
-          } else {
-            ServicesLocator.getServiceAlmanach().getCalendars(getApplicationInstance().getId(), this);
-          }
+          calendarService().getCalendars(getApplicationInstance().getId(), this);
         }
 
         @Override
@@ -186,77 +180,37 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
   @Override
   public void loadCalendarEvents(final CalendarLoadEvent event) {
+    final int request = ++requestId;
+    final ApplicationInstanceDTO instance = getApplicationInstance();
     getAppEvents().clear();
-
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<CalendarEventDTO>>() {
-
-      private int retainUntil = 1;
-      private int callNumber = 0;
-      private String currentAppId;
-      private List<CalendarEventDTO> allEvents = new ArrayList<>();
+    if (calendars.isEmpty()) {
+      EventBus.getInstance().fireEvent(new CalendarLoadedEvent(instance, appEvents));
+      return;
+    }
+    RestMethodCallbackOnlineOnly<List<CalendarEventDTO>> action =
+        new RestMethodCallbackOnlineOnly<List<CalendarEventDTO>>() {
+      private final List<CalendarEventDTO> allEvents = new ArrayList<>();
+      private final int retainUntil = calendars.size();
+      private int callNumber;
 
       @Override
       public void attempt() {
         super.attempt();
-        // Date format sample : 2019-03-24T23:00:00.000Z
-        String startDateOfWindowTime;
-        String endDateOfWindowTime;
-
-        Date start = new Date();
-        if (event.getRange().equals(TimeRange.weeks)) {
-          DateTimeFormat formatter = DateTimeFormat.getFormat("EEE");
-          String day = formatter.format(start);
-          while (!day.equalsIgnoreCase("mon")) {
-            CalendarUtil.addDaysToDate(start, -1);
-            day = formatter.format(start);
-          }
-        } else if (event.getRange().equals(TimeRange.months)) {
-          CalendarUtil.setToFirstDayOfMonth(start);
-        }
-        DateTimeFormat dtf = DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
-        startDateOfWindowTime = dtf.format(start);
-
-        Date end = new Date();
-        if (event.getRange().equals(TimeRange.weeks)) {
-          CalendarUtil.addDaysToDate(end, 7*4+1); // for include last day
-        } else if (event.getRange().equals(TimeRange.months)) {
-          CalendarUtil.addMonthsToDate(end,12);
-          CalendarUtil.addDaysToDate(end,1); // for include last day
-        }
-        endDateOfWindowTime = dtf.format(end);
-        if (event.getCalendar() != null) {
-          currentAppId = getCalendarInstanceId(event.getCalendar());
-          if (getApplicationInstance().getType().equals(Apps.userCalendar.name())) {
-            ServicesLocator.getServiceUserCalendar().getOccurrences(currentAppId, event.getCalendar().getId(), startDateOfWindowTime,
-                            endDateOfWindowTime, SpMobil.getUser().getZone(), this);
-          } else {
-            ServicesLocator.getServiceAlmanach()
-                .getOccurrences(currentAppId, event.getCalendar().getId(), startDateOfWindowTime,
-                    endDateOfWindowTime, SpMobil.getUser().getZone(), this);
-          }
-        } else {
-          //request all calendars on instance
-          retainUntil = calendars.size();
-          for (CalendarDTO cal : calendars) {
-            currentAppId = getCalendarInstanceId(cal);
-            if (getApplicationInstance().getType().equals(Apps.userCalendar.name())) {
-              ServicesLocator.getServiceUserCalendar()
-                  .getOccurrences(currentAppId, cal.getId(), startDateOfWindowTime,
-                      endDateOfWindowTime, SpMobil.getUser().getZone(), this);
-            } else {
-              ServicesLocator.getServiceAlmanach()
-                  .getOccurrences(currentAppId, cal.getId(), startDateOfWindowTime,
-                      endDateOfWindowTime, SpMobil.getUser().getZone(), this);
-            }
-          }
-          if (calendars.isEmpty()) Notification.activityStop();
+        // Core uses the local date of each bound. Keep the displayed dates across UTC offsets.
+        DateTimeFormat format = DateTimeFormat.getFormat("yyyy-MM-dd'T'00:00:00.000'Z'");
+        String start = format.format(event.getStart());
+        String end = format.format(event.getEnd());
+        for (CalendarDTO cal : calendars) {
+          String id = getCalendarInstanceId(cal);
+          calendarService().getOccurrences(id, cal.getId(), start, end,
+              SpMobil.getUser().getZone(), this);
         }
       }
 
       @Override
       public void onSuccess(final RestMethod method, final List<CalendarEventDTO> events) {
         super.onSuccess(method, events);
-
+        if (request != requestId || instance != getApplicationInstance()) return;
         allEvents.addAll(events);
         getAppEvents().addAll(events);
         callNumber++;
@@ -269,16 +223,13 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
 
   }
 
+  private ServiceAlmanach calendarService() {
+    return getApplicationInstance().getPersonnal() ? ServicesLocator.getServiceUserCalendar()
+        : ServicesLocator.getServiceAlmanach();
+  }
+
   private String getCalendarInstanceId(CalendarDTO cal) {
-    String appId = cal.getUri();
-    if (getApplicationInstance().getType().equals(Apps.userCalendar.name())) {
-      appId = appId.replace("/silverpeas/services/usercalendar/", "");
-      appId = appId.substring(0, appId.indexOf("/"));
-    } else {
-      appId = appId.replace("/silverpeas/services/almanach/", "");
-      appId = appId.substring(0, appId.indexOf("/"));
-    }
-    return appId;
+    return cal.getComponentInstanceId(getApplicationInstance().getId());
   }
 
   private String getCalendarInstanceId(String calendarId) {
@@ -420,8 +371,12 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
       public void attempt() {
         super.attempt();
         CalendarEventAttendeeDTO attendee = getUserAttendee(event.getEvent().getAttendees());
-        attendee.setParticipationStatus(event.getStatus());
-        ServicesLocator.getServiceAlmanach().updateParticipation(currentAppId, event.getEvent().getCalendarId(), event.getEvent().getEventId(), event.getEvent().getOccurrenceId(), attendee.getId(), SpMobil.getUser().getZone(), attendee, this);
+        CalendarEventAttendeeDTO answer = new CalendarEventAttendeeDTO();
+        answer.setId(attendee.getId());
+        answer.setFullName(attendee.getFullName());
+        answer.setPresenceStatus(attendee.getPresenceStatus());
+        answer.setParticipationStatus(event.getStatus());
+        calendarService().updateParticipation(currentAppId, event.getEvent().getCalendarId(), event.getEvent().getEventId(), event.getEvent().getOccurrenceId(), attendee.getId(), SpMobil.getUser().getZone(), answer, this);
       }
     };
     action.attempt();
@@ -433,7 +388,8 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
       @Override
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceAlmanach().createEvent(getApplicationInstance().getId(), event.getEvent().getCalendar().getId(), event.getEvent(), this);
+        String id = event.getEvent().getCalendar().getId();
+        calendarService().createEvent(getCalendarInstanceId(id), id, event.getEvent(), this);
       }
 
       @Override

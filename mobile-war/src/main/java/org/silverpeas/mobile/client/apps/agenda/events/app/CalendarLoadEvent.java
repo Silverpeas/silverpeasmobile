@@ -24,40 +24,29 @@
 
 package org.silverpeas.mobile.client.apps.agenda.events.app;
 
-import org.silverpeas.mobile.client.apps.agenda.events.TimeRange;
-import org.silverpeas.mobile.shared.dto.almanach.CalendarDTO;
+
+
+import java.util.Date;
 
 public class CalendarLoadEvent extends AbstractAgendaAppEvent {
+  private final Date start;
+  private final Date end;
 
-  private CalendarDTO calendar;
+  public CalendarLoadEvent(Date start, Date end) {
+    this.start = start;
+    this.end = end;
+  }
 
-  private TimeRange range;
+  public Date getStart() {
+    return start;
+  }
 
-  public CalendarLoadEvent(CalendarDTO calendar, TimeRange range) {
-    super();
-    this.calendar = calendar;
-    this.range = range;
+  public Date getEnd() {
+    return end;
   }
 
   @Override
   protected void dispatch(AgendaAppEventHandler handler) {
     handler.loadCalendarEvents(this);
   }
-
-  public CalendarDTO getCalendar() {
-    return calendar;
-  }
-
-  public void setCalendar(final CalendarDTO calendar) {
-    this.calendar = calendar;
-  }
-
-  public TimeRange getRange() {
-    return range;
-  }
-
-  public void setRange(final TimeRange range) {
-    this.range = range;
-  }
-
 }

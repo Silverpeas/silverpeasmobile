@@ -155,6 +155,19 @@
     }
     for (String key : build.stringPropertyNames()) mapConfig.put("build." + key, build.getProperty(key));
 
+    // Use the Core palette when the optional mobile override is absent or invalid.
+    String palette = mapConfig.get("calendar.colors");
+    if (palette == null || !palette.matches("\\s*#[0-9a-fA-F]{6}(\\s*,\\s*#[0-9a-fA-F]{6})*\\s*")) {
+      SettingBundle calendarSettings =
+          ResourceLocator.getSettingBundle("org.silverpeas.calendar.settings.calendar");
+      mapConfig.put("calendar.colors", calendarSettings.getString("calendar.ui.colors", ""));
+    }
+
+    org.apache.commons.lang3.tuple.Pair<Integer, org.silverpeas.core.date.TimeUnit> defaultReminder =
+        org.silverpeas.core.reminder.ReminderSettings.getDefaultReminder();
+    mapConfig.put("calendar.default.reminder",
+        defaultReminder.getLeft().toString() + defaultReminder.getRight().name());
+
     // Trusted device is a global authentication setting, not a mobile-specific setting.
     SettingBundle authenticationSettings =
         ResourceLocator.getSettingBundle("org.silverpeas.authentication.settings.authenticationSettings");

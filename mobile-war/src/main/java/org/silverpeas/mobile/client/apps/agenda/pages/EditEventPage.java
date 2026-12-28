@@ -30,12 +30,11 @@ import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
+import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.ui.*;
-import org.silverpeas.mobile.client.apps.agenda.events.TimeRange;
-import org.silverpeas.mobile.client.apps.agenda.events.app.CalendarLoadEvent;
 import org.silverpeas.mobile.client.apps.agenda.events.app.EventCreateEvent;
 import org.silverpeas.mobile.client.apps.agenda.events.pages.AbstractEditEventPagesEvent;
 import org.silverpeas.mobile.client.apps.agenda.events.pages.EditEventPagesEventHandler;
@@ -96,20 +95,26 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
 
   private List<BaseDTO> selectedUsersAndGroups;
 
-  private TimeRange currentTimeRange;
+  private Runnable refreshAgenda;
 
   public void setAllowedUsersAndGroups(List<BaseDTO> allowedUsersAndGroups) {
     this.allowedUsersAndGroups = allowedUsersAndGroups;
   }
 
-  public void setCurrentTimeRange(TimeRange currentTimeRange) {
-    this.currentTimeRange = currentTimeRange;
+  public void initializeDate(String day, String calendarId, Runnable refreshAgenda) {
+    this.refreshAgenda = refreshAgenda;
+    startDate.setValue(day);
+    endDate.setValue(day);
+    endDate.getElement().setAttribute("min", day);
+    for (int i = 0; i < calendars.getItemCount(); i++) {
+      if (calendars.getValue(i).equals(calendarId)) calendars.setSelectedIndex(i);
+    }
   }
 
   interface EditEventPageUiBinder extends UiBinder<Widget, EditEventPage> {
   }
 
-  public EditEventPage() {
+  EditEventPage(AgendaSettings settings) {
     msg = GWT.create(AgendaMessages.class);
     setPageTitle(msg.newtitleEvent());
     initWidget(uiBinder.createAndBindUi(this));
@@ -127,20 +132,28 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
     allDay.addValueChangeHandler(new ValueChangeHandler<Boolean>() {
       @Override
       public void onValueChange(ValueChangeEvent<Boolean> valueChangeEvent) {
+        String start = startDate.getValue().split("T")[0];
+        String end = endDate.getValue().split("T")[0];
         if (valueChangeEvent.getValue()) {
           startDate.getElement().setAttribute("type", "date");
           endDate.getElement().setAttribute("type", "date");
         } else {
           startDate.getElement().setAttribute("type", "datetime-local");
           endDate.getElement().setAttribute("type", "datetime-local");
+          start = settings.timedValue(start, settings.startTime);
+          end = settings.timedValue(end, settings.endTime);
         }
+        startDate.setValue(start);
+        endDate.setValue(end);
+        changeStartDate(null);
+        changeEndDate(null);
       }
     });
 
     frequency.addItem(msg.frequencyNone(), "NONE");
     frequency.addItem(msg.frequencyDay(), "DAY");
     frequency.addItem(msg.frequencyWeek(), "WEEK");
-    frequency.addItem(msg.frequencyMouth(), "MONTH");
+    frequency.addItem(msg.frequencyMonth(), "MONTH");
     frequency.addItem(msg.frequencyYear(), "YEAR");
 
     icon.setInnerHTML(resources.peoples().getText());
@@ -160,6 +173,9 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
   @UiHandler("startDate")
   protected void changeStartDate(ChangeEvent event) {
     endDate.getElement().setAttribute("min", startDate.getValue());
+    if (startDate.getValue().compareTo(endDate.getValue()) > 0) {
+      endDate.setValue(startDate.getValue());
+    }
     if (startDate.getText().isEmpty()) {
       startDate.getElement().addClassName("formMandatoryField");
     } else {
@@ -170,7 +186,7 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
 
   @UiHandler("endDate")
   protected void changeEndDate(ChangeEvent event) {
-    startDate.getElement().setAttribute("max", endDate.getValue());
+    startDate.getElement().removeAttribute("max");
     if (endDate.getText().isEmpty()) {
       endDate.getElement().addClassName("formMandatoryField");
     } else {
@@ -180,7 +196,9 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
   }
 
   private boolean validateForm() {
-    boolean valid = !startDate.getText().isEmpty() && !endDate.getText().isEmpty() && !title.getText().isEmpty();
+    int order = startDate.getValue().compareTo(endDate.getValue());
+    boolean valid = !startDate.getText().isEmpty() && !endDate.getText().isEmpty()
+        && !title.getText().trim().isEmpty() && (order < 0 || (allDay.getValue() && order == 0));
     if (valid) {
       submit.getElement().removeClassName("formIncomplete");
     } else {
@@ -191,7 +209,7 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
 
   @UiHandler("submit")
   protected void save(ClickEvent event) {
-    if (!submit.getElement().hasClassName("formIncomplete")) {
+    if (validateForm()) {
       CalendarEventCreationDTO dto = new CalendarEventCreationDTO();
       dto.setEventType("CalendarEvent");
       dto.setOccurrenceType("CalendarEventOccurrence");
@@ -203,10 +221,16 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
       dto.setOnAllDay(allDay.getValue());
       if (allDay.getValue()) {
         dto.setStartDate(startDate.getText());
-        dto.setEndDate(endDate.getText());
+        DateTimeFormat date = AgendaFormats.DATE;
+        Date exclusiveEnd = date.parse(endDate.getText());
+        com.google.gwt.user.datepicker.client.CalendarUtil.addDaysToDate(exclusiveEnd, 1);
+        dto.setEndDate(date.format(exclusiveEnd));
       } else {
-        dto.setStartDate(startDate.getText()+":00+01:00");
-        dto.setEndDate(endDate.getText()+":00+01:00");
+        DateTimeFormat input = DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm");
+        DateTimeFormat utc = DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm:ss'Z'");
+        com.google.gwt.i18n.client.TimeZone zone = com.google.gwt.i18n.client.TimeZone.createTimeZone(0);
+        dto.setStartDate(utc.format(input.parse(startDate.getText()), zone));
+        dto.setEndDate(utc.format(input.parse(endDate.getText()), zone));
       }
       dto.setDescription(description.getText());
       if (important.getValue()) dto.setPriority(PriorityDTO.HIGH.name());
@@ -277,7 +301,7 @@ public class EditEventPage extends PageContent implements EditEventPagesEventHan
   @Override
   public void onEventSaved(EventSavedEvent event) {
     back();
-    EventBus.getInstance().fireEvent(new CalendarLoadEvent(null, currentTimeRange));
+    if (refreshAgenda != null) refreshAgenda.run();
   }
 
   @Override

@@ -41,7 +41,9 @@ import java.util.List;
  */
 public class ServiceAlmanach extends AbstractService {
 
-  private static final String PATH = "/silverpeas/services/almanach";
+  protected String basePath() {
+    return "/silverpeas/services/almanach";
+  }
 
   /**
    * Retrieves calendars for a given component instance.
@@ -49,7 +51,7 @@ public class ServiceAlmanach extends AbstractService {
    * @param callback The callback to handle the response (list of CalendarDTO).
    */
   public void getCalendars(String componentInstanceId, RestCallback<List<CalendarDTO>> callback) {
-    String url = PATH + "/" + encode(componentInstanceId) + "/";
+    String url = basePath() + "/" + encode(componentInstanceId) + "/";
     get(url, result -> mapArray(result, CalendarDTO::fromJSON), callback);
   }
 
@@ -69,7 +71,7 @@ public class ServiceAlmanach extends AbstractService {
           String endDateOfWindowTime,
           String zoneid,
           RestCallback<List<CalendarEventDTO>> callback) {
-    String url = PATH + "/" + encode(componentInstanceId) + "/" + encode(calendarId) +
+    String url = basePath() + "/" + encode(componentInstanceId) + "/" + encode(calendarId) +
             "/events/occurrences/?startDateOfWindowTime=" + encode(startDateOfWindowTime) +
             "&endDateOfWindowTime=" + encode(endDateOfWindowTime) +
             "&zoneid=" + encode(zoneid);
@@ -83,7 +85,7 @@ public class ServiceAlmanach extends AbstractService {
    * @param callback The callback to handle the response (CalendarEventDTO).
    */
   public void getEvent(String calendarId, String eventId, RestCallback<CalendarEventDTO> callback) {
-    String url = PATH + "/" + encode(calendarId) + "/events/" + encode(eventId);
+    String url = basePath() + "/" + encode(calendarId) + "/events/" + encode(eventId);
     get(url, result -> CalendarEventDTO.fromJSON((JsPropertyMap<Object>) result), callback);
   }
 
@@ -107,7 +109,7 @@ public class ServiceAlmanach extends AbstractService {
           String zoneid,
           CalendarEventAttendeeDTO attendeeDTO,
           RestCallback<CalendarEventDTO> callback) {
-    String url = PATH + "/" + encode(componentInstanceId) + "/" + encode(calendarId) +
+    String url = basePath() + "/" + encode(componentInstanceId) + "/" + encode(calendarId) +
             "/events/" + encode(eventId) + "/occurrences/" + encode(occurrenceId) +
             "/attendees/" + encode(attendeeId) + "?zoneid=" + encode(zoneid);
     put(
@@ -130,7 +132,7 @@ public class ServiceAlmanach extends AbstractService {
           String calendarId,
           CalendarEventCreationDTO event,
           RestCallback<CalendarEventDTO> callback) {
-    String url = PATH + "/" + encode(componentInstanceId) + "/" + encode(calendarId) + "/events";
+    String url = basePath() + "/" + encode(componentInstanceId) + "/" + encode(calendarId) + "/events";
     post(
             url,
             Global.JSON.stringify(Js.asAny(event.toJSON())),

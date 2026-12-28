@@ -88,7 +88,7 @@ public class ActionsMenu  extends Composite {
     }
 
     private void enableAllItem(boolean enable) {
-        for (int i = 0; i < listActions.getCount(); i++) {
+        for (int i = 0; i < listActions.getWidgetCount(); i++) {
             ActionItem item = (ActionItem) listActions.getWidget(i);
             item.setVisible(enable);
         }

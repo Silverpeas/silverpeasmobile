@@ -24,21 +24,25 @@
 
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
-             xmlns:g="urn:import:com.google.gwt.user.client.ui"
-             xmlns:components="urn:import:org.silverpeas.mobile.client.components">
+             xmlns:g="urn:import:com.google.gwt.user.client.ui">
 
   <ui:with field='msg' type='org.silverpeas.mobile.client.apps.agenda.resources.AgendaMessages' />
 
   <g:HTMLPanel ui:field="container" styleName="content">
     <g:HTML ui:field="introduction" styleName="app-introduction"></g:HTML>
 
-    <div class="ui-corner-all ui-control-horizontal">
-      <div class="ui-control-controls"> <g:Anchor styleName="ui-btn-active  ui-btn  ui-first-child" ui:field="week"><span class="ui-btn-inner ui-corner-left"><span class="ui-btn-text"><ui:text from="{msg.weekFilter}" /></span></span></g:Anchor><g:Anchor styleName="ui-btn ui-btn-up-c ui-last-child" ui:field="mouth"><span class="ui-btn-inner"><span class="ui-btn-text"><ui:text from="{msg.mouthFilter}" /></span></span></g:Anchor> </div>
-      <div class="select-calendar">
-        <g:ListBox ui:field="calendarsList" styleName="ui-btn"/>
-      </div>
+    <g:ListBox ui:field="calendarsList" styleName="ag-filter"/>
+    <div class="ag-tabs">
+      <g:Button ui:field="month" text="{msg.monthFilter}"/>
+      <g:Button ui:field="week" text="{msg.weekFilter}"/>
+      <g:Button ui:field="planning" text="{msg.planning}"/>
     </div>
-    <components:UnorderedList ui:field="events" styleName="ui-list-graduate"/>
-    <span ui:field="message" class="message"></span>
+    <div class="ag-period">
+      <g:Button ui:field="previous" title="{msg.previousPeriod}">‹</g:Button>
+      <g:Button ui:field="period" title="{msg.today}"/>
+      <g:Button ui:field="next" title="{msg.nextPeriod}">›</g:Button>
+    </div>
+    <g:FlowPanel ui:field="grid" styleName="ag-grid"/>
+    <g:FlowPanel ui:field="events" styleName="ag-events"/>
   </g:HTMLPanel>
-</ui:UiBinder> 
+</ui:UiBinder>
