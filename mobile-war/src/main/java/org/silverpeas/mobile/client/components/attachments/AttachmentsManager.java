@@ -25,6 +25,7 @@
 package org.silverpeas.mobile.client.components.attachments;
 
 import com.google.gwt.core.client.JavaScriptException;
+import com.google.gwt.http.client.URL;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.user.client.Window;
@@ -40,10 +41,15 @@ import org.silverpeas.mobile.client.components.IframePage;
  */
 public class AttachmentsManager {
 
+  public static String viewerUrl(String id, String lang) {
+    return "/silverpeas/services/media/viewer/embed/pdf?documentId=" + URL.encodeQueryString(id)
+        + "&documentType=attachment&language=" + URL.encodeQueryString(lang == null ? "" : lang)
+        + "&embedPlayer=true";
+  }
+
   public static void viewDocument(String id, String lang, String title) {
     ErrorPage.interaction("openAttachment", id);
-    IframePage page = new IframePage("/silverpeas/services/media/viewer/embed/pdf?documentId=" + id + "" +
-            "&documentType=attachment&language=" + lang + "&embedPlayer=true");
+    IframePage page = new IframePage(viewerUrl(id, lang));
     page.setPageTitle(title);
     page.show();
   }

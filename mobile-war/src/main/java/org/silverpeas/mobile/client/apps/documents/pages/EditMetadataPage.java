@@ -118,7 +118,7 @@ final class EditMetadataPage extends PageContent {
       } else if (!changed()) {
         back();
       } else {
-        submit(action, refresh, create ? msg.folderCreated() : msg.metadataSaved());
+        submit(action, refresh, file, create ? msg.folderCreated() : msg.metadataSaved());
       }
     });
   }
@@ -132,7 +132,7 @@ final class EditMetadataPage extends PageContent {
     return saved || (save.isEnabled() && (!changed() || Window.confirm(msg.metadataDiscard())));
   }
 
-  private void submit(SaveAction action, Command refresh, String successMessage) {
+  private void submit(SaveAction action, Command refresh, SimpleDocumentDTO file, String successMessage) {
     save.setEnabled(false);
     name.setEnabled(false);
     description.setEnabled(false);
@@ -152,6 +152,10 @@ final class EditMetadataPage extends PageContent {
             if (!Boolean.TRUE.equals(success)) {
               onFailure(method, null);
               return;
+            }
+            if (file != null) {
+              file.setTitle(name.getText().trim());
+              file.setDescription(description.getText());
             }
             saved = true;
             if (EditMetadataPage.this.isVisible()) back();

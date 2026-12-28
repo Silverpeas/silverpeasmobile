@@ -228,6 +228,7 @@
   <script src="app-update.js" data-version="<%=mobileVersion%>"></script>
   <script src="offline.js"></script>
   <script src="ticket-share.js"></script>
+  <script src="spmobile-viewer.js"></script>
   <script src="app-qr.js"></script>
   <script src="document-scan.js?v=4"></script>
   <link rel="stylesheet" href="config.css">

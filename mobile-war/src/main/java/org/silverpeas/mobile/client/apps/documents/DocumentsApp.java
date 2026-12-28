@@ -309,7 +309,7 @@ public class DocumentsApp extends App implements NavigationEventHandler, Documen
             super.attempt();
             ServicesLocator.getRestServiceDocuments()
                 .getDocumentsByType(event.getInstanceId(), event.getPubId(),
-                    DocumentType.attachment.name(), SpMobil.getUser().getLanguage(), this);
+                    DocumentType.attachment.name(), SpMobil.getUser().getLanguage(), true, this);
           }
 
           @Override

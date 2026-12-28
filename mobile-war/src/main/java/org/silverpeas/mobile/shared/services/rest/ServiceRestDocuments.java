@@ -70,11 +70,16 @@ public class ServiceRestDocuments extends AbstractService {
           String type,
           String lang,
           RestCallback<List<SimpleDocumentDTO>> callback) {
+    getDocumentsByType(componentId, resourceId, type, lang, false, callback);
+  }
+
+  public void getDocumentsByType(String componentId, String resourceId, String type, String lang,
+      boolean viewIndicators, RestCallback<List<SimpleDocumentDTO>> callback) {
     String url = PATH + "/" +
             encode(componentId) + "/resource/" +
             encode(resourceId) + "/types/" +
             encode(type) + "/" +
-            encode(lang) + "/";
+            encode(lang) + (viewIndicators ? "/?viewIndicators=true" : "/");
     get(url, result -> mapArray(result, SimpleDocumentDTO::fromJSON), callback);
   }
 }

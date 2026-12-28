@@ -466,9 +466,8 @@ public class ServiceDocuments extends AbstractRestWebService {
           SilverLogger.getLogger(this).warn("Unable to get views number", e);
         }
 
-        // List all attachements not downloadable for readers
         ResourceReference foreignKey = new ResourceReference(id, componentId);
-        SimpleDocumentList<SimpleDocument> attachements = AttachmentServiceProvider.getAttachmentService().listAllDocumentsByForeignKey(foreignKey, null);
+        SimpleDocumentList<SimpleDocument> attachments = AttachmentServiceProvider.getAttachmentService().listAllDocumentsByForeignKey(foreignKey, null);
         ArrayList<String> notAllowedDownloads = new ArrayList<>();
         NodePK main = activeLocation(pub);
         boolean editable = main != null && pub.canBeModifiedBy(getUser());
@@ -478,15 +477,17 @@ public class ServiceDocuments extends AbstractRestWebService {
           dto.setDescriptionMode(descriptionMode());
         }
         dto.setRemovable(main != null && canRemovePublication(pub, main));
-        for (SimpleDocument attachement : attachements) {
-          if (editMetadata && canEditFile(pub, attachement)) {
-            dto.getEditableFiles().add(attachement.getId());
+        var documentAccess = SimpleDocumentAccessControl.get();
+        for (SimpleDocument attachment : attachments) {
+          if (editMetadata && canEditFile(pub, attachment)) {
+            dto.getEditableFiles().add(attachment.getId());
           }
-          if (editable && canRemoveFile(pub, attachement)) {
-            dto.getRemovableFiles().add(attachement.getId());
+          if (editable && canRemoveFile(pub, attachment)) {
+            dto.getRemovableFiles().add(attachment.getId());
           }
-          if (!attachement.isDownloadAllowedForReaders() && !attachement.canBeModifiedBy(getUser())) {
-            notAllowedDownloads.add(attachement.getId());
+          if (!documentAccess.isUserAuthorized(getUser().getId(), attachment,
+              AccessControlContext.init().onOperationsOf(AccessControlOperation.DOWNLOAD))) {
+            notAllowedDownloads.add(attachment.getId());
           }
         }
         dto.setNotAllowedDownloads(notAllowedDownloads);

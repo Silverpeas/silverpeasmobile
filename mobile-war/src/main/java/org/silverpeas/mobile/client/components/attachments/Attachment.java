@@ -30,11 +30,11 @@ import com.google.gwt.dom.client.ImageElement;
 import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.user.client.Command;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.user.client.Window;
+import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.documents.pages.SharingPage;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
@@ -44,7 +44,6 @@ import org.silverpeas.mobile.client.common.mobil.MobilUtils;
 import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.client.common.storage.CacheStorageHelper;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationDTO;
 
@@ -64,14 +63,11 @@ public class Attachment extends Composite {
   @UiField
   HTML share, view, notify;
   private DocumentsMessages msg = null;
-  private ApplicationMessages globalMsg = null;
   private SimpleDocumentDTO data = null;
 
-  private int sharing;
-  private boolean notifiable;
+  private Command openFile;
 
   public void setNotifiable(boolean notifiable) {
-    this.notifiable = notifiable;
     if (!notifiable) {
       notify.setVisible(false);
     }
@@ -81,12 +77,10 @@ public class Attachment extends Composite {
 
   public Attachment() {
     msg = GWT.create(DocumentsMessages.class);
-    globalMsg = GWT.create(ApplicationMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
   }
 
   public void setSharing(int sharing) {
-    this.sharing = sharing;
     if (sharing == 0) {
       share.setVisible(false);
     }
@@ -114,30 +108,21 @@ public class Attachment extends Composite {
     download.getElement().setId("download");
     notify.getElement().setId("notify");
 
-    Image img = null;
+
     String sizeValue;
     if (!data.isDownloadable()) {
       download.setVisible(false);
     }
-    if (data.getSize() < 1024 * 1024) {
+    if (data.getSize() < 1024) {
+      size.setInnerText(msg.sizeBytes(String.valueOf(data.getSize())));
+    } else if (data.getSize() < 1024 * 1024) {
       sizeValue = String.valueOf(data.getSize() / 1024);
       size.setInnerHTML(msg.sizeK(sizeValue));
     } else {
       sizeValue = String.valueOf(data.getSize() / (1024 * 1024));
       size.setInnerHTML(msg.sizeM(sizeValue));
     }
-    String title = data.getFileName();
-    if (data.getTitle() != null && !data.getTitle().isEmpty()) {
-      title = data.getTitle();
-    }
-    name.setInnerText(title);
-    if (data.getDescription() != null && !data.getDescription().isEmpty()){
-      description.setInnerText(data.getDescription());
-      description.getStyle().setDisplay(Style.Display.BLOCK);
-      description.getStyle().setProperty("whiteSpace", "pre-line");
-    } else {
-      description.getStyle().setDisplay(Style.Display.NONE);
-    }
+    refreshMetadata();
 
     if (data.getContentType().contains("msword") || data.getContentType().contains("word")) {
       icon.setSrc(NetworkHelper.getContext() + "icons/files/file-type-word.svg");
@@ -172,16 +157,16 @@ public class Attachment extends Composite {
         url += "/lang/";
         url += data.getLang();
         url += "/name/";
-        url += data.getFileName();
+        url += URL.encodePathSegment(data.getFileName());
       } else {
         url = "#";
       }
       download.setHref(url);
-      link.addClickHandler(new ClickHandler() {
-        @Override
-        public void onClick(ClickEvent clickEvent) {
-          toogleOperations();
-        }
+      configureDownload(download);
+      link.addClickHandler(event -> {
+        event.preventDefault();
+        if (openFile != null) openFile.execute();
+        else toogleOperations();
       });
 
       if (!isViewable()) view.setVisible(false);
@@ -213,41 +198,14 @@ public class Attachment extends Composite {
   @UiHandler("share")
   protected void share(ClickEvent event) {
     if (isVisibleOperations()) {
-      SharingPage page = new SharingPage();
-      page.setData("Attachment", data.getSpId(), data.getInstanceId());
-      page.show();
+      shareFile();
     }
   }
 
-  @UiHandler("download")
-  protected void download(ClickEvent event) {
-    if (isVisibleOperations()) {
-      if (data.isDownloadable() && CacheStorageHelper.download(download.getHref(), data.getFileName())) {
-        event.preventDefault();
-        return;
-      }
-      if (MobilUtils.isIOS()) {
-        if (data.isDownloadable()) {
-          String u = download.getHref();
-          if (NetworkHelper.isOnline()) {
-            CacheStorageHelper.store(u);
-          }
-          Window.open(u, "_blank", "fullscreen=yes");
-        } else {
-          viewDocument();
-        }
-      } else {
-        if (data.isDownloadable()) {
-          link.setTarget("_self");
-          link.getElement().setAttribute("download", data.getFileName());
-          if (NetworkHelper.isOnline()) {
-            CacheStorageHelper.store(((Anchor) event.getSource()).getHref());
-          }
-        } else {
-          viewDocument();
-        }
-      }
-    }
+  public void shareFile() {
+    SharingPage page = new SharingPage();
+    page.setData("Attachment", data.getSpId(), data.getInstanceId());
+    page.show();
   }
 
   @UiHandler("view")
@@ -258,25 +216,56 @@ public class Attachment extends Composite {
   @UiHandler("notify")
   protected void notify(ClickEvent event) {
     if (isVisibleOperations()) {
-      NotificationsApp app = new NotificationsApp(data.getInstanceId(), data.getId(), NotificationDTO.TYPE_DOCUMENT, data.getFileName(), data.getFileName());
-      app.start();
+      notifyFile();
     }
   }
 
-  public void enableRemoval(String label, com.google.gwt.user.client.Command action) {
-    addOperation("ged-remove-file", label, action);
+  public void notifyFile() {
+    new NotificationsApp(data.getInstanceId(), data.getId(), NotificationDTO.TYPE_DOCUMENT,
+        data.getFileName(), data.getFileName()).start();
   }
 
-  public void enableEdit(String label, com.google.gwt.user.client.Command action) {
-    addOperation("ged-edit-file", label, action);
+  public void openWith(Command action) {
+    openFile = action;
+    link.setStyleName("ged-file-link");
+    operations.removeFromParent();
   }
 
-  private void addOperation(String style, String label, com.google.gwt.user.client.Command action) {
-    Button button = new Button();
-    button.setStyleName(style);
-    button.setTitle(label);
-    button.getElement().setAttribute("aria-label", label);
-    button.addClickHandler(event -> action.execute());
-    operations.add(button);
+  public String getDisplayName() {
+    return data.getTitle() == null || data.getTitle().isEmpty() ? data.getFileName() : data.getTitle();
+  }
+
+  public String getIconUrl() {
+    return icon.getSrc();
+  }
+
+  public String getSizeLabel() {
+    return size.getInnerText();
+  }
+
+  public void refreshMetadata() {
+    name.setInnerText(getDisplayName());
+    description.setInnerText(data.getDescription() == null ? "" : data.getDescription());
+    description.getStyle().setDisplay(data.getDescription() == null || data.getDescription().isEmpty()
+        ? Style.Display.NONE : Style.Display.BLOCK);
+    description.getStyle().setProperty("whiteSpace", "pre-line");
+  }
+
+  public void configureDownload(Anchor anchor) {
+    if (!data.isDownloadable()) return;
+    if (anchor != download) anchor.setHref(download.getHref());
+    if (MobilUtils.isIOS()) {
+      anchor.setTarget("_blank");
+      anchor.getElement().setAttribute("rel", "noopener");
+    } else {
+      anchor.getElement().setAttribute("download", data.getFileName());
+    }
+    anchor.addClickHandler(event -> {
+      if (CacheStorageHelper.download(anchor.getHref(), data.getFileName())) {
+        event.preventDefault();
+      } else if (NetworkHelper.isOnline()) {
+        CacheStorageHelper.store(anchor.getHref());
+      }
+    });
   }
 }

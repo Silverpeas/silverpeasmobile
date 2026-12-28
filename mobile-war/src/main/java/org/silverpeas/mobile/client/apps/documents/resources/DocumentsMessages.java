@@ -36,6 +36,7 @@ public interface DocumentsMessages extends Messages {
   // Publication page
   String lastUpdate(String updateDate, String updater);
   String publicationTitle();
+  String sizeBytes(String size);
   String sizeK(String size);
   String sizeM(String size);
 
@@ -89,6 +90,16 @@ public interface DocumentsMessages extends Messages {
 
   String editPublication();
   String editFile();
+  String downloadFile();
+  String notifyFile();
+  String createFileLink();
+  String shareFileCopy();
+  String shareFileReady();
+  String shareFileFailed();
+  String loadingFile();
+  String enterViewerFullscreen();
+  String exitViewerFullscreen();
+  String noFilePreview();
   String metadataName();
   String metadataTitle();
   String metadataDescription();

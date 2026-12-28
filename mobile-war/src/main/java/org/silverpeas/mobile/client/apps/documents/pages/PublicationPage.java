@@ -26,6 +26,8 @@ package org.silverpeas.mobile.client.apps.documents.pages;
 
 import org.silverpeas.mobile.client.pages.error.ErrorPage;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.user.client.Window;
 import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.dom.client.*;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -102,6 +104,7 @@ public class PublicationPage extends PageContent
 
   @UiField
   HTMLPanel filesButton;
+  private boolean embeddedContent;
 
   @UiField(provided = true)
   protected DocumentsMessages msg;
@@ -150,6 +153,7 @@ public class PublicationPage extends PageContent
     vignette.addErrorHandler(event -> vignette.setVisible(false));
     content.setId("content");
     filesButton.getElement().setId("files");
+    filesButton.setVisible(false);
     buttonImport.setId("import");
     buttonDraftOut.setId("publish");
     edit.setId("edit");
@@ -203,6 +207,9 @@ public class PublicationPage extends PageContent
     }
     ErrorPage.location("contributionId", publication.getId(), publication.getInstanceId());
     this.notifiable = event.isNotifiable();
+    filesButton.setVisible(false);
+    embeddedContent = event.isAbleToStoreContent() && publication.getContent()
+        && Boolean.parseBoolean(ResourcesManager.getParam("content.display.embedded"));
     display(event.isCommentable(), event.isAbleToStoreContent(), event.getType());
     addActionMenu(favorite);
     if (event.isNotifiable()) {
@@ -216,13 +223,11 @@ public class PublicationPage extends PageContent
     }
 
     addSpeakingCapacity();
-    files.setVisible(publication.getContent());
-    if (Boolean.parseBoolean(ResourcesManager.getParam("content.display.embedded")) && publication.getContent()) {
+    Element previous = content.getElementsByTagName("iframe").getItem(0);
+    if (previous != null) previous.removeFromParent();
+    contentLink.setVisible(publication.getContent() && !embeddedContent);
+    if (embeddedContent) {
       PublicationContentHelper.showContent(publication.getId(), publication.getInstanceId(), content);
-      contentLink.setVisible(false);
-    } else {
-      contentLink.setVisible(publication.getContent());
-      files.setVisible(false);
     }
     swipeRecognizer = new SwipeRecognizer(supercontainer);
 
@@ -258,7 +263,7 @@ public class PublicationPage extends PageContent
       addActionMenu(buttonDraftOut);
     }
     if (publication.getEditableName() != null) {
-      edit.setCallback(() -> editMetadata(null));
+      edit.setCallback(this::editPublication);
       addActionMenu(edit);
     }
     if (publication.isRemovable()) {
@@ -267,18 +272,26 @@ public class PublicationPage extends PageContent
     }
   }
 
-  private void editMetadata(SimpleDocumentDTO file) {
+  private void editPublication() {
     PublicationDTO current = publication;
-    new EditMetadataPage(current, file, () -> {
-      if (isVisible() && publication == current) {
-        if (file == null) {
-          refreshPublication(current.getId());
-        } else {
-          EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(
-              current.getId(), current.getInstanceId()));
-        }
-      }
+    new EditMetadataPage(current, null, () -> {
+      if (isVisible() && publication == current) refreshPublication(current.getId());
     }).show();
+  }
+
+  private Integer attachmentScroll;
+
+  @Override
+  protected void onLoad() {
+    super.onLoad();
+    if (attachmentScroll != null) {
+      Scheduler.get().scheduleDeferred(() -> {
+        if (isVisible() && isAttached() && getElement().getOffsetWidth() > 0 && attachmentScroll != null) {
+          Window.scrollTo(0, attachmentScroll);
+          attachmentScroll = null;
+        }
+      });
+    }
   }
 
   private void addSpeakingCapacity() {
@@ -304,46 +317,27 @@ public class PublicationPage extends PageContent
   public void onLoadedPublicationAttachments(final PublicationAttachmentsLoadedEvent event) {
     if (!isVisible()) return;
     attachments.clear();
-    files.setVisible(!event.getAttachments().isEmpty());
-    for (SimpleDocumentDTO attachment : event.getAttachments()) {
-      if (!publication.getNotAllowedDownloads().isEmpty()) {
-        attachment.setDownloadable(true);
-        for (String idNotAllowed : publication.getNotAllowedDownloads()) {
-          if (idNotAllowed.equals(attachment.getId())) {
-            attachment.setDownloadable(false);
-          }
-        }
-      } else {
-        attachment.setDownloadable(true);
-      }
-      Attachment a = new Attachment();
-      a.setNotifiable(this.notifiable);
-      a.setAttachment(attachment);
-      a.setSharing(event.getShare());
-      if (publication.getEditableFiles().contains(attachment.getId())) {
-        a.enableEdit(msg.editFile(), () -> editMetadata(attachment));
-      }
-      if (publication.getRemovableFiles().contains(attachment.getId())) {
-        PublicationDTO current = publication;
-        a.enableRemoval(msg.deleteItem(), () -> DeleteAction.confirm(current.getInstanceId(),
-            current.getId(), false, attachment.getId(), msg.confirmFile(attachment.getFileName()),
-            msg.removedFile(), () -> {
-              if (isVisible() && publication == current) {
-                EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(
-                    current.getId(), current.getInstanceId()));
-              }
-            }));
-      }
-      attachments.add(a);
+    int count = event.getAttachments().size();
+    filesButton.setVisible(embeddedContent && count > 0);
+    if (embeddedContent && count > 0) {
+      files.setText(count == 1 ? msg.file() : msg.files(count));
     }
-    if (event.getAttachments().isEmpty()) {
-      files.setVisible(false);
-    } else {
-      if (event.getAttachments().size() > 1) {
-        files.setText(msg.files(event.getAttachments().size()));
-      } else {
-        files.setText(msg.file());
-      }
+    for (SimpleDocumentDTO attachment : event.getAttachments()) {
+      attachment.setDownloadable(!publication.getNotAllowedDownloads().contains(attachment.getId()));
+      Attachment a = new Attachment();
+      a.setAttachment(attachment);
+      PublicationDTO current = publication;
+      a.openWith(() -> clickGesture(() -> {
+        if (!isVisible() || publication != current) return;
+        attachmentScroll = Window.getScrollTop();
+        new FilePage(current, attachment, a, event.getShare() != 0, notifiable, () -> {
+          if (isVisible() && publication == current) {
+            EventBus.getInstance().fireEvent(new DocumentsLoadAttachmentsEvent(
+                current.getId(), current.getInstanceId()));
+          }
+        }).show();
+      }));
+      attachments.add(a);
     }
   }
 

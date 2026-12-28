@@ -53,6 +53,11 @@ public class SimpleDocumentDTO implements Serializable {
   private String spId;
 
   private boolean downloadable;
+  private boolean viewable;
+
+  public boolean isViewable() {
+    return viewable;
+  }
 
 
   public String getId() {
@@ -233,6 +238,7 @@ public class SimpleDocumentDTO implements Serializable {
     dto.setCreationDate(json.get("creationDate") != null ? Long.parseLong(json.get("creationDate").toString()) : 0L);
     dto.setUpdateDate(json.get("updateDate") != null ? Long.parseLong(json.get("updateDate").toString()) : 0L);
 
+    dto.viewable = Boolean.TRUE.equals(json.get("viewable"));
     dto.setDownloadable(json.get("downloadable") != null &&
             Boolean.parseBoolean(json.get("downloadable").toString()));
 
