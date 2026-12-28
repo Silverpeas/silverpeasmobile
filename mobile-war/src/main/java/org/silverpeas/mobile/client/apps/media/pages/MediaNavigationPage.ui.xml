@@ -29,6 +29,21 @@
 
   <g:HTMLPanel styleName="content">
     <g:HTML ui:field="introduction" styleName="app-introduction"></g:HTML>
-    <components:UnorderedList ui:field="list" styleName="ui-listview ui-listview-inset ui-corner-all ui-shadow medias"/>
+    <g:FlowPanel ui:field="browser" styleName="gallery-browser">
+      <g:TextBox ui:field="search" styleName="gallery-search"/>
+      <g:Label ui:field="heading" styleName="gallery-heading"/>
+      <g:FlowPanel ui:field="albums" styleName="gallery-albums"/>
+      <g:FlowPanel ui:field="tools" styleName="gallery-tools">
+        <g:Label ui:field="count"/>
+        <g:Button ui:field="filter" styleName="gallery-filter"/>
+        <g:Button ui:field="toggle"/>
+      </g:FlowPanel>
+      <g:FlowPanel ui:field="options" styleName="gallery-options">
+        <g:ListBox ui:field="type"/>
+        <g:ListBox ui:field="sort"/>
+      </g:FlowPanel>
+      <g:FlowPanel ui:field="list"/>
+      <g:Label ui:field="empty" styleName="gallery-empty"/>
+    </g:FlowPanel>
   </g:HTMLPanel>
 </ui:UiBinder> 

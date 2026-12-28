@@ -40,7 +40,7 @@ import org.silverpeas.mobile.client.apps.media.events.app.MediasLoadMediaItemsEv
 import org.silverpeas.mobile.client.apps.media.resources.MediaMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.Notification;
-import org.silverpeas.mobile.client.common.navigation.UrlUtils;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.client.components.base.ActionItem;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
@@ -83,12 +83,12 @@ public class AddMediaButton extends ActionItem {
     @UiHandler("file")
     void upload(ChangeEvent event) {
         Notification.activityStartImmediately();
-        String url = UrlUtils.getUploadLocation();
-        url += "MediaAction";
+        String url = ApplicationContext.path() + "/services/spmobile/MediaAction";
         upload(this, file.getElement(), instanceIdValue, albumIdValue, url, SpMobil.getUserToken());
     }
 
     public void mediaUploadedSuccessfully() {
+        if (getCallback() != null) getCallback().execute();
         EventBus.getInstance().fireEvent(new MediasLoadMediaItemsEvent(instanceIdValue, albumIdValue));
     }
 

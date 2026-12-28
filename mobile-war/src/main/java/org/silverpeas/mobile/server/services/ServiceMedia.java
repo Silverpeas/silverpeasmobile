@@ -52,6 +52,7 @@ import org.silverpeas.mobile.shared.dto.media.*;
 import org.silverpeas.mobile.shared.exceptions.AuthenticationException;
 import org.silverpeas.mobile.shared.exceptions.MediaException;
 
+import org.silverpeas.core.util.URLUtil;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
@@ -59,7 +60,7 @@ import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
+import java.util.Locale;
 import java.util.List;
 
 import static org.silverpeas.kernel.util.StringUtil.EMPTY;
@@ -140,7 +141,7 @@ public class ServiceMedia extends AbstractRestWebService {
 
     ArrayList<AlbumDTO> results = new ArrayList<>();
     try {
-      if (rootAlbumId.equalsIgnoreCase("null")) rootAlbumId = null;
+      if ("null".equalsIgnoreCase(rootAlbumId)) rootAlbumId = null;
       if (rootAlbumId == null) {
         AlbumDTO rootAlbum = new AlbumDTO();
         ComponentInstLight app = admin.getComponentInstLight(instanceId);
@@ -157,7 +158,9 @@ public class ServiceMedia extends AbstractRestWebService {
       } else {
         AlbumDetail rootAlbum = getGalleryService().getAlbum(new NodePK(rootAlbumId, instanceId),
                 MediaCriteria.VISIBILITY.VISIBLE_ONLY);
-        AlbumDTO rootAlbumDTO = populate(rootAlbum);
+        AlbumDTO rootAlbumDTO = new AlbumDTO();
+        rootAlbumDTO.setName(rootAlbum.getName());
+        rootAlbumDTO.setId(rootAlbum.getId());
         rootAlbumDTO.setRoot(true);
         results.add(rootAlbumDTO);
 
@@ -178,23 +181,28 @@ public class ServiceMedia extends AbstractRestWebService {
     AlbumDTO album = new AlbumDTO();
     album.setId(albumDetail.getId());
     album.setName(albumDetail.getName());
-    int nbPhotos = countMedias(albumDetail);
+    int nbPhotos = countMedias(albumDetail, album, true);
     album.setCountMedia(nbPhotos);
     return album;
   }
 
-  private int countMedias(final AlbumDetail albumDetail) {
+  private int countMedias(AlbumDetail albumDetail, AlbumDTO album, boolean direct) {
     int count;
     Collection<Media> allMedias = getGalleryService().getAllMedia(albumDetail.getNodePK(),
             MediaCriteria.VISIBILITY.VISIBLE_ONLY);
     count = allMedias.size();
+    if (album.getCover() == null) {
+      allMedias.stream().filter(m -> m.getType().isPhoto()).findFirst()
+          .ifPresent(m -> album.setCover(photoUrl(m, MediaResolution.SMALL)));
+    }
     // browser all sub albums for count all medias
     AlbumDetail thisAlbum = getGalleryService().getAlbum(albumDetail.getNodePK(),
             MediaCriteria.VISIBILITY.VISIBLE_ONLY);
 
     Collection<AlbumDetail> subAlbums = thisAlbum.getChildrenAlbumsDetails();
+    if (direct) album.setSubAlbums(subAlbums.size());
     for (AlbumDetail oneSubAlbum : subAlbums) {
-      count = count + countMedias(oneSubAlbum);
+      count = count + countMedias(oneSubAlbum, album, false);
     }
     return count;
   }
@@ -202,7 +210,7 @@ public class ServiceMedia extends AbstractRestWebService {
   private List<MediaDTO> getMedias(String instanceId, String albumId) throws MediaException {
 
     ArrayList<MediaDTO> results = new ArrayList<>();
-    if (albumId.equalsIgnoreCase("null")) albumId = null;
+    if ("null".equalsIgnoreCase(albumId)) albumId = null;
     if (albumId == null) return results;
     try {
       Collection<Media> medias = getGalleryService().getAllMedia(new NodePK(albumId, instanceId),
@@ -235,7 +243,7 @@ public class ServiceMedia extends AbstractRestWebService {
 
   private MediaDTO getMedia(Media media) {
     if (media.getType().isPhoto()) {
-      return getPhoto(media.getId(), MediaResolution.SMALL);
+      return getPhoto(media.getPhoto(), MediaResolution.SMALL);
     } else if (media.getType().isSound()) {
       return getSound(media);
     } else if (media.getType().isStreaming()) {
@@ -323,7 +331,7 @@ public class ServiceMedia extends AbstractRestWebService {
   public PhotoDTO getPreviewPicture(@PathParam("pictureId") String pictureId) {
     PhotoDTO picture;
     try {
-      picture = getPhoto(pictureId, MediaResolution.PREVIEW);
+      picture = getPhoto(getGalleryService().getPhoto(new MediaPK(pictureId)), MediaResolution.PREVIEW);
     } catch (Exception e) {
       SilverLogger.getLogger(this).error(e);
       throw e;
@@ -381,8 +389,6 @@ public class ServiceMedia extends AbstractRestWebService {
   private VideoDTO getVideo(Media media) {
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
     long d = media.getVideo().getDuration() / 1000;
-    Date duration = new Date(d*1000);
-    SimpleDateFormat durationFormat = getDurationFormat(d);
 
     VideoDTO video = new VideoDTO();
     video.setName(media.getName());
@@ -392,7 +398,7 @@ public class ServiceMedia extends AbstractRestWebService {
     video.setInstance(media.getInstanceId());
     video.setDownload(media.getVideo().isDownloadAuthorized());
     video.setSize(media.getVideo().getFileSize());
-    video.setDuration(durationFormat.format(duration));
+    video.setDuration(formatDuration(d));
 
     video.setCreator(media.getCreatorName());
     video.setCreationDate(sdf.format(media.getCreationDate()));
@@ -416,8 +422,6 @@ public class ServiceMedia extends AbstractRestWebService {
   private SoundDTO getSound(Media media) {
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
     long d = media.getSound().getDuration() / 1000;
-    Date duration = new Date(d*1000);
-    SimpleDateFormat durationFormat = getDurationFormat(d);
 
     SoundDTO sound = new SoundDTO();
     sound.setName(media.getName());
@@ -427,7 +431,7 @@ public class ServiceMedia extends AbstractRestWebService {
     sound.setInstance(media.getInstanceId());
     sound.setDownload(media.getSound().isDownloadAuthorized());
     sound.setSize(media.getSound().getFileSize());
-    sound.setDuration(durationFormat.format(duration));
+    sound.setDuration(formatDuration(d));
 
     sound.setCreator(media.getCreatorName());
     sound.setCreationDate(sdf.format(media.getCreationDate()));
@@ -448,27 +452,28 @@ public class ServiceMedia extends AbstractRestWebService {
     return sound;
   }
 
-  private SimpleDateFormat getDurationFormat(long d) {
-    SimpleDateFormat durationFormat = new SimpleDateFormat("HH:mm:ss");
-    if (d < 59) {
-      durationFormat = new SimpleDateFormat("ss");
-    } else if (d < (60 * 59)) {
-      durationFormat = new SimpleDateFormat("mm:ss");
-    }
-    return durationFormat;
+  static String formatDuration(long seconds) {
+    if (seconds < 0) return "";
+    String minutes = String.format(Locale.ROOT, "%02d:%02d", seconds / 60 % 60, seconds % 60);
+    return seconds < 3600 ? minutes : (seconds / 3600) + ":" + minutes;
   }
 
-  private PhotoDTO getPhoto(String pictureId, MediaResolution size) {
+  private String photoUrl(Media media, MediaResolution size) {
+    return URLUtil.getApplicationURL() + "/services/gallery/" + media.getInstanceId()
+        + "/photos/" + media.getId() + "/content?resolution=" + size.getName();
+  }
+
+  private PhotoDTO getPhoto(Photo photoDetail, MediaResolution size) {
     PhotoDTO picture;
-    Photo photoDetail = getGalleryService().getPhoto(new MediaPK(pictureId));
     SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
     picture = new PhotoDTO();
     picture.setId(photoDetail.getId());
-    picture.setDownload(photoDetail.isDownloadAuthorized());
-    picture.setDataPhoto("/silverpeas/services/gallery/"+photoDetail.getInstanceId()+"/photos/"+photoDetail.getId()+"/content?resolution="+size.getName());
+    picture.setDownload(photoDetail.isDownloadable());
+    picture.setDataPhoto(photoUrl(photoDetail, size));
+    picture.setDescription(photoDetail.getDescription());
     picture.setFormat(size.name());
     picture.setTitle(photoDetail.getTitle());
-    picture.setName(photoDetail.getName());
+    picture.setName(photoDetail.getFileName());
     picture.setSize(photoDetail.getFileSize());
     picture.setSizeH(photoDetail.getDefinition().getHeight());
     picture.setSizeL(photoDetail.getDefinition().getWidth());

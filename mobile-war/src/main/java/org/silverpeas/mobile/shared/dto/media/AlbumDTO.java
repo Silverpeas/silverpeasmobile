@@ -33,6 +33,16 @@ public class AlbumDTO extends BaseDTO implements Comparable<AlbumDTO> {
   private int countMedia;
   private boolean root = false;
 
+  private String cover;
+
+  public String getCover() { return cover; }
+  public void setCover(String value) { cover = value; }
+
+  private int subAlbums;
+
+  public int getSubAlbums() { return subAlbums; }
+  public void setSubAlbums(int value) { subAlbums = value; }
+
   public AlbumDTO() {
     setClassName(this.getClass().getSimpleName());
   }
@@ -78,6 +88,8 @@ public class AlbumDTO extends BaseDTO implements Comparable<AlbumDTO> {
     }
 
     dto.fromSuperJSON(json);
+    if (json.get("cover") != null) dto.setCover(json.get("cover").toString());
+    if (json.get("subAlbums") != null) dto.setSubAlbums(((Number) json.get("subAlbums")).intValue());
     dto.setClassName(dto.getClass().getSimpleName());
 
     dto.setRoot(json.get("root") != null ? Boolean.parseBoolean(json.get("root").toString()) : false);

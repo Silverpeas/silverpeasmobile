@@ -37,10 +37,7 @@ import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.media.events.pages.navigation.MediaItemClickEvent;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.navigation.UrlUtils;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
-import org.silverpeas.mobile.client.resources.ApplicationResources;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.shared.dto.media.*;
 
 public class MediaItem extends Composite {
@@ -49,38 +46,49 @@ public class MediaItem extends Composite {
   private static MediaItemUiBinder uiBinder = GWT.create(MediaItemUiBinder.class);
   @UiField Anchor link;
   @UiField ImageElement thumb;
-  @UiField SpanElement detail;
+  @UiField SpanElement detail, badge;
   @UiField HTMLPanel container;
-  private ApplicationResources resources = GWT.create(ApplicationResources.class);
-  protected ApplicationMessages msg = null;
 
   interface MediaItemUiBinder extends UiBinder<Widget, MediaItem> {
   }
 
   public MediaItem() {
     initWidget(uiBinder.createAndBindUi(this));
-    msg = GWT.create(ApplicationMessages.class);
+  }
+
+  public static String title(MediaDTO item) {
+    return item.getTitle() == null || item.getTitle().trim().isEmpty() ?
+        (item.getName() == null ? "" : item.getName()) : item.getTitle();
   }
 
   public void setData(MediaDTO data) {
     this.data = data;
-    link.setTitle(data.getTitle());
-    thumb.setAlt(data.getTitle());
-    detail.setInnerText(data.getTitle());
+    link.setHref("#");
+    link.setTitle(title(data));
+    link.getElement().setAttribute("aria-label", title(data));
+    thumb.setAlt("");
+    thumb.setAttribute("loading", "lazy");
+    detail.setInnerText(title(data));
+    if (!(data instanceof PhotoDTO)) {
+      String duration = data instanceof SoundDTO ? ((SoundDTO)data).getDuration() :
+          data instanceof VideoDTO ? ((VideoDTO)data).getDuration() : ((VideoStreamingDTO)data).getDuration();
+      badge.setInnerText(duration == null ? "" : duration);
+      container.addStyleName(data instanceof SoundDTO ? "gallery-audio" : "gallery-video");
+    }
 
     if (data instanceof PhotoDTO) {
       thumb.setSrc( ((PhotoDTO)data).getDataPhoto());
     } else if (data instanceof SoundDTO) {
-      thumb.setSrc(NetworkHelper.getContext() + "icons/files/file-type-sound.svg");
-      thumb.setAttribute("style", "object-fit:unset;");
+      thumb.setSrc(ApplicationContext.path() + "/spmobile/icons/files/file-type-sound.svg");
+
     } else if (data instanceof VideoDTO) {
-      String url = UrlUtils.getSilverpeasServicesLocation();
+      String url = ApplicationContext.path() + "/services/";
       url += "gallery/" + ((VideoDTO) data).getInstance() + "/videos/" + ((VideoDTO) data).getId() + "/thumbnail/0";
       thumb.setSrc(url);
     } else if (data instanceof VideoStreamingDTO) {
       String url = ((VideoStreamingDTO) data).getUrlPoster();
-      if (url.isEmpty()) {
-        thumb.setSrc(NetworkHelper.getContext() + "icons/files/file-type-video-ondemand.svg");
+      if (url == null || url.isEmpty()) {
+        thumb.setSrc(ApplicationContext.path() + "/spmobile/icons/files/file-type-video-ondemand.svg");
       } else {
         thumb.setSrc(url);
       }
@@ -89,6 +97,7 @@ public class MediaItem extends Composite {
 
   @UiHandler("link")
   protected void onClick(ClickEvent event) {
+    event.preventDefault();
     EventBus.getInstance().fireEvent(new MediaItemClickEvent(data));
   }
 }

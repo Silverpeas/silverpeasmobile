@@ -31,11 +31,9 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.InlineHTML;
 import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.media.events.pages.navigation.MediaItemClickEvent;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
 import org.silverpeas.mobile.shared.dto.media.AlbumDTO;
 
@@ -45,8 +43,9 @@ public class AlbumItem extends Composite {
   private static MediaItemUiBinder uiBinder = GWT.create(MediaItemUiBinder.class);
   private ApplicationResources resources = GWT.create(ApplicationResources.class);
   @UiField Anchor link;
-  @UiField InlineHTML icon;
-  protected ApplicationMessages msg = null;
+  @UiField com.google.gwt.dom.client.Element icon, name, summary;
+  private final org.silverpeas.mobile.client.apps.media.resources.MediaMessages labels =
+      GWT.create(org.silverpeas.mobile.client.apps.media.resources.MediaMessages.class);
 
 
   interface MediaItemUiBinder extends UiBinder<Widget, AlbumItem> {
@@ -54,17 +53,29 @@ public class AlbumItem extends Composite {
 
   public AlbumItem() {
     initWidget(uiBinder.createAndBindUi(this));
-    msg = GWT.create(ApplicationMessages.class);
-    icon.setHTML(resources.mediaLib().getText());
+    link.setHref("#");
+    icon.setInnerHTML(resources.mediaLib().getText());
   }
 
   public void setData(AlbumDTO data) {
     this.data = data;
-    link.setText(data.getName() + " (" + data.getCountMedia() + ")");
+    name.setInnerText(data.getName());
+    int n = data.getCountMedia(), sub = data.getSubAlbums();
+    String count = n == 0 ? labels.noMedia() : n == 1 ? labels.oneMedia() : labels.manyMedia(n);
+    summary.setInnerText(sub == 0 ? count :
+        (sub == 1 ? labels.oneAlbum() : labels.manyAlbums(sub)) + " · " + count);
+    if (data.getCover() != null) {
+      com.google.gwt.dom.client.ImageElement cover = com.google.gwt.dom.client.Document.get().createImageElement();
+      cover.setAlt("");
+      cover.setAttribute("loading", "lazy");
+      cover.setSrc(data.getCover());
+      icon.appendChild(cover);
+    }
   }
 
   @UiHandler("link")
   protected void onClick(ClickEvent event) {
+    event.preventDefault();
     EventBus.getInstance().fireEvent(new MediaItemClickEvent(data));
   }
 }

@@ -70,7 +70,7 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
     if (action.equals("view")) {
       String id = request.getParameter("id");
       Photo photo = getPicture(id);
-      if (photo.canBeAccessedBy(getUserInSession(request))) {
+      if (photo.canBeAccessedBy(getUserInSession(request)) && photo.isDownloadable()) {
         InputStream input = photo.getFile(MediaResolution.ORIGINAL).inputStream();
         response.setContentType((photo).getFileMimeType().getMimeType());
         response.setHeader("content-disposition", "attachment; filename=" + photo.getName());

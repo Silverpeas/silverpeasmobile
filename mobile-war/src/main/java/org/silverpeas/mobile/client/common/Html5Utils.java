@@ -212,7 +212,7 @@ public class Html5Utils {
       text: text,
       url: url
     };
-    return $wnd.navigator.canShare(shareData);
+    return !!($wnd.navigator.share && $wnd.navigator.canShare && $wnd.navigator.canShare(shareData));
   }-*/;
 
   public static native void share(String title, String text, String url) /*-{

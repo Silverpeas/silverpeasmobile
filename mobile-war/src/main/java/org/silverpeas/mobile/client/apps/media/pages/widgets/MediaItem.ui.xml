@@ -24,9 +24,9 @@
 
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"	xmlns:g="urn:import:com.google.gwt.user.client.ui">
-  <g:HTMLPanel tag="li" styleName="media-thumb" ui:field="container">
-    <g:Anchor ui:field="link" styleName="ui-thumb">
-      <img ui:field="thumb" src=""/>
+  <g:HTMLPanel styleName="gallery-item" ui:field="container">
+    <g:Anchor ui:field="link" styleName="gallery-tile">
+      <span class="gallery-visual"><img ui:field="thumb"/><span ui:field="badge" class="gallery-badge"></span></span>
       <span ui:field="detail"></span>
     </g:Anchor>
   </g:HTMLPanel>

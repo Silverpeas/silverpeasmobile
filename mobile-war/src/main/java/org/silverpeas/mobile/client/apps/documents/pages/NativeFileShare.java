@@ -32,21 +32,29 @@ import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 
 /** Shares a downloaded copy, independently of Silverpeas sharing tickets. */
-final class NativeFileShare {
+public final class NativeFileShare {
   private static final DocumentsMessages msg = GWT.create(DocumentsMessages.class);
   private static final ApplicationMessages global = GWT.create(ApplicationMessages.class);
-  private final FilePage page;
-  private final SimpleDocumentDTO file;
+  private final org.silverpeas.mobile.client.components.base.PageContent page;
+  private final String name, type;
+  private final boolean allowed;
   private final String url;
   private boolean pending;
 
   NativeFileShare(FilePage page, SimpleDocumentDTO file, String url) {
+    this(page, file.getFileName(), file.getContentType(), url, file.isDownloadable());
+  }
+
+  public NativeFileShare(org.silverpeas.mobile.client.components.base.PageContent page,
+      String name, String type, String url, boolean allowed) {
     this.page = page;
-    this.file = file;
+    this.name = name;
+    this.type = type;
+    this.allowed = allowed;
     this.url = url;
   }
 
-  static native boolean supports(String name, String type) /*-{
+  public static native boolean supports(String name, String type) /*-{
     try {
       var nav = $wnd.navigator;
       return !!(nav.share && nav.canShare &&
@@ -56,10 +64,10 @@ final class NativeFileShare {
     }
   }-*/;
 
-  void start() {
-    if (pending || !page.isVisible() || !file.isDownloadable()) return;
+  public void start() {
+    if (pending || !page.isVisible() || !allowed) return;
     pending = true;
-    fetchFile(url, file.getFileName(), file.getContentType());
+    fetchFile(url, name, type);
   }
 
   private void ready(JavaScriptObject copy) {

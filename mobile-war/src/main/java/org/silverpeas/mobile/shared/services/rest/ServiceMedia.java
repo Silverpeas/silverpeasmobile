@@ -25,6 +25,7 @@
 package org.silverpeas.mobile.shared.services.rest;
 
 import jsinterop.base.JsPropertyMap;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.StreamingList;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
@@ -36,7 +37,7 @@ import org.silverpeas.mobile.shared.dto.media.*;
  */
 public class ServiceMedia extends AbstractService {
 
-  private static final String PATH = "/silverpeas/services/mobile/medialib";
+  private static final String PATH = ApplicationContext.path() + "/services/mobile/medialib";
 
   /**
    * Uploads a picture.
@@ -59,7 +60,15 @@ public class ServiceMedia extends AbstractService {
    */
   public void getMedia(String appId, String id, RestCallback<MediaDTO> callback) {
     String url = PATH + "/" + encode(appId) + "/media/" + encode(id);
-    get(url, result -> MediaDTO.fromJSON((JsPropertyMap<Object>) result), callback);
+    get(url, result -> {
+      JsPropertyMap<Object> data = (JsPropertyMap<Object>) result;
+      Object kind = data.get("className");
+      if (PhotoDTO.class.getSimpleName().equals(kind)) return PhotoDTO.fromJSON(data);
+      if (VideoDTO.class.getSimpleName().equals(kind)) return VideoDTO.fromJSON(data);
+      if (SoundDTO.class.getSimpleName().equals(kind)) return SoundDTO.fromJSON(data);
+      if (VideoStreamingDTO.class.getSimpleName().equals(kind)) return VideoStreamingDTO.fromJSON(data);
+      return MediaDTO.fromJSON(data);
+    }, callback);
   }
 
   /**

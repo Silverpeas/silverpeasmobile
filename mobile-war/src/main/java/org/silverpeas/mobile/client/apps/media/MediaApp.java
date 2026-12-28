@@ -118,6 +118,7 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
           public void onSuccess(final RestMethod method,
                                 final ApplicationInstanceDTO app) {
             super.onSuccess(method, app);
+            setApplicationInstance(app);
             commentable = app.getCommentable();
             notifiable = app.getNotifiable();
             displayContent(media);
@@ -131,13 +132,7 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
 
   private void displayContent(final MediaDTO item) {
     if (item instanceof PhotoDTO) {
-      PhotoPage page = new PhotoPage();
-      page.setPageTitle(msg.title());
-      page.setApp(this);
-      page.show();
-      EventBus.getInstance().fireEvent(
-          new MediaPreviewLoadEvent(item.getInstance(), ContentsTypes.Photo.toString(),
-              item.getId(), null));
+      GalleryViewer.open(this, java.util.Collections.singletonList((PhotoDTO) item), (PhotoDTO) item);
     } else if (item instanceof SoundDTO) {
       SoundPage page = new SoundPage();
       page.setPageTitle(msg.title());
@@ -252,6 +247,7 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
         public void onSuccess(final RestMethod method,
             final ApplicationInstanceDTO applicationInstanceDTO) {
           super.onSuccess(method, applicationInstanceDTO);
+          setApplicationInstance(applicationInstanceDTO);
           MediaNavigationPage page = new MediaNavigationPage();
           page.setApp(MediaApp.this);
           page.init(event.getContent().getInstanceId(), event.getContent().getId(), applicationInstanceDTO.getRights());
