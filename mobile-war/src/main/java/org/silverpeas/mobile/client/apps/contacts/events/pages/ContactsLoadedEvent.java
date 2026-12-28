@@ -27,13 +27,21 @@ package org.silverpeas.mobile.client.apps.contacts.events.pages;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 
 import java.util.List;
+import org.silverpeas.mobile.client.apps.contacts.events.app.ContactsLoadEvent;
 
 public class ContactsLoadedEvent extends AbstractContactsPagesEvent {
 
   List<DetailUserDTO> listDetailUserDTO;
 
-  public ContactsLoadedEvent(List<DetailUserDTO> listDetailUserDTO) {
-    super();
+  private final ContactsLoadEvent request;
+  private final int total;
+
+  public ContactsLoadEvent getRequest() { return request; }
+  public int getTotal() { return total; }
+
+  public ContactsLoadedEvent(ContactsLoadEvent request, List<DetailUserDTO> listDetailUserDTO, int total) {
+    this.request = request;
+    this.total = total;
     this.listDetailUserDTO = listDetailUserDTO;
   }
 

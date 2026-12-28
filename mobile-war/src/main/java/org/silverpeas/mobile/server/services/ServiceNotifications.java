@@ -407,7 +407,8 @@ public class ServiceNotifications extends AbstractRestWebService {
     }
     metaData.setAnswerAllowed(false);
     metaData.setContent(notificationToSendDTO.getNotification().getMessage());
-    metaData.setSender(getUser().getEmailAddress());
+    metaData.setSender(NotificationDTO.TYPE_USER.equals(notificationToSendDTO.getNotification().getContentType())
+        ? getUser().getId() : getUser().getEmailAddress());
 
     metaData.setTitle(notificationToSendDTO.getSubject());
     notificationSender.notifyUser(metaData);

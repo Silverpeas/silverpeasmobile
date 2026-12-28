@@ -30,7 +30,6 @@ import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import org.apache.commons.lang3.ArrayUtils;
-import org.silverpeas.components.yellowpages.service.YellowpagesService;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
 import org.silverpeas.core.admin.service.OrganizationController;
@@ -40,9 +39,10 @@ import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.admin.user.model.UserFull;
 import org.silverpeas.core.annotation.WebService;
 import org.silverpeas.core.contact.model.CompleteContact;
-import org.silverpeas.core.contact.model.ContactDetail;
-import org.silverpeas.core.contact.model.ContactPK;
-import org.silverpeas.core.contribution.template.publication.PublicationTemplateManager;
+import org.silverpeas.core.contact.service.ContactService;
+import org.silverpeas.core.contribution.content.form.PagesContext;
+import org.silverpeas.mobile.server.services.helpers.DirectoryOrder;
+import org.silverpeas.mobile.server.services.helpers.DirectoryFields;
 import org.silverpeas.core.index.search.SearchEngineProvider;
 import org.silverpeas.core.index.search.model.MatchingIndexEntry;
 import org.silverpeas.core.index.search.model.ParseException;
@@ -83,7 +83,7 @@ public class ServiceContact extends AbstractRestWebService {
         String properties = getSettings().getString("directory.user.properties", "");
         StringTokenizer stkU = new StringTokenizer(properties, ",");
         while (stkU.hasMoreTokens()) {
-            userProperties.add(stkU.nextToken());
+            userProperties.add(stkU.nextToken().trim());
         }
         return userProperties;
     }
@@ -93,12 +93,12 @@ public class ServiceContact extends AbstractRestWebService {
         String formProperties = getSettings().getString("directory.contact.properties", "");
         StringTokenizer stkC = new StringTokenizer(formProperties, ",");
         while (stkC.hasMoreTokens()) {
-            contactProperties.add(stkC.nextToken());
+            contactProperties.add(stkC.nextToken().trim());
         }
         return contactProperties;
     }
 
-    private List<String> getdomainsIds() {
+    private List<String> getDomainIds() {
         List<String> domainsIds = new ArrayList<>();
         String domains = getSettings().getString("directory.domains", "");
 
@@ -113,74 +113,83 @@ public class ServiceContact extends AbstractRestWebService {
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("/contact/{userId}/")
-    public DetailUserDTO getContact(@PathParam("userId") String userId) throws AdminException {
-        UserDetail u = Administration.get().getUserDetail(userId);
-      return populate(u, false);
+    public DetailUserDTO getContact(@PathParam("userId") String userId,
+            @QueryParam("instance") String instance) throws AdminException {
+        if (StringUtil.isDefined(instance)) {
+            if (getContactComponentIds().contains(instance)) {
+                for (CompleteContact contact : visibleContacts(instance)) {
+                    if (userId.equals(contact.getPK().getId())) return populate(contact, false);
+                }
+            }
+            throw new NotFoundException();
+        }
+        UserDetail user = Administration.get().getUserDetail(userId);
+        if (user == null) throw new NotFoundException();
+        return populate(user, false);
     }
 
-    /**
-     * Return list of DetailUserDTO of my contacts
-     *
-     * @return list of UserDetailDTO
-     */
     @GET
     @Produces(MediaType.APPLICATION_JSON)
     @Path("paging/{type}/")
     public List<DetailUserDTO> getContacts(@PathParam("type") String type,
-                                           @QueryParam("filter") String filter, @QueryParam("pageSize") int pageSize,
-                                           @QueryParam("startIndex") int startIndex) {
-        ArrayList<DetailUserDTO> listUsers = new ArrayList<>();
-        try {
-            switch (type) {
-                case ContactFilters.ALL: {
-                    List tabUserDetail = null;
-                    if (filter.isEmpty()) {
-                        tabUserDetail = Administration.get().getUsersOfDomains(getdomainsIds());
-                    } else {
-                        tabUserDetail = getUsersByQuery(filter, "UserFull");
+            @DefaultValue("") @QueryParam("filter") String filter,
+            @QueryParam("pageSize") int pageSize, @QueryParam("startIndex") int startIndex)
+            throws AdminException {
+        String query = filter.strip();
+        if (ContactFilters.ALL_EXT.equals(type)) {
+            List<String> instances = getContactComponentIds();
+            Set<String> matches = search(query, instances, "Contact");
+            List<CompleteContact> contacts = new ArrayList<>();
+            for (String instance : instances) {
+                for (CompleteContact contact : visibleContacts(instance)) {
+                    if (matches == null || matches.contains(instance + ":" + contact.getPK().getId())) {
+                        contacts.add(contact);
                     }
-                    for (int i = 0; i < tabUserDetail.size(); i++) {
-                        if (i >= startIndex && i < startIndex + pageSize) {
-                            DetailUserDTO dto = populate(tabUserDetail.get(i), true);
-                            if (dto != null) listUsers.add(dto);
-                        }
-                    }
-                    break;
                 }
-                case ContactFilters.ALL_EXT: {
-                    List tabUserDetail = getUsersByQuery(filter, "Contact");
-                    for (int i = 0; i < tabUserDetail.size(); i++) {
-                        if (i >= startIndex && i < startIndex + pageSize) {
-                            listUsers.add(populate(tabUserDetail.get(i), true));
-                        }
-                    }
-                    break;
-                }
-                case ContactFilters.MY:
-                    List<String> contactsIds =
-                            relationShipService.getMyContactsIds(Integer.parseInt(getUser().getId()));
-
-                    for (int j = 0; j < contactsIds.size(); j++) {
-                        if (j >= startIndex && j < startIndex + pageSize) {
-                            String id = contactsIds.get(j);
-                            UserDetail userDetail = organizationController.getUserDetail(id);
-                            DetailUserDTO userDTO = populate(userDetail, true);
-                            listUsers.add(userDTO);
-                        }
-                    }
-                    break;
-                default:
-                    break;
             }
-            defaultSortContacts(listUsers);
-        } catch (AdminException ade) {
-            SilverLogger.getLogger(this).error("ServiceContact.getContacts", "root.EX_NO_MESSAGE", ade);
-        } catch (Exception e) {
-            SilverLogger.getLogger(this).error("ServiceContact.getContacts", "root.EX_NO_MESSAGE", e);
-            throw e;
+            contacts.sort(DirectoryOrder.byName(CompleteContact::getLastName,
+                    CompleteContact::getFirstName, c -> c.getPK().getInstanceId() + ":" + c.getPK().getId()));
+            return page(contacts, startIndex, pageSize);
         }
+        List<String> domains = getDomainIds();
+        List<UserDetail> users;
+        if (ContactFilters.ALL.equals(type) && query.isEmpty()) {
+            users = new ArrayList<>(Administration.get().getUsersOfDomains(domains));
+        } else {
+            Set<String> ids = search(query, List.of(UserDetail.USER_COMPONENT), "UserFull");
+            if (ContactFilters.MY.equals(type)) {
+                Set<String> personal = new HashSet<>(relationShipService.getMyContactsIds(
+                        Integer.parseInt(getUser().getId())));
+                if (ids != null) personal.retainAll(ids);
+                ids = personal;
+            } else if (!ContactFilters.ALL.equals(type)) {
+                throw new BadRequestException();
+            }
+            users = new ArrayList<>();
+            if (ids != null && !ids.isEmpty()) {
+                Collections.addAll(users, Administration.get().getUserDetails(ids.toArray(String[]::new)));
+            }
+        }
+        users.removeIf(user -> user == null || !user.isActivatedState() ||
+                (!domains.isEmpty() && !domains.contains(user.getDomainId())));
+        users.sort(DirectoryOrder.byName(UserDetail::getLastName, UserDetail::getFirstName, UserDetail::getId));
+        return page(users, startIndex, pageSize);
+    }
 
-        return listUsers;
+    private List<DetailUserDTO> page(List<?> sorted, int offset, int size) {
+        getHttpServletResponse().setHeader("X-Total-Count", Integer.toString(sorted.size()));
+        return DirectoryOrder.slice(sorted, offset, size).stream().map(item -> populate(item, true))
+                .filter(Objects::nonNull).toList();
+    }
+
+    private List<CompleteContact> visibleContacts(String instance) {
+        Map<String, CompleteContact> contacts = new LinkedHashMap<>();
+        for (CompleteContact contact : ContactService.get().getVisibleContacts(instance)) {
+            if (!StringUtil.isDefined(contact.getUserId())) {
+                contacts.putIfAbsent(contact.getPK().getId(), contact);
+            }
+        }
+        return new ArrayList<>(contacts.values());
     }
 
     @GET
@@ -231,11 +240,10 @@ public class ServiceContact extends AbstractRestWebService {
             throw e;
         }
 
+        listUsers.removeIf(Objects::isNull);
+        listUsers.sort(DirectoryOrder.byName(DetailUserDTO::getLastName, DetailUserDTO::getFirstName,
+                DetailUserDTO::getId));
         return listUsers;
-    }
-
-    private void defaultSortContacts(final List<DetailUserDTO> listUsers) {
-        listUsers.sort(Comparator.comparing(DetailUserDTO::getLastName));
     }
 
     @GET
@@ -243,59 +251,45 @@ public class ServiceContact extends AbstractRestWebService {
     @Path("hasContacts/")
     public ContactFilters hasContacts() {
         ContactFilters result = new ContactFilters();
-        List tabUserDetail = getUsersByQuery("", "Contact");
-        result.setHasContacts(!tabUserDetail.isEmpty());
-        List<String> contactsIds = new ArrayList<>();
-        try {
-            contactsIds = relationShipService.getMyContactsIds(Integer.parseInt(getUser().getId()));
-        } catch (Exception e) {
-            // don't treat this case
-        }
-        result.setHasPersonnalContacts(!contactsIds.isEmpty());
+        result.setHasContacts(getContactComponentIds().stream().anyMatch(instance ->
+                ContactService.get().getVisibleContacts(instance).stream()
+                        .anyMatch(contact -> !StringUtil.isDefined(contact.getUserId()))));
+        result.setHasPersonnalContacts(!relationShipService.getMyContactsIds(
+                Integer.parseInt(getUser().getId())).isEmpty());
         return result;
     }
 
-    private List getUsersByQuery(String query, String type) {
-        if (!query.isEmpty()) {
-            query += '*';
-        }
-        List results = new ArrayList<>();
-        try {
-            QueryDescription queryDescription = new QueryDescription(query);
-            queryDescription.addComponent("users");
-            for (String appId : getContactComponentIds()) {
-                queryDescription.addComponent(appId);
+    // Prefix queries skip the language analysis applied to indexed names. Keep both
+    // alternatives inside the same required clause, including for multi-word names.
+    static String directoryQuery(String query) {
+        StringJoiner terms = new StringJoiner(" AND ", "(", ")");
+        for (String word : query.strip().split("\\s+")) {
+            if (!word.matches("[\\p{L}\\p{M}\\p{N}_.@’'-]+")) {
+                return query + "*";
             }
+            terms.add("(" + word + " OR " + word + "*)");
+        }
+        return terms.toString();
+    }
 
-            List<MatchingIndexEntry> plainSearchResults =
-                    SearchEngineProvider.getSearchEngine().search(queryDescription).getEntries();
-            if (plainSearchResults != null && !plainSearchResults.isEmpty()) {
-                for (MatchingIndexEntry result : plainSearchResults) {
-                    String objectId = result.getObjectId();
-                    if (type.equals(result.getObjectType())) {
-                        if (result.getObjectType().equals("Contact")) {
-                            ContactDetail contact = YellowpagesService.get()
-                                    .getContactDetail(new ContactPK(objectId, result.getComponent()));
-                            results.add(contact);
-                        } else if (result.getObjectType().equals("UserFull")) {
-                            UserDetail userDetail = organizationController.getUserDetail(objectId);
-                            // if userDetail is null than mean user was deleted but is still in index
-                            List<String> domainsIds = getdomainsIds();
-                            if (userDetail != null &&
-                                    (domainsIds.isEmpty() || domainsIds.contains(userDetail.getDomainId())) &&
-                                    userDetail.isActivatedState()) {
-                                results.add(userDetail);
-                            }
-                        }
-                    }
+    // Keep the Core full-text search (including indexed profile fields). Resolve users in bulk.
+    private Set<String> search(String query, List<String> components, String type) {
+        if (query.isEmpty()) return null;
+        Set<String> matches = new HashSet<>();
+        if (components.isEmpty()) return matches;
+        try {
+            QueryDescription description = new QueryDescription(directoryQuery(query));
+            for (String component : components) description.addComponent(component);
+            for (MatchingIndexEntry entry : SearchEngineProvider.getSearchEngine().search(description).getEntries()) {
+                if (type.equals(entry.getObjectType())) {
+                    matches.add("Contact".equals(type) ? entry.getComponent() + ":" + entry.getObjectId()
+                            : entry.getObjectId());
                 }
             }
-
         } catch (ParseException e) {
-            SilverLogger.getLogger(this).error(e);
+            SilverLogger.getLogger(this).warn(e);
         }
-
-        return results;
+        return matches;
     }
 
     private List<String> getContactComponentIds() {
@@ -323,70 +317,36 @@ public class ServiceContact extends AbstractRestWebService {
                 dto = new DetailUserDTO();
                 UserHelper.initUserDTO(userFull, dto);
                 dto.setConnected(userFull.isConnected());
-                String avatar;
-
+                dto.setDirectoryInitial(DirectoryOrder.initial(dto.getLastName(), dto.getFirstName()));
+                String language = getUser().getUserPreferences().getLanguage();
                 String path = userDetail.getDomain().getSettings().getString("property.ResourceFile");
-                if (!dto.getLanguage().trim().isEmpty()) path += "_" + dto.getLanguage();
-                SilverLogger.getLogger(this).info("Loading domain ressource file " + path);
-                LocalizationBundle domainMultiLang = ResourceLocator.getLocalizationBundle(path);
-                for (String prop : domainMultiLang.keySet()) {
-                    String label = domainMultiLang.getString(prop);
-                    dto.addPropertyLabel(prop, label);
-                }
-                Map<String, String> labels = PublicationTemplateManager.getInstance().getDirectoryFormLabels(userFull.getId(), userFull.getDomainId(), dto.getLanguage());
-                for (Map.Entry<String, String> prop : labels.entrySet()) {
-                    dto.addPropertyLabel(prop.getKey(), prop.getValue());
-                }
-
-                if (filtered) {
-
-                    avatar = getAvatar(userDetail, getSettings().getString("avatar.size", "24x"));
-
-                    for (String prop : getUserProperties()) {
-                        dto.addProperty(prop, userFull.getValue(prop));
-                        dto.addProperty(prop, userFull.getDefinedExtraFormValues(((UserDetail) user).getUserPreferences().getLanguage()).get(prop));
-                    }
-                } else {
-                    avatar = getAvatar(userDetail, getSettings().getString("profil.avatar.size", "96x"));
-                    Map<String, String> fields = userFull.getAllDefinedValues(userFull.getUserPreferences().getLanguage());
-                    for (Map.Entry<String, String> prop : fields.entrySet()) {
-                        dto.addProperty(prop.getKey(), prop.getValue());
-                    }
-                }
+                LocalizationBundle labels = ResourceLocator.getLocalizationBundle(path, language);
+                DirectoryFields.populate(dto, userFull, getUser().getId(), language, labels,
+                        filtered ? getUserProperties() : null);
+                String avatar = getAvatar(userDetail, filtered ? getSettings().getString("avatar.size", "24x")
+                        : getSettings().getString("profil.avatar.size", "96x"));
                 dto.setAvatar(avatar);
             }
             return dto;
-        } else if (user instanceof ContactDetail) {
-            ContactDetail contactDetail = (ContactDetail) user;
-            SilverLogger.getLogger(this).debug(SpMobileLogModule.getName(), "ServiceContact.populate",
-                    "Contact id=" + contactDetail.getPK().getId() + "app id=" +
-                            contactDetail.getPK().getInstanceId());
+        } else if (user instanceof CompleteContact contact) {
             DetailUserDTO dto = new DetailUserDTO();
-            dto.setId(contactDetail.getPK().getId());
-            dto.setFirstName(contactDetail.getFirstName());
-            dto.setLastName(contactDetail.getLastName());
-            dto.seteMail(contactDetail.getEmail());
-            dto.setPhoneNumber(contactDetail.getPhone());
-            dto.setFaxPhoneNumber(contactDetail.getFax());
+            dto.setId(contact.getPK().getId());
+            dto.setContactInstance(contact.getPK().getInstanceId());
+            dto.setFirstName(contact.getFirstName());
+            dto.setLastName(contact.getLastName());
+            dto.setDirectoryInitial(DirectoryOrder.initial(dto.getLastName(), dto.getFirstName()));
+            dto.seteMail(contact.getEmail());
+            dto.setPhoneNumber(contact.getPhone());
+            dto.setFaxPhoneNumber(contact.getFax());
             dto.setAvatar("");
-            dto.setStatus("");
-            dto.setCellularPhoneNumber("");
-            dto.setLanguage("");
-
-            CompleteContact completeContact =
-                    YellowpagesService.get().getCompleteContact(((ContactDetail) user).getPK());
-            Map<String, String> fields =
-                    completeContact.getFormValues(getUser().getUserPreferences().getLanguage(), true);
-            if (fields != null) {
-                if (filtered) {
-                    for (String prop : getContactProperties()) {
-                        dto.addProperty(prop, fields.get(prop));
-                    }
-                } else {
-                    for (Map.Entry<String, String> prop : fields.entrySet()) {
-                        dto.addProperty(prop.getKey(), prop.getValue());
-                    }
-                }
+            List<String> selection = filtered ? getContactProperties() : null;
+            if (!filtered || !selection.isEmpty()) {
+                PagesContext context = new PagesContext();
+                context.setComponentId(dto.getContactInstance());
+                context.setObjectId(dto.getId());
+                context.setUserId(getUser().getId());
+                context.setLanguage(getUser().getUserPreferences().getLanguage());
+                DirectoryFields.appendForm(dto, contact.getViewForm(), context, selection, new ArrayList<>());
             }
             return dto;
         }

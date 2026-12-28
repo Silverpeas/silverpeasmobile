@@ -110,7 +110,12 @@ public class NotificationsApp extends App implements NotificationsAppEventHandle
   @Override
   public void sendNotification(final SendNotificationEvent event) {
 
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
+    send(event, instanceId, contentId, contentType);
+  }
+
+  public static void send(SendNotificationEvent event, String instanceId, String contentId,
+      String contentType) {
+    RestMethodCallbackOnlineOnly<Void> action = new RestMethodCallbackOnlineOnly<Void>() {
       @Override
       public void attempt() {
         super.attempt();
@@ -131,7 +136,10 @@ public class NotificationsApp extends App implements NotificationsAppEventHandle
           } else if (receiver instanceof GroupDTO) {
             r.setId(receiver.getId());
             r.setType(ReceiverDTO.TYPE_GROUP);
+          } else {
+            continue;
           }
+          list.add(r);
         }
 
         dto.setReceivers(list);

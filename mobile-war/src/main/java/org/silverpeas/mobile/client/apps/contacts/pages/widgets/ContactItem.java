@@ -27,158 +27,145 @@ package org.silverpeas.mobile.client.apps.contacts.pages.widgets;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.SpanElement;
-import com.google.gwt.dom.client.Style;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.contacts.events.app.ContactLoadEvent;
-import org.silverpeas.mobile.client.apps.contacts.resources.ContactsResources;
+import org.silverpeas.mobile.client.apps.contacts.resources.ContactsMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 import org.silverpeas.mobile.shared.dto.PropertyDTO;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-public class ContactItem extends Composite implements ClickHandler {
-
-  private static ContactItemUiBinder uiBinder = GWT.create(ContactItemUiBinder.class);
-  @UiField Anchor mail;
-  @UiField HTMLPanel user, tel, container;
-
-  private ApplicationResources resources = GWT.create(ApplicationResources.class);
-  private ContactsResources resourcesContact = GWT.create(ContactsResources.class);
-
-  @Override
-  public void onClick(ClickEvent event) {
-    Widget w = (Widget) event.getSource();
-    EventBus.getInstance().fireEvent(new ContactLoadEvent(w.getElement().getAttribute("user-id")));
-  }
-
-  interface ContactItemUiBinder extends UiBinder<Widget, ContactItem> {
-  }
+public class ContactItem extends Composite {
+  interface Binder extends UiBinder<Widget, ContactItem> {}
+  private static final Binder BINDER = GWT.create(Binder.class);
+  private static final ContactsMessages MSG = GWT.create(ContactsMessages.class);
+  private static final ApplicationResources ICONS = GWT.create(ApplicationResources.class);
+  @UiField FlowPanel line, choices;
 
   public ContactItem() {
-    initWidget(uiBinder.createAndBindUi(this));
+    initWidget(BINDER.createAndBindUi(this));
   }
 
-  public void setData(DetailUserDTO userData) {
-    if (userData.getAvatar().isEmpty()) {
-      Image avatar = new Image(resources.avatar());
-      avatar.getElement().removeAttribute("height");
-      avatar.getElement().removeAttribute("width");
-      avatar.getElement().setAttribute("user-id", userData.getId());
-      avatar.addClickHandler(this);
-      user.add(avatar);
+  public static String text(String value) { return value == null ? "" : value.trim(); }
+
+  public static String name(DetailUserDTO user) {
+    String first = text(user.getFirstName());
+    String last = text(user.getLastName());
+    String name = Boolean.parseBoolean(ResourcesManager.getParam("directory.display.firstname.at.first"))
+        ? first + " " + last : last + " " + first;
+    return name.trim().isEmpty() ? text(user.geteMail()) : name.trim();
+  }
+
+  public static boolean matches(DetailUserDTO user, String query) {
+    String pattern = query.toLowerCase();
+    if (name(user).toLowerCase().contains(pattern) ||
+        text(user.geteMail()).toLowerCase().contains(pattern)) return true;
+    for (PropertyDTO p : user.getProperties()) {
+      if (text(p.getValue()).toLowerCase().contains(pattern)) return true;
+    }
+    return false;
+  }
+
+  private static String initial(String value) {
+    return text(value).isEmpty() ? "" : value.trim().substring(0, 1).toUpperCase();
+  }
+
+  public static FlowPanel portrait(DetailUserDTO user) {
+    FlowPanel box = new FlowPanel();
+    box.setStyleName("dir-portrait");
+    String letters = initial(user.getFirstName()) + initial(user.getLastName());
+    Label fallback = new Label(letters.isEmpty() ? initial(user.geteMail()) : letters);
+    box.add(fallback);
+    String src = text(user.getAvatar());
+    if (!src.isEmpty() && !src.endsWith("/directory/jsp/icons/avatar.png")) {
+      Image photo = new Image();
+      photo.setAltText("");
+      photo.addErrorHandler(e -> photo.setVisible(false));
+      photo.setUrl(src);
+      box.add(photo);
+    }
+    if (user.getConnected()) {
+      box.addStyleName("dir-present");
+      box.setTitle(MSG.online());
+    }
+    return box;
+  }
+
+  private static void number(Map<String, String> numbers, String value) {
+    String digits = text(value).replaceAll("[ ().-]", "");
+    if (digits.matches("\\+?[0-9]+")) numbers.put("tel:" + digits, value);
+  }
+
+  public static Map<String, String> numbers(DetailUserDTO user) {
+    Map<String, String> result = new LinkedHashMap<>();
+    number(result, user.getPhoneNumber());
+    number(result, user.getCellularPhoneNumber());
+    for (PropertyDTO p : user.getProperties()) {
+      if (text(p.getHref()).startsWith("tel:") && !"fax".equalsIgnoreCase(p.getKey())) {
+        result.put(p.getHref(), p.getValue());
+      }
+    }
+    return result;
+  }
+
+  public static Widget call(Map<String, String> numbers, FlowPanel choices, boolean caption) {
+    String icon = ICONS.call().getText();
+    Widget control;
+    if (numbers.size() == 1) {
+      Anchor link = new Anchor();
+      link.setHref(numbers.keySet().iterator().next());
+      link.setHTML(icon);
+      control = link;
     } else {
-      Image avatar = new Image(userData.getAvatar());
-      avatar.getElement().setAttribute("user-id", userData.getId());
-      avatar.addClickHandler(this);
-      user.add(avatar);
+      Button expand = new Button(icon);
+      expand.getElement().setAttribute("aria-expanded", "false");
+      expand.addClickHandler(e -> {
+        choices.setVisible(!choices.isVisible());
+        expand.getElement().setAttribute("aria-expanded", String.valueOf(choices.isVisible()));
+      });
+      choices.add(new Label(MSG.chooseNumber()));
+      for (String href : numbers.keySet()) choices.add(new Anchor(numbers.get(href), href));
+      control = expand;
     }
-
-    Boolean firstnameAtFirst = Boolean.parseBoolean(ResourcesManager.getParam("directory.display.firstname.at.first"));
-    String html;
-    if (firstnameAtFirst) {
-      html = userData.getFirstName() + " " + userData.getLastName();
-    } else {
-      html = userData.getLastName() + " " + userData.getFirstName();
+    control.getElement().setAttribute("aria-label", MSG.callContactButton());
+    if (caption) {
+      SpanElement label = Document.get().createSpanElement();
+      label.setInnerText(MSG.callContactButton());
+      control.getElement().appendChild(label);
     }
-    html += " <span class='status'>" + userData.getStatus() + "</span>";
-
-    if (userData.getConnected()) html += "<span class='connected'></span>";
-    HTML h = new HTML(html);
-    h.getElement().setAttribute("user-id", userData.getId());
-    h.addClickHandler(this);
-    user.add(h);
-    mail.setText(userData.geteMail());
-    if (userData.geteMail() == null || userData.geteMail().isEmpty()) {
-      mail.setHTML("&nbsp");
-    }
-    mail.setHref("mailto:" + userData.geteMail());
-
-    int nbTel = 0;
-    if (userData.getPhoneNumber() != null && !userData.getPhoneNumber().isEmpty()) {
-      createPhoneFragment(tel, userData.getPhoneNumber());
-      nbTel++;
-    }
-    if (userData.getCellularPhoneNumber() != null && !userData.getCellularPhoneNumber().isEmpty()) {
-      if (nbTel == 1) {
-        tel.add(new InlineHTML(" | "));
-      }
-      createPhoneFragment(tel, userData.getCellularPhoneNumber());
-      createSmsFragment(tel, userData.getCellularPhoneNumber());
-      nbTel++;
-    }
-    if (userData.getFaxPhoneNumber() != null && !userData.getFaxPhoneNumber().isEmpty()) {
-      if (nbTel == 2) {
-        tel.add(new InlineHTML(" | "));
-      }
-      createPhoneFragment(tel, userData.getPhoneNumber());
-      createPhoneFragment(tel, userData.getFaxPhoneNumber());
-      nbTel++;
-    }
-    if (nbTel == 0) {
-      tel.setVisible(false);
-    }
-
-    for (PropertyDTO prop :userData.getProperties()) {
-      String value = prop.getValue();
-      if (value != null) {
-        if (!value.isEmpty()) {
-          if (isPhoneNumber(value)) {
-            HTMLPanel field = new HTMLPanel("");
-            createPhoneFragment(field, value);
-            createSmsFragment(field, value);
-            container.add(field);
-          } else {
-            HTML field = new HTML(value);
-            field.setStylePrimaryName(prop.getKey());
-            container.add(field);
-          }
-        }
-      }
-    }
+    return control;
   }
 
-  private void createPhoneFragment(HTMLPanel parent, String value) {
-    Anchor tel = new Anchor();
-    tel.setStyleName("tel-link");
-    tel.setHref("tel:" + value);
-    tel.getElement().setInnerHTML(resources.call().getText());
-    SpanElement text = Document.get().createSpanElement();
-    text.setInnerText(value);
-    tel.getElement().appendChild(text);
-    parent.add(tel);
-  }
-  private void createSmsFragment(HTMLPanel parent, String value) {
-    Anchor sms = new Anchor();
-    sms.setStyleName("sms-link");
-    sms.setHref("sms:" + value);
-    sms.getElement().setInnerHTML(resources.sms().getText());
-    parent.add(sms);
-  }
-
-  private boolean isPhoneNumber(String value) {
-    if (value == null) return false;
-    value = value.replaceAll(" ", "");
-    value= value.replaceAll("-", "");
-    value= value.replaceFirst("\\+", "");
-    if (value.length() != 10 && value.length() != 12) return false;
-
-    try {
-      Double.parseDouble(value);
-    } catch(Exception e) {
-      return false;
+  public void setData(DetailUserDTO user) {
+    choices.setVisible(false);
+    Button open = new Button();
+    open.setStyleName("dir-open");
+    open.addClickHandler(e -> EventBus.getInstance().fireEvent(
+        new ContactLoadEvent(user.getId(), user.getContactInstance())));
+    FlowPanel identity = new FlowPanel();
+    identity.setStyleName("dir-identity");
+    identity.add(new Label(name(user)));
+    Map<String, String> phones = numbers(user);
+    boolean details = false;
+    for (PropertyDTO property : user.getProperties()) {
+      if (text(property.getValue()).isEmpty()) continue;
+      identity.add(new Label(property.getValue()));
+      details = true;
     }
-    return true;
+    if (!details && !text(user.geteMail()).isEmpty()) identity.add(new Label(user.geteMail()));
+    line.add(portrait(user));
+    line.add(open);
+    line.add(identity);
+    if (!phones.isEmpty()) {
+      Widget action = call(phones, choices, false);
+      action.setStyleName("dir-call");
+      line.add(action);
+    }
+    open.getElement().setAttribute("aria-label", name(user));
   }
-
-  public void hideData() {
-    tel.getElement().getStyle().setVisibility(Style.Visibility.HIDDEN);
-    mail.getElement().getStyle().setVisibility(Style.Visibility.HIDDEN);
-    user.getElement().getStyle().setVisibility(Style.Visibility.HIDDEN);
-  }
-
 }

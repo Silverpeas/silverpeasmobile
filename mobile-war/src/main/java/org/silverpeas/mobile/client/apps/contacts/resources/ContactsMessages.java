@@ -25,20 +25,34 @@
 package org.silverpeas.mobile.client.apps.contacts.resources;
 
 import com.google.gwt.i18n.client.Messages;
-import com.google.gwt.safehtml.shared.SafeHtml;
 
 public interface ContactsMessages extends Messages {
   String title();
   String callContactButton();
-  String addContactButton();
-  SafeHtml allContacts();
-  SafeHtml allExtContacts();
-  SafeHtml myContacts();
-  String phoneNumber();
-  String eMail();
-  String firstName();
-  String lastName();
-  String identity();
-
-  SafeHtml more();
+  String allContacts();
+  String myContacts();
+  String allExtContacts();
+  String search();
+  String clearSearch();
+  String empty();
+  String loading();
+  String results(int count);
+  String oneResult();
+  String profile();
+  String external();
+  String online();
+  String emailAction();
+  String sms();
+  String notifyUser();
+  String coordinates();
+  String phone();
+  String mobile();
+  String fax();
+  String copy();
+  String copied();
+  String copyFailed();
+  String chooseNumber();
+  String sendNotification();
+  String additional();
+  String retry();
 }

@@ -31,6 +31,7 @@ import jsinterop.base.JsPropertyMap;
  */
 public class NotificationDTO {
 
+  public static final String TYPE_USER = "User";
   public final static String TYPE_PUBLICATION = "Publication";
 
   public final static String TYPE_DOCUMENT = "Document";

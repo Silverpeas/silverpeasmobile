@@ -27,32 +27,16 @@
              xmlns:g="urn:import:com.google.gwt.user.client.ui"
              xmlns:components="urn:import:org.silverpeas.mobile.client.components">
 
-  <ui:with field='msg' type='org.silverpeas.mobile.client.apps.contacts.resources.ContactsMessages' />
-
-
-  <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
-    <div class="ui-corner-all ui-controlgroup ui-controlgroup-horizontal">
-      <div class="ui-controlgroup-controls ">
-        <g:Anchor ui:field="mycontacts" styleName="ui-btn ui-first-child">
-          <span class="ui-btn-inner ui-corner-left">
-            <span class="ui-btn-text"><ui:safehtml from="{msg.myContacts}"/></span>
-          </span>
-        </g:Anchor>
-        <g:Anchor ui:field="allcontacts" styleName="ui-btn ui-btn-up-c ">
-          <span class="ui-btn-inner">
-            <span class="ui-btn-text"><ui:safehtml from="{msg.allContacts}"/></span>
-          </span>
-        </g:Anchor>
-        <g:Anchor ui:field="allextcontacts" styleName="ui-btn ui-btn-up-c  ui-last-child">
-          <span class="ui-btn-inner ui-corner-right ui-controlgroup-last">
-            <span class="ui-btn-text"><ui:safehtml from="{msg.allExtContacts}"/></span>
-          </span>
-        </g:Anchor>
-        <g:TextBox ui:field="filter" styleName="ui-input-text ui-body-inherit filter-contacts"></g:TextBox>
-      </div>
-    </div>
-
-    <components:UnorderedList ui:field="list" styleName="list-contacts"></components:UnorderedList>
-    <g:Anchor ui:field="more" styleName="ui-btn ui-first-child"><ui:safehtml from="{msg.more}"/></g:Anchor>
+  <g:HTMLPanel styleName="directory ui-body-a">
+    <g:FlowPanel ui:field="tabs" styleName="dir-tabs"/>
+    <g:HTMLPanel styleName="dir-search">
+      <g:HTML ui:field="searchIcon"/>
+      <g:TextBox ui:field="filter"/>
+      <g:Button ui:field="clear" styleName="dir-clear">×</g:Button>
+    </g:HTMLPanel>
+    <g:Label ui:field="summary" styleName="dir-summary"/>
+    <components:UnorderedList ui:field="list" styleName="dir-list"/>
+    <g:Label ui:field="loading" styleName="dir-summary"/>
+    <g:Button ui:field="retry" styleName="dir-retry"/>
   </g:HTMLPanel>
-</ui:UiBinder> 
+</ui:UiBinder>

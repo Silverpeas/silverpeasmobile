@@ -69,7 +69,7 @@ public class PageFooter extends Composite {
     favoris.setHTML(ressources.favoritesShortcut().getText());
     tasks.setHTML(ressources.tasksShortcut().getText());
     tchat.setHTML(ressources.chatShortcut().getText());
-    contact.setHTML(ressources.contactsShortcut().getText());
+    contact.setHTML(ressources.peoples().getText());
 
     tchat.getElement().setAttribute("aria-label",msg.tchat().asString());
     contact.getElement().setAttribute("aria-label",msg.appContact().asString());

@@ -29,9 +29,14 @@ public class ContactLoadEvent extends AbstractContactsAppEvent{
 
   private String userId;
 
-  public ContactLoadEvent(String userId) {
+  private final String instance;
+
+  public String getInstance() { return instance; }
+
+  public ContactLoadEvent(String userId, String instance) {
     super();
     this.userId = userId;
+    this.instance = instance;
   }
 
   @Override

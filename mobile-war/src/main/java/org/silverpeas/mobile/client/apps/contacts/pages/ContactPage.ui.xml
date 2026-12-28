@@ -27,10 +27,10 @@
              xmlns:g="urn:import:com.google.gwt.user.client.ui"
              xmlns:components="urn:import:org.silverpeas.mobile.client.components">
 
-  <ui:with field='msg' type='org.silverpeas.mobile.client.apps.contacts.resources.ContactsMessages' />
-
-
-  <g:HTMLPanel ui:field="container" styleName="ui-content ui-body-a">
-    <components:UnorderedList ui:field="fields" styleName="fields-contact"></components:UnorderedList>
+  <g:HTMLPanel styleName="directory dir-profile ui-body-a">
+    <g:FlowPanel ui:field="identity" styleName="dir-profile-head"/>
+    <g:FlowPanel ui:field="actions" styleName="dir-actions"/>
+    <g:FlowPanel ui:field="choices" styleName="dir-choices"/>
+    <components:UnorderedList ui:field="fields" styleName="dir-fields"/>
   </g:HTMLPanel>
-</ui:UiBinder> 
+</ui:UiBinder>

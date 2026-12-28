@@ -38,6 +38,13 @@ public class DetailUserDTO implements Serializable{
   private static final long serialVersionUID = 5388415881024885835L;
   private String id;
   private String lastName;
+  private String contactInstance;
+  private String directoryInitial;
+
+  public String getContactInstance() { return contactInstance; }
+  public void setContactInstance(String instance) { contactInstance = instance; }
+  public String getDirectoryInitial() { return directoryInitial; }
+  public void setDirectoryInitial(String initial) { directoryInitial = initial; }
   private String eMail;
   private String firstName;
   private String avatar;
@@ -58,6 +65,8 @@ public class DetailUserDTO implements Serializable{
     public static DetailUserDTO fromJSON(JsPropertyMap<Object> json) {
       DetailUserDTO dto = new DetailUserDTO();
       dto.setId((String) json.get("id"));
+      dto.setContactInstance((String) json.get("contactInstance"));
+      dto.setDirectoryInitial((String) json.get("directoryInitial"));
       dto.setLastName((String) json.get("lastName"));
       dto.seteMail((String) json.get("eMail"));
       dto.setFirstName((String) json.get("firstName"));

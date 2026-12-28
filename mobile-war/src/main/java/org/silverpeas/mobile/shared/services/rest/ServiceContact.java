@@ -36,7 +36,11 @@ public class ServiceContact extends AbstractService {
   public final static String PATH = "/silverpeas/services/mobile/contact";
 
   public void getContact(String userId, RestCallback<DetailUserDTO> callback) {
-    get(PATH + "/contact/" + encode(userId),
+    getContact(userId, null, callback);
+  }
+
+  public void getContact(String userId, String instance, RestCallback<DetailUserDTO> callback) {
+    get(PATH + "/contact/" + encode(userId) + (instance == null ? "" : "?instance=" + encode(instance)),
             result -> DetailUserDTO.fromJSON(
                     (JsPropertyMap<Object>) result
             ),
@@ -60,7 +64,7 @@ public class ServiceContact extends AbstractService {
 
   public void getContactsFiltered(String type, String filter,
                                   RestCallback<List<DetailUserDTO>> callback) {
-    get(PATH + encode(type) + "/?filter=" + encode(filter),
+    get(PATH + "/" + encode(type) + "/?filter=" + encode(filter),
             this::mapContacts,
             callback);
   }

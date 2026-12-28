@@ -29,18 +29,17 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
-import com.google.gwt.user.client.ui.InlineHTML;
+import com.google.gwt.user.client.ui.Anchor;
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.HTML;
+import org.silverpeas.mobile.shared.dto.PropertyDTO;
 import com.google.gwt.user.client.ui.Widget;
-import org.silverpeas.mobile.client.apps.contacts.resources.ContactsResources;
-import org.silverpeas.mobile.client.resources.ApplicationResources;
 
 public class FieldItem extends Composite {
 
   private static FieldItemUiBinder uiBinder = GWT.create(FieldItemUiBinder.class);
   @UiField HTMLPanel container;
 
-  private ApplicationResources resources = GWT.create(ApplicationResources.class);
-  private ContactsResources resourcesContact = GWT.create(ContactsResources.class);
 
   public void setContent(Widget pic) {
     container.add(pic);
@@ -53,16 +52,23 @@ public class FieldItem extends Composite {
     initWidget(uiBinder.createAndBindUi(this));
   }
 
-  public void setData(String name, String label, String value) {
-    setStyleName(name);
-    InlineHTML lb = new InlineHTML();
-    lb.setStyleName("");
-    lb.setText(label + " : ");
-    container.add(lb);
-    InlineHTML vl = new InlineHTML();
-    vl.setStyleName("");
-    vl.setText(value);
-    container.add(vl);
+  public void setData(String label, PropertyDTO property) {
+    container.add(new Label(label));
+    container.add(valueWidget(property));
+  }
 
+  public static Widget valueWidget(PropertyDTO property) {
+    if (property.getFormattedHtml() != null) {
+      // Only the server-side allowlisted WYSIWYG fragment is HTML.
+      return new HTML(property.getFormattedHtml());
+    }
+    String href = property.getHref();
+    if (href != null && (href.startsWith("tel:") || href.startsWith("mailto:") ||
+        href.toLowerCase().startsWith("https://") || href.toLowerCase().startsWith("http://"))) {
+      return new Anchor(property.getValue(), href);
+    }
+    Label text = new Label(property.getValue());
+    text.getElement().getStyle().setProperty("whiteSpace", "pre-line");
+    return text;
   }
 }

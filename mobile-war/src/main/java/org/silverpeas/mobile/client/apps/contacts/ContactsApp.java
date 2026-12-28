@@ -24,7 +24,6 @@
 
 package org.silverpeas.mobile.client.apps.contacts;
 
-import com.google.gwt.core.client.GWT;
 import org.silverpeas.mobile.client.apps.contacts.events.app.*;
 import org.silverpeas.mobile.client.apps.contacts.events.pages.ContactsLoadedEvent;
 import org.silverpeas.mobile.client.apps.contacts.pages.ContactPage;
@@ -36,9 +35,9 @@ import org.silverpeas.mobile.client.apps.navigation.events.app.external.Navigati
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
+import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 import org.silverpeas.mobile.shared.dto.contact.ContactFilters;
@@ -47,11 +46,9 @@ import java.util.List;
 
 public class ContactsApp extends App implements ContactsAppEventHandler, NavigationEventHandler {
 
-  private ApplicationMessages msg;
 
   public ContactsApp() {
     super();
-    msg = GWT.create(ApplicationMessages.class);
     EventBus.getInstance().addHandler(AbstractContactsAppEvent.TYPE, this);
     EventBus.getInstance().addHandler(AbstractNavigationEvent.TYPE, this);
   }
@@ -79,8 +76,15 @@ public class ContactsApp extends App implements ContactsAppEventHandler, Navigat
       @Override
       public void onSuccess(final RestMethod method, final List<DetailUserDTO> result) {
         super.onSuccess(method, result);
-        // Notify view
-        EventBus.getInstance().fireEvent(new ContactsLoadedEvent(result));
+        String count = method.getHeaders() == null ? null : method.getHeaders().get("X-Total-Count");
+        int total = count == null ? -1 : Integer.parseInt(count);
+        EventBus.getInstance().fireEvent(new ContactsLoadedEvent(event, result, total));
+      }
+
+      @Override
+      public void onFailure(RestMethod method, Throwable t) {
+        super.onFailure(method, t);
+        EventBus.getInstance().fireEvent(new ContactsLoadedEvent(event, null, -1));
       }
     };
     action.attempt();
@@ -88,18 +92,19 @@ public class ContactsApp extends App implements ContactsAppEventHandler, Navigat
 
   @Override
   public void loadContact(ContactLoadEvent event) {
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<DetailUserDTO>() {
+    PageContent source = getMainPage();
+    RestMethodCallbackOnlineOnly<DetailUserDTO> action = new RestMethodCallbackOnlineOnly<DetailUserDTO>() {
       @Override
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceContact().getContact(event.getUserId(), this);
+        ServicesLocator.getServiceContact().getContact(event.getUserId(), event.getInstance(), this);
       }
 
       @Override
       public void onSuccess(RestMethod method, DetailUserDTO detailUserDTO) {
         super.onSuccess(method, detailUserDTO);
+        if (source == null || !source.isVisible()) return;
         ContactPage page = new ContactPage();
-        page.setPageTitle(detailUserDTO.getFirstName() + " " + detailUserDTO.getLastName());
         page.setData(detailUserDTO);
         page.show();
       }
@@ -109,17 +114,6 @@ public class ContactsApp extends App implements ContactsAppEventHandler, Navigat
 
   @Override
   public void loadContactsFiltered(final ContactsFilteredLoadEvent event) {
-    ContactsPage page = (ContactsPage) getMainPage();
-    if (page != null) {
-      page.stop();
-    }
-    page = new ContactsPage();
-    setMainPage(page);
-
-    page.setContactsVisible(false);
-    page.setPersonnalContactsVisible(false);
-    page.init(true);
-
     RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<DetailUserDTO>>() {
       @Override
       public void attempt() {
@@ -131,10 +125,10 @@ public class ContactsApp extends App implements ContactsAppEventHandler, Navigat
       @Override
       public void onSuccess(final RestMethod method, final List<DetailUserDTO> result) {
         super.onSuccess(method, result);
+        ContactsPage page = new ContactsPage();
+        setMainPage(page);
+        page.setRestrictedContacts(result);
         ContactsApp.super.start();
-        // Notify view
-        ContactsLoadedEvent pageEvent = new ContactsLoadedEvent(result);
-        EventBus.getInstance().fireEvent(pageEvent);
       }
     };
     action.attempt();
@@ -156,32 +150,12 @@ public class ContactsApp extends App implements ContactsAppEventHandler, Navigat
         }
 
         @Override
-        public void onFailure(final RestMethod method, final Throwable t) {
-          super.onFailure(method, t);
-          ContactsPage page = (ContactsPage) getMainPage();
-          if (page != null) {
-            page.stop();
-          }
-          page = new ContactsPage();
-          setMainPage(page);
-          page.setContactsVisible(true);
-          page.init(false);
-          ContactsApp.super.start();
-        }
-
-        @Override
         public void onSuccess(final RestMethod method, final ContactFilters result) {
           super.onSuccess(method, result);
-          ContactsPage page = (ContactsPage) getMainPage();
-          if (page != null) {
-            page.stop();
-          }
-          page = new ContactsPage();
+          ContactsPage page = new ContactsPage();
           setMainPage(page);
-          page.setContactsVisible(result.isHasContacts());
-          page.setPersonnalContactsVisible(result.isHasPersonnalContacts());
-          page.init(false);
           ContactsApp.super.start();
+          page.init(result);
         }
       };
       action.attempt();

@@ -25,6 +25,9 @@
 package org.silverpeas.mobile.client.apps.notifications.pages;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.safehtml.shared.SafeHtmlUtils;
+import org.silverpeas.mobile.shared.dto.DetailUserDTO;
+import org.silverpeas.mobile.client.apps.notifications.NotificationsApp;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.uibinder.client.UiBinder;
@@ -69,6 +72,21 @@ public class NotificationSenderPage extends PageContent implements View, Notific
 
     List<BaseDTO> selection = new ArrayList<BaseDTO>();
 
+    private boolean direct;
+
+    public static void openForContact(DetailUserDTO user, String title) {
+        UserDTO recipient = new UserDTO();
+        recipient.setId(user.getId());
+        recipient.setFirstName(user.getFirstName() == null ? "" : user.getFirstName());
+        recipient.setLastName(user.getLastName() == null ? "" : user.getLastName());
+        NotificationSenderPage page = new NotificationSenderPage();
+        page.direct = true;
+        page.selection.add(recipient);
+        page.setPageTitle(title);
+        page.setTitle("");
+        page.show();
+    }
+
     public NotificationSenderPage() {
 
         msg = GWT.create(NotificationsMessages.class);
@@ -94,7 +112,7 @@ public class NotificationSenderPage extends PageContent implements View, Notific
                          dest += ((GroupDTO) sel).getName() + ", ";
                      }
                  }
-                 dest = dest.substring(0, dest.length() - 2);
+                 dest = SafeHtmlUtils.htmlEscape(dest.substring(0, dest.length() - 2));
                  dest += "<div id=\"nb-user-sectionne\" class=\"nb-user-sectionne\">"+"(" + selection.size() + ")"+"</div>";
 
                  destinataires.setHTML(dest);
@@ -112,13 +130,19 @@ public class NotificationSenderPage extends PageContent implements View, Notific
     @UiHandler("send")
     protected void sendNotification(ClickEvent event) {
         NotificationDTO notification = new NotificationDTO(message.getText());
-        EventBus.getInstance().fireEvent(new SendNotificationEvent(notification, selection, subject.getText()));
+        SendNotificationEvent request = new SendNotificationEvent(notification, selection, subject.getText());
+        if (direct) {
+            NotificationsApp.send(request, null, null, NotificationDTO.TYPE_USER);
+        } else {
+            EventBus.getInstance().fireEvent(request);
+        }
     }
 
     @Override
     public void onNotificationSended(NotificationSendedEvent event) {
+        if (!isVisible()) return;
         back();
-        back();
+        if (!direct) back();
         Snackbar.show(msg.sended(), Snackbar.DELAY, Snackbar.INFO);
     }
 

@@ -1635,48 +1635,176 @@ li > #operations {
 }
 
 /********** CONTACT *******/
-#btn-my-contacts, #btn-all-contacts, #btn-all-contactsext {
-  padding-left: 5px;
+.directory {
+  color: var(--main-font-color);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
-
-#list-contacts .user-name .status {
-  font-size: 0.75em;
-  font-style: italic;
+.directory button, .directory .dir-actions a, .directory .dir-call {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--black);
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: none;
 }
-
-#btn-my-contacts > span, #btn-all-contactsext > span {
-  background: url('icons/contacts.svg') no-repeat;
-  padding-left: 30px;
-  display: block;
-  text-align: left;
-  font-size: 0.8em;
+.directory button:active, .directory .dir-actions a:active { background: rgba(0,0,0,.07); }
+.directory svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.dir-tabs, .dir-actions {
+  display: flex;
+  background: var(--white);
+  border-bottom: 1px solid #ccc;
 }
-
-#btn-all-contacts > span {
-  background: url('icons/account.svg') no-repeat;
-  padding-left: 30px;
-  display: block;
-  text-align: left;
-  font-size: 0.8em;
+.directory .dir-tabs button {
+  flex: 1 1 auto;
+  padding: .65em .3em;
+  font-size: .9em;
+  border-bottom: 4px solid transparent;
 }
-
-.fields-contact {
-  margin-top: 1em;
-  user-select: none;
-  list-style-type:none;
+.directory .dir-tabs button + button, .dir-actions > * + * {
+  border-left: 1px solid #ddd;
 }
-
-.fields-contact .avatar {
-  margin-bottom: 1em;
+.directory .dir-tabs button[aria-pressed=true] {
+  border-bottom-color: var(--main-color);
+  font-weight: bold;
 }
-
-.fields-contact li {
-  margin-bottom: 0.5em;
+.dir-search {
+  display: flex;
+  align-items: center;
+  background: var(--white);
+  margin: .7em;
+  padding-left: .65em;
+  border: 1px solid #bbb;
 }
-
-/*.standardFields div, .extendedFields div {
-  margin-bottom: 0.5em;
-}*/
+.dir-search:focus-within { border-color: var(--main-border-color); }
+.directory .dir-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: transparent;
+  padding: 0 .55em;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+}
+.directory button.dir-clear { font-size: 1.5em; width: 44px; }
+.dir-summary, .directory .dir-retry { padding: .5em 1em; }
+.directory .dir-list, .directory .dir-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--white);
+}
+.dir-letter, .directory-section {
+  background: #ddd;
+  font-weight: bold;
+  color: var(--black);
+  padding: .35em 1em;
+}
+.dir-row, .dir-fields > li { border-bottom: 1px solid #ddd; }
+.dir-line {
+  position: relative;
+  display: flex;
+  gap: .75em;
+  align-items: center;
+  padding: .7em 1em;
+}
+.directory .dir-open { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.directory .dir-call {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  margin-right: -.55em;
+}
+.dir-portrait {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+.dir-portrait > div, .dir-portrait > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  color: #444;
+  background: #dedede;
+}
+.dir-line .dir-present::after, .dir-online::before {
+  content: "";
+  background: var(--main-color);
+  display: inline-block;
+  width: .8em;
+  height: .8em;
+  border-radius: 50%;
+}
+.dir-line .dir-present::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border: 2px solid var(--white);
+}
+.dir-online::before { margin-right: .4em; }
+.dir-identity { flex: 1; min-width: 0; }
+.dir-identity > div:first-child, .dir-name { color: var(--black); font-weight: bold; }
+.dir-identity > div + div { color: #606060; font-size: .88em; white-space: pre-line; }
+.dir-profile-head { padding: 1em; text-align: center; }
+.dir-profile-head .dir-portrait { width: 96px; height: 96px; margin: 0 auto .35em; font-size: 2em; }
+.dir-name { font-size: 1.25em; }
+.dir-online { margin-top: .25em; font-size: .9em; }
+.directory .dir-actions > button, .directory .dir-actions > a {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .3em;
+  padding: .65em .15em;
+  font-size: .88em;
+  font-weight: 600;
+  min-width: 0;
+}
+.dir-actions svg { width: 28px; height: 28px; }
+.dir-choices { padding: .65em 1em; background: var(--main-bg-color); }
+.dir-choices a { display: block; padding: .8em 0; }
+.dir-fields > li {
+  position: relative;
+  padding: .6em 1em;
+  user-select: text;
+}
+.dir-fields > li:has(button) { padding-right: 60px; }
+.dir-fields > li > div:first-child:not(:only-child) { font-size: .86em; color: #575757; }
+.dir-fields > li > div:nth-child(2), .directory .dir-fields a {
+  font-weight: 600;
+  color: var(--black);
+  text-decoration: none;
+}
+.directory .dir-fields li.directory-section { background: var(--main-color); padding: .4em 1em; }
+.directory .dir-fields button {
+  position: absolute;
+  right: .4em;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 48px;
+  display: grid;
+  place-items: center;
+}
+.dir-fields p, .dir-fields pre { margin: 0; white-space: pre-wrap; }
+.dir-fields p strong { font-weight: bold; }
 
 .actions {
   margin-bottom: 2em;
