@@ -796,9 +796,10 @@ html .ui-controlgroup-controls .ui-btn-up-c {
 #silverpeas-navmenu-panel #user img {
   float: left;
   width: 2.5em;
+  height: 2.5em;
+  object-fit: cover;
   vertical-align: middle;
-  margin-right: 0.25em;
-  border-radius: 100%;
+  border-radius: 50%;
   margin-right: 0.5em;
   border: 1px solid #9d9c9c;
 }
@@ -822,6 +823,23 @@ html .ui-controlgroup-controls .ui-btn-up-c {
   padding: 0;
 }
 
+/* Extend each link over its row, including the adjacent icon. */
+#silverpeas-navmenu-panel :is(#navmenu-panel, #personals-apps, #actions-menu) > li {
+  position: relative;
+}
+
+#silverpeas-navmenu-panel :is(#navmenu-panel, #personals-apps, #actions-menu) > li > a {
+  position: static;
+}
+
+#silverpeas-navmenu-panel :is(#navmenu-panel, #personals-apps, #actions-menu) > li > a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: pointer;
+}
+
 #silverpeas-navmenu-panel #navmenu-panel li {
   list-style-type: none;
   display: flex;
@@ -841,7 +859,6 @@ html .ui-controlgroup-controls .ui-btn-up-c {
 }
 
 #silverpeas-navmenu-panel #navmenu-panel li a {
-  position: relative;
   display: inline;
   border: none;
   font-size: 1.25em;
@@ -882,7 +899,6 @@ html .ui-controlgroup-controls .ui-btn-up-c {
 }
 
 #personals-apps li a {
-  position: relative;
   display: inline;
   border: none;
   font-size: 1.25em;
