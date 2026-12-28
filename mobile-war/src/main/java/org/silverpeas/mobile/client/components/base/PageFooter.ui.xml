@@ -25,14 +25,5 @@
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder" xmlns:g="urn:import:com.google.gwt.user.client.ui">
 
-  <ui:with field='msg' type='org.silverpeas.mobile.client.resources.ApplicationMessages'/>
-
-  <g:HTMLPanel ui:field="footer">
-    <g:Anchor stylePrimaryName="btn-list-navigation" ui:field="browse"></g:Anchor>
-    <g:Anchor stylePrimaryName="btn-list-favoris" ui:field="favoris"></g:Anchor>
-    <g:Anchor stylePrimaryName="btn-search" ui:field="search"/>
-    <g:Anchor stylePrimaryName="btn-find-contact" ui:field="contact"></g:Anchor>
-    <g:Anchor stylePrimaryName="btn-list-task" ui:field="tasks"></g:Anchor>
-    <g:Anchor stylePrimaryName="btn-update-tchat" ui:field="tchat" href="chat.jsp" target="_blank"></g:Anchor>
-  </g:HTMLPanel>
-</ui:UiBinder> 
+  <g:HTMLPanel ui:field="footer"/>
+</ui:UiBinder>

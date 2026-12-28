@@ -48,7 +48,7 @@ import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.configuration.Config;
 
 public class ConfigPage extends PageContent {
-  private enum Section { MENU, HOME, PUSH, DISPLAY, SECURITY, ABOUT, DIAGNOSTICS }
+  private enum Section { MENU, NAVIGATION, HOME, PUSH, DISPLAY, SECURITY, ABOUT, DIAGNOSTICS }
   private final ConfigMessages msg = GWT.create(ConfigMessages.class);
   private final FlowPanel panel = new FlowPanel();
   private final Section section;
@@ -66,6 +66,7 @@ public class ConfigPage extends PageContent {
     initWidget(panel);
     setPageTitle(title(section));
     switch (section) {
+      case NAVIGATION: new NavigationEditor(panel, msg); break;
       case HOME: home(); break;
       case PUSH: push(); break;
       case DISPLAY: display(); break;
@@ -78,6 +79,7 @@ public class ConfigPage extends PageContent {
 
   private String title(Section s) {
     switch (s) {
+      case NAVIGATION: return msg.navigation();
       case HOME: return msg.homePage();
       case PUSH: return msg.notifications();
       case DISPLAY: return msg.display();
@@ -121,6 +123,9 @@ public class ConfigPage extends PageContent {
       entry(Section.PUSH, pushActive() ? msg.pushOn() : msg.pushOff());
     }
     entry(Section.DISPLAY, msg.displayHint());
+    if (SpMobil.getMainPage().getNavigation().enabled) {
+      entry(Section.NAVIGATION, msg.navigationHint());
+    }
     if (enabled(BIO, false)) {
       boolean registered = BiometricAuthHelper.isRegistered();
       entry(Section.SECURITY, !BiometricAuthHelper.isSupported() ? msg.unavailable() :

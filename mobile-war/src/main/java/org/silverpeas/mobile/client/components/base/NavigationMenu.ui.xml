@@ -40,28 +40,10 @@
         <g:Button ui:field="openProfile" styleName="profile-link"/>
       </g:HTMLPanel>
 
-      <ul id="navmenu-panel">
-        <li id="menu-usercalendar">
-          <span ui:field="iconUserCalendar"></span>
-          <g:Anchor ui:field="calendar" styleName="ui-link" text="{msg.usercalendar}"/>
-        </li>
-        <li id="menu-notificationsbox">
-          <span ui:field="iconInbox"></span>
-          <g:Anchor ui:field="notifications" styleName="ui-link" text="{msg.notifications}"/>
-        </li>
-        <li id="menu-sharesbox">
-          <span ui:field="iconShareBox"></span>
-          <g:Anchor ui:field="shares" styleName="ui-link" text="{msg.shares}"/>
-        </li>
-      </ul>
-
+      <components:UnorderedList ui:field="shortcuts"/>
       <components:UnorderedList ui:field="listApplications" />
 
       <ul id="actions-menu">
-        <li id="menu-home">
-          <span ui:field="iconHome"></span>
-          <g:Anchor ui:field="home" styleName="ui-link" text="{msg.home}"/>
-        </li>
         <li id="menu-parameter">
           <span ui:field="iconSettings"></span>
           <g:Anchor ui:field="config" styleName="ui-link" text="{msg.config}"/>

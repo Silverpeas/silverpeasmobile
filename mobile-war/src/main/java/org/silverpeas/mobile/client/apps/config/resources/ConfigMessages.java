@@ -98,4 +98,23 @@ public interface ConfigMessages extends Messages {
   String online();
   String offline();
   String supported();
+  String navigation();
+  String navigationHint();
+  String navBar();
+  String navSide();
+  String navHint();
+  String navReset();
+  String navFavorites();
+  String navDirectory();
+  String navTasks();
+  String navCustom(int number);
+  String navSwap(String label);
+  String navMove(String label);
+  String navCancel();
+  String navFixed();
+  String navAdd();
+  String navRemove();
+  String navOrder();
+  String navChoose();
+  String navError();
 }

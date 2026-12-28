@@ -39,8 +39,6 @@ import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.config.ConfigApp;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
 import org.silverpeas.mobile.client.apps.navigation.pages.widgets.NavigationItem;
 import org.silverpeas.mobile.client.apps.profile.ProfileApp;
 import org.silverpeas.mobile.client.apps.profile.events.ProfileEvents;
@@ -55,8 +53,6 @@ import org.silverpeas.mobile.client.components.base.events.page.*;
 import org.silverpeas.mobile.client.apps.profile.resources.ProfileMessages;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.client.resources.ApplicationResources;
-import org.silverpeas.mobile.shared.dto.ContentDTO;
-import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 import org.silverpeas.mobile.shared.dto.navigation.Apps;
@@ -69,18 +65,18 @@ public class NavigationMenu extends Composite implements PageEventHandler {
   private static NavigationMenuUiBinder uiBinder = GWT.create(NavigationMenuUiBinder.class);
 
   @UiField HTMLPanel container, user;
-  @UiField Anchor home, disconnect, help, config, calendar, notifications, shares, install, shareApplication;
+  @UiField Anchor disconnect, help, config, install, shareApplication;
   @UiField LIElement installItem, shareApplicationItem;
   @UiField SpanElement iconInstall;
   private JavaScriptObject installationSubscription;
-  @UiField SpanElement status, iconHelp, iconSettings, iconHome, iconLogout, iconUserCalendar, iconInbox, iconShareBox;
+  @UiField SpanElement status, iconHelp, iconSettings, iconLogout;
   @UiField Image avatar;
   @UiField com.google.gwt.dom.client.Element userName;
   @UiField Button openProfile;
 
   @UiField(provided = true) protected ApplicationMessages msg = null;
 
-  @UiField UnorderedList listApplications;
+  @UiField UnorderedList listApplications, shortcuts;
 
   private boolean personalAppsInitialized = false;
 
@@ -114,18 +110,13 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     iconSettings.setInnerHTML(resources.settings().getText());
     iconHelp.setInnerHTML(resources.help().getText());
     iconLogout.setInnerHTML(resources.logout().getText());
-    iconHome.setInnerHTML(resources.home().getText());
     iconInstall.setInnerHTML(resources.install().getText());
     if (!Boolean.parseBoolean(ResourcesManager.getParam("application.share.enabled", "true"))) {
       shareApplicationItem.getStyle().setDisplay(Style.Display.NONE);
     }
     updateInstallationVisibility();
-    iconUserCalendar.setInnerHTML(resources.usercalendar().getText());
-    iconInbox.setInnerHTML(resources.inbox().getText());
-    iconShareBox.setInnerHTML(resources.sharebox().getText());
     EventBus.getInstance().addHandler(AbstractPageEvent.TYPE, this);
 
-    home.getElement().setAttribute("aria-label",msg.home());
 
   }
 
@@ -225,12 +216,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
 
   }
 
-  @UiHandler("home")
-  protected void goHome(ClickEvent event) {
-    goHome();
-    SpMobil.getMainPage().closeMenu();
-  }
-
   static void goHome() {
     String url = Window.Location.getHref();
     SpMobil.getMainPage().getHeader().clearActions();
@@ -240,22 +225,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     } else {
       PageHistory.getInstance().goBackToFirst();
     }
-  }
-
-  @UiHandler("shares")
-  protected void goSharesBox(ClickEvent event) {
-    ContentDTO content = new ContentDTO();
-    content.setType(ContentsTypes.SharesBox.toString());
-    EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
-    SpMobil.getMainPage().closeMenu();
-  }
-
-  @UiHandler("notifications")
-  protected void goNotificationsBox(ClickEvent event) {
-    ContentDTO content = new ContentDTO();
-    content.setType(ContentsTypes.NotificationsBox.toString());
-    EventBus.getInstance().fireEvent(new NavigationShowContentEvent(content));
-    SpMobil.getMainPage().closeMenu();
   }
 
   @UiHandler("help")
@@ -283,16 +252,6 @@ public class NavigationMenu extends Composite implements PageEventHandler {
     AuthentificationManager.getInstance().logout();
   }
 
-  @UiHandler("calendar")
-  protected void calendar(ClickEvent event) {
-    ApplicationInstanceDTO app = new ApplicationInstanceDTO();
-    app.setPersonnal(true);
-    app.setId("userCalendar" + SpMobil.getUser().getId() + "_PCI");
-    app.setType(Apps.userCalendar.name());
-    EventBus.getInstance().fireEvent(new NavigationAppInstanceChangedEvent(app));
-    SpMobil.getMainPage().closeMenu();
-  }
-
   private void refreshIdentity(DetailUserDTO currentUser) {
     if (currentUser.getAvatar() == null || currentUser.getAvatar().isEmpty()) avatar.setResource(resources.avatar());
     else avatar.setUrl(currentUser.getAvatar());
@@ -303,12 +262,19 @@ public class NavigationMenu extends Composite implements PageEventHandler {
 
   public void setUser(DetailUserDTO currentUser) {
     refreshIdentity(currentUser);
-    if (currentUser.isNotificationBox()) {
-      notifications.setVisible(true);
-      iconInbox.getStyle().setDisplay(Style.Display.BLOCK);
-    } else {
-      notifications.setVisible(false);
-      iconInbox.getStyle().setDisplay(Style.Display.NONE);
+  }
+
+  void render(NavigationPreferences navigation) {
+    shortcuts.setId("navmenu-panel");
+    shortcuts.clear();
+    for (String id : navigation.menu) {
+      Anchor link = navigation.anchor(id, true);
+      shortcuts.add(link);
+      com.google.gwt.dom.client.Element row = link.getElement().getParentElement();
+      row.setId("menu-" + navigation.menuId(id));
+      SpanElement icon = com.google.gwt.dom.client.Document.get().createSpanElement();
+      icon.setInnerHTML(navigation.items.get(id).icon);
+      row.insertFirst(icon);
     }
   }
 }

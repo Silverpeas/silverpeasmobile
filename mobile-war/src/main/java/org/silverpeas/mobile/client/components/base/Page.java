@@ -127,6 +127,19 @@ public class Page extends Composite implements Window.ScrollHandler {
 
   public void setUser(DetailUserDTO user) {
     menu.setUser(user);
+    navigation = new NavigationPreferences(user, this::refreshNavigation);
+    refreshNavigation();
+  }
+
+  private NavigationPreferences navigation;
+
+  public NavigationPreferences getNavigation() {
+    return navigation;
+  }
+
+  private void refreshNavigation() {
+    footer.render(navigation);
+    menu.render(navigation);
   }
 
   public void hideFooter() {

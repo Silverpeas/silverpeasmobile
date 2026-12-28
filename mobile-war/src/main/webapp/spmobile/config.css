@@ -242,3 +242,88 @@
 .sp-config .push-test {
   --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' fill-rule='evenodd' d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E");
 }
+
+/* Personal navigation */
+.sp-config .cfg-navigation {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%2367992a' d='M2 4h20v3H2zM2 10h20v3H2zM2 16h5v5H2zm8 0h5v5h-5zm8 0h4v5h-4z'/%3E%3C/svg%3E");
+}
+.sp-config .nav-heading, .sp-config .nav-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.sp-config .nav-heading > :last-child { white-space:nowrap; }
+.sp-config .nav-row {
+  background:white;
+  color:black;
+  border-bottom:1px solid #ddd;
+  position:relative;
+  min-height:50px;
+}
+.sp-config .nav-row button, .sp-config .nav-space, .sp-config .nav-lock {
+  flex:0 0 48px;
+  min-height:48px;
+  padding:0;
+  border:0;
+  background:transparent;
+  justify-content:center;
+}
+.sp-config .nav-icon { display:flex; flex:none; margin:0 10px 0 2px; }
+.sp-config .nav-icon svg { width:24px; height:24px; fill:black; }
+.sp-config .nav-name { flex:1; overflow-wrap:anywhere; padding:8px 0; }
+.sp-config .nav-grip { touch-action:none; cursor:grab; user-select:none; }
+.sp-config .nav-grip::before {
+  content:"";
+  background:#777;
+  box-shadow:0 -6px #777,0 6px #777;
+  width:19px;
+  height:3px;
+}
+.sp-config .nav-lock {
+  background:center / 22px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23777' fill-rule='evenodd' d='M5 9h2V6a5 5 0 0 1 10 0v3h2v12H5zM9 9h6V6a3 3 0 0 0-6 0zM11 13h2v4h-2z'/%3E%3C/svg%3E");
+}
+.sp-config .nav-minus::before, .sp-config .nav-plus::before {
+  content:"";
+  width:20px;
+  height:4px;
+  background:black;
+}
+.sp-config .nav-plus::before {
+  height:20px;
+  background:linear-gradient(var(--cfg-green),var(--cfg-green)) center/100% 4px no-repeat,
+             linear-gradient(var(--cfg-green),var(--cfg-green)) center/4px 100% no-repeat;
+}
+.sp-config .nav-row button:disabled { opacity:.25; }
+.sp-config .nav-target, .sp-config .nav-selected {
+  background:#edf5e3;
+  box-shadow:inset 4px 0 var(--cfg-green);
+}
+.sp-config .nav-pick::before {
+  content:"";
+  width:8px;
+  height:8px;
+  border:solid var(--cfg-dark);
+  border-width:3px 3px 0 0;
+  transform:rotate(45deg);
+}
+.sp-config .nav-pick::after { content:""; position:absolute; inset:0; }
+.sp-config .nav-reset { margin-top:14px; background:#ddd; justify-content:flex-start; }
+.sp-config .nav-reset::before {
+  content:"";
+  flex:0 0 24px;
+  height:24px;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 1 1-9 10h3a6 6 0 1 0 2-5L11 11H2V2l3.8 3.8A9 9 0 0 1 12 3'/%3E%3C/svg%3E");
+}
+#silverpeas-navmenu-panel #navmenu-panel li > a.ui-link {
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  overflow-wrap:anywhere;
+}
+#silverpeas-navmenu-panel :is(#navmenu-panel, #actions-menu) li > span > svg {
+  display:block;
+}
+#silverpeas-navmenu-panel #navmenu-panel li span { flex:none; }
+#navigation-footer a svg:not([fill=none]) { fill:inherit; }
+.sp-config .nav-icon svg [fill]:not([fill=none]),
+#navmenu-panel li span svg [fill]:not([fill=none]) { fill:black; }
