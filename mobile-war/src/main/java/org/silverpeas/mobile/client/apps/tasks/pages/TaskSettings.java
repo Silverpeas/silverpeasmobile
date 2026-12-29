@@ -42,11 +42,6 @@ final class TaskSettings {
     }
   }
 
-  static int selectionDelay() {
-    int delay = number("selection.delay", 400);
-    return delay > 0 ? delay : 400;
-  }
-
   static int progressStep(int progress) {
     int step = number("progress.step", 5);
     if (step <= 0 || 100 % step != 0) step = 5;

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.favorites.pages;
 
+import org.silverpeas.mobile.client.components.LongPressSelection;
 import org.silverpeas.mobile.client.components.SearchField;
 import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import com.google.gwt.core.client.GWT;
@@ -35,7 +36,6 @@ import com.google.gwt.storage.client.Storage;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
-import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.SpMobil;
@@ -45,7 +45,6 @@ import org.silverpeas.mobile.client.apps.favorites.events.pages.*;
 import org.silverpeas.mobile.client.apps.favorites.resources.FavoritesMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.navigation.LinksManager;
-import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.client.components.UnorderedList;
 import org.silverpeas.mobile.client.components.base.*;
@@ -226,14 +225,6 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
 
   private class Row extends Button {
     private final MyLinkDTO link;
-    private boolean held;
-    private final Timer press = new Timer() {
-      @Override public void run() {
-        if (!isAttached() || !FavoritesPage.this.isVisible()) return;
-        held = true;
-        toggle();
-      }
-    };
 
     private final Command updateCount;
 
@@ -259,27 +250,13 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       }
       getElement().appendChild(label);
       mark();
-      addDomHandler(e -> e.preventDefault(), ContextMenuEvent.getType());
-      addTouchStartHandler(e -> {
-        held = false;
-        press.cancel();
-        if (e.getTouches().length() == 1 && !isSelectionMode()) press.schedule(holdDelay());
-      });
-      addTouchMoveHandler(e -> press.cancel());
-      addTouchCancelHandler(e -> press.cancel());
-      addTouchEndHandler(e -> {
-        press.cancel();
-        if (held) e.preventDefault();
-      });
-      addMouseDownHandler(e -> held = false);
-      addClickHandler(e -> {
-        if (held) { held = false; return; }
+      LongPressSelection.bind(this, FavoritesPage.this, () -> true,
+          this::toggle, () -> {
         if (isSelectionMode()) toggle();
         else open(link);
       });
     }
 
-    @Override protected void onUnload() { press.cancel(); super.onUnload(); }
 
     private void mark() {
       boolean active = selected.contains(id(link.getLinkId()));
@@ -296,16 +273,6 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       updateCount.execute();
       updateHeader();
     }
-  }
-
-  private int holdDelay() {
-    try {
-      int delay = Integer.parseInt(ResourcesManager.getParam("favorites.selection.delay"));
-      if (delay > 0) return delay;
-    } catch (NumberFormatException ignored) {
-      // Existing installations use the standard long press duration.
-    }
-    return 400;
   }
 
   private String iconFor(String url) {

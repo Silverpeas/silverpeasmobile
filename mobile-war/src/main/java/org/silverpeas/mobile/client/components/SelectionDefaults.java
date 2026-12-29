@@ -22,10 +22,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.silverpeas.mobile.client.apps.notificationsbox.resources;
+package org.silverpeas.mobile.client.components;
 
 import com.google.gwt.i18n.client.Constants;
 
-public interface NotificationsDefaults extends Constants {
-  int selectionDelay();
+public interface SelectionDefaults extends Constants {
+  int delay();
 }

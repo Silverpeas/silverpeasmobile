@@ -27,13 +27,10 @@ package org.silverpeas.mobile.client.apps.navigation.pages.widgets;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.SpanElement;
 import com.google.gwt.dom.client.Style;
-import com.google.gwt.event.dom.client.TouchEndEvent;
-import com.google.gwt.event.dom.client.TouchMoveEvent;
-import com.google.gwt.event.dom.client.TouchStartEvent;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.user.client.Command;
+import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Widget;
@@ -101,25 +98,12 @@ public class FavoriteItem extends SelectableItem {
   }
 
   @UiHandler("link")
-  protected void startTouch(TouchStartEvent event) {
-    startTouch(event, false);
+  protected void onClick(ClickEvent event) {
+    if (data.getUrl().startsWith("/")) {
+      event.preventDefault();
+      HyperLinkDTO target = new HyperLinkDTO();
+      target.setUrl(data.getUrl());
+      LinksManager.processLink(target);
+    }
   }
-
-  @UiHandler("link")
-  protected void moveTouch(TouchMoveEvent event) {
-    super.moveTouch(event);
-  }
-
-  @UiHandler("link")
-  protected void endTouch(TouchEndEvent event) {
-    endTouch(event, !minimalView, new Command() {
-      @Override
-      public void execute() {
-        HyperLinkDTO link = new HyperLinkDTO();
-        link.setUrl(data.getUrl());
-        LinksManager.processLink(link);
-      }
-    });
-  }
-
 }

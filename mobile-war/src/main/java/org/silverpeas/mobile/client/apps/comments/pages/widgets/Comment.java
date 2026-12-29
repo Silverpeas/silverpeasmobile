@@ -28,11 +28,9 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.ImageElement;
 import com.google.gwt.dom.client.ParagraphElement;
 import com.google.gwt.dom.client.SpanElement;
-import com.google.gwt.event.dom.client.TouchEndEvent;
-import com.google.gwt.event.dom.client.TouchStartEvent;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.uibinder.client.UiHandler;
+import org.silverpeas.mobile.client.components.base.PageContent;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import org.silverpeas.mobile.client.SpMobil;
@@ -61,7 +59,6 @@ public class Comment extends SelectableItem {
   private RightDTO right;
 
   public Comment() {
-    uiBinder.createAndBindUi(this);
     initWidget(uiBinder.createAndBindUi(this));
     setMultiSelection(false);
     setContainer(container);
@@ -92,17 +89,10 @@ public class Comment extends SelectableItem {
     avatar.setSrc(comment.getAuthor().getAvatar());
   }
 
-  @UiHandler("link")
-  protected void startTouch(TouchStartEvent event) {
-    if (right.getManager()) {
-      startTouch(event, true);
-    } else {
-      startTouch(event, comment.getAuthor().getId().equals(SpMobil.getUser().getId()));
-    }
-  }
-
-  @UiHandler("link")
-  protected void endTouch(TouchEndEvent event) {
-    endTouch(event, true, null);
+  @Override
+  public void setParent(PageContent page) {
+    super.setParent(page);
+    bindSelection(() -> right.getManager() ||
+        comment.getAuthor().getId().equals(SpMobil.getUser().getId()));
   }
 }

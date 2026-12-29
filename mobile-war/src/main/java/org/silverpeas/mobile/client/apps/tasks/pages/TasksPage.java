@@ -24,14 +24,13 @@
 
 package org.silverpeas.mobile.client.apps.tasks.pages;
 
+import org.silverpeas.mobile.client.components.LongPressSelection;
 import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.storage.client.Storage;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Event;
-import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.*;
 import com.google.gwt.user.datepicker.client.CalendarUtil;
 import org.silverpeas.mobile.client.SpMobil;
@@ -231,12 +230,6 @@ public class TasksPage extends PageContent implements TasksPagesEventHandler {
 
   private class Row extends Button {
     private final TaskDTO task;
-    private boolean held;
-    private final Timer press = new Timer() {
-      @Override public void run() {
-        if (isAttached() && TasksPage.this.isVisible()) { held = true; toggle(); }
-      }
-    };
 
     Row(TaskDTO data) {
       task = data;
@@ -257,21 +250,8 @@ public class TasksPage extends PageContent implements TasksPagesEventHandler {
       span("", "task-track").getStyle().setProperty("backgroundSize", value + " 100%");
       span(task.getPercentCompleted() + " %", "task-percent");
       if (!task.getExternalId().isEmpty()) { setEnabled(false); return; }
-      addDomHandler(e -> e.preventDefault(), ContextMenuEvent.getType());
-      addTouchStartHandler(e -> {
-        held = false;
-        press.cancel();
-        if (task.getOwner() && !isSelectionMode() && e.getTouches().length() == 1) press.schedule(TaskSettings.selectionDelay());
-      });
-      addTouchMoveHandler(e -> press.cancel());
-      addTouchCancelHandler(e -> press.cancel());
-      addTouchEndHandler(e -> {
-        press.cancel();
-        if (held) e.preventDefault();
-      });
-      addMouseDownHandler(e -> held = false);
-      addClickHandler(e -> {
-        if (held) { held = false; return; }
+      LongPressSelection.bind(this, TasksPage.this, () -> task.getOwner(),
+          this::toggle, () -> {
         if (!isSelectionMode()) new TaskPage(task).show();
         else if (task.getOwner()) toggle();
       });
@@ -293,7 +273,6 @@ public class TasksPage extends PageContent implements TasksPagesEventHandler {
       header();
     }
 
-    @Override protected void onUnload() { press.cancel(); super.onUnload(); }
   }
 
   private static class MenuEntry extends ActionItem {

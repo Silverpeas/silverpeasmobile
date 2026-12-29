@@ -24,10 +24,9 @@
 
 package org.silverpeas.mobile.client.apps.sharesbox.pages;
 
+import org.silverpeas.mobile.client.components.LongPressSelection;
 import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.event.dom.client.ContextMenuEvent;
-import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.sharesbox.TicketLink;
@@ -223,14 +222,6 @@ public class SharesBoxPage extends ShareView implements SharesBoxPagesEventHandl
 
   private final class Row extends FocusPanel {
     private final TicketDTO item;
-    private boolean held;
-    private final Timer press = new Timer() {
-      @Override public void run() {
-        if (!isAttached() || !SharesBoxPage.this.isVisible()) return;
-        held = true;
-        toggle();
-      }
-    };
 
     Row(TicketDTO m) {
       item = m;
@@ -238,29 +229,8 @@ public class SharesBoxPage extends ShareView implements SharesBoxPagesEventHandl
       getElement().setAttribute("role", "button");
       setWidget(summary(m, true));
       mark();
-      addDomHandler(e -> e.preventDefault(), ContextMenuEvent.getType());
-      addTouchStartHandler(e -> {
-        held = false;
-        press.cancel();
-        if (e.getTouches().length() == 1 && !isSelectionMode()) press.schedule(positiveSetting("shares.box.selection.delay", defaults.selectionDelay()));
-      });
-      addTouchMoveHandler(e -> press.cancel());
-      addTouchCancelHandler(e -> press.cancel());
-      addTouchEndHandler(e -> {
-        press.cancel();
-        if (held) e.preventDefault();
-      });
-      addMouseDownHandler(e -> held = false);
-      addClickHandler(e -> {
-        if (!held) activate();
-        held = false;
-      });
-      addKeyDownHandler(e -> {
-        if (e.getNativeKeyCode() == 13 || e.getNativeKeyCode() == 32) {
-          e.preventDefault();
-          activate();
-        }
-      });
+      LongPressSelection.bind(this, SharesBoxPage.this, () -> true,
+          this::toggle, this::activate);
     }
 
     private void activate() {
@@ -283,10 +253,6 @@ public class SharesBoxPage extends ShareView implements SharesBoxPagesEventHandl
       header();
     }
 
-    @Override protected void onUnload() {
-      press.cancel();
-      super.onUnload();
-    }
   }
 
   private static int positiveSetting(String key, int fallback) {

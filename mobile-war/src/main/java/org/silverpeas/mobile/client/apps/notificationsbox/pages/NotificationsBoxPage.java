@@ -24,19 +24,15 @@
 
 package org.silverpeas.mobile.client.apps.notificationsbox.pages;
 
+import org.silverpeas.mobile.client.components.LongPressSelection;
 import org.silverpeas.mobile.client.components.SearchField;
-import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
-import org.silverpeas.mobile.client.apps.notificationsbox.resources.NotificationsDefaults;
-import com.google.gwt.event.dom.client.ContextMenuEvent;
-import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.common.PushNotificationsManager;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.network.rest.*;
-import org.silverpeas.mobile.client.common.resources.ResourcesManager;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.notifications.MailboxPage;
@@ -215,14 +211,6 @@ public class NotificationsBoxPage extends MailboxView {
 
   private final class Row extends FocusPanel {
     private final Message item;
-    private boolean held;
-    private final Timer press = new Timer() {
-      @Override public void run() {
-        if (!isAttached() || !NotificationsBoxPage.this.isVisible() || saving || loading) return;
-        held = true;
-        toggle();
-      }
-    };
 
     Row(Message m) {
       item = m;
@@ -242,29 +230,8 @@ public class NotificationsBoxPage extends MailboxView {
       line.add(text);
       setWidget(line);
       mark();
-      addDomHandler(e -> e.preventDefault(), ContextMenuEvent.getType());
-      addTouchStartHandler(e -> {
-        held = false;
-        press.cancel();
-        if (e.getTouches().length() == 1 && !isSelectionMode()) press.schedule(delay());
-      });
-      addTouchMoveHandler(e -> press.cancel());
-      addTouchCancelHandler(e -> press.cancel());
-      addTouchEndHandler(e -> {
-        press.cancel();
-        if (held) e.preventDefault();
-      });
-      addMouseDownHandler(e -> held = false);
-      addClickHandler(e -> {
-        if (!held) activate();
-        held = false;
-      });
-      addKeyDownHandler(e -> {
-        if (e.getNativeKeyCode() == 13 || e.getNativeKeyCode() == 32) {
-          e.preventDefault();
-          activate();
-        }
-      });
+      LongPressSelection.bind(this, NotificationsBoxPage.this, () -> !saving && !loading,
+          this::toggle, this::activate);
     }
 
     private void activate() {
@@ -285,16 +252,6 @@ public class NotificationsBoxPage extends MailboxView {
       header();
     }
 
-    @Override protected void onUnload() { press.cancel(); super.onUnload(); }
-  }
-
-  private int delay() {
-    try {
-      int value = Integer.parseInt(ResourcesManager.getParam("notifications.box.selection.delay").trim());
-      if (value > 0) return value;
-    } catch (NumberFormatException ignored) { }
-    NotificationsDefaults defaults = GWT.create(NotificationsDefaults.class);
-    return defaults.selectionDelay();
   }
 
   private void header() {
