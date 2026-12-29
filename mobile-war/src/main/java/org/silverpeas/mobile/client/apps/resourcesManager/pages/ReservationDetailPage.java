@@ -24,80 +24,67 @@
 
 package org.silverpeas.mobile.client.apps.resourcesManager.pages;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.uibinder.client.UiBinder;
-import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.HTML;
-import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.Widget;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.AbstractResourcesManagerPagesEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.DeletedReservationEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.ResourcesManagerPagesEventHandler;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.SavedReservationEvent;
+import com.google.gwt.user.client.ui.*;
+import org.silverpeas.mobile.shared.dto.reservations.*;
+import java.util.*;
 import org.silverpeas.mobile.client.apps.resourcesManager.pages.widgets.DeleteReservationButton;
-import org.silverpeas.mobile.client.apps.resourcesManager.resources.ResourcesManagerMessages;
-import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.components.base.PageContent;
-import org.silverpeas.mobile.shared.dto.reservations.ReservationDTO;
-import org.silverpeas.mobile.shared.dto.reservations.ReservationStatus;
-import org.silverpeas.mobile.shared.dto.reservations.ResourceDTO;
+import org.silverpeas.mobile.client.components.base.ActionItem;
+import org.silverpeas.mobile.client.components.base.ActionsMenu;
 
-public class ReservationDetailPage extends PageContent implements ResourcesManagerPagesEventHandler {
-
-  private static ReservationDetailPageUiBinder uiBinder = GWT.create(ReservationDetailPageUiBinder.class);
+public class ReservationDetailPage extends BookingPage {
   private ReservationDTO data;
 
-  private DeleteReservationButton deleteReservation = new DeleteReservationButton();
-
-  @UiField(provided = true) protected ResourcesManagerMessages msg = null;
-
-  @UiField
-  Label labelTitle, labelStartDate, labelEndDate, reason;
-
-  @UiField
-  HTML resources;
-
-  public void setData(final ReservationDTO data) {
-    this.data = data;
-    labelTitle.setText(labelTitle.getText() + " : " + data.getEvenement());
-    labelStartDate.setText(labelStartDate.getText() + " : " + data.getStartDate());
-    labelEndDate.setText(labelEndDate.getText() + " : " +data.getEndDate());
-    reason.setText(data.getReason());
-    String html = "<ul class='reservationRessources'>";
-    for (ResourceDTO res : data.getResources()) {
-      String status = res.getReservationStatus();
-      if (status.equals(ReservationStatus.A.toString())) status = "waitingForValidation";
-      if (status.equals(ReservationStatus.V.toString())) status = "validated";
-      html += "<li class='" + status + "'>" + res.getName() + "</li>";
-    }
-    html += "</ul>";
-    resources.setHTML(html);
-    deleteReservation.setData(data);
-    addActionMenu(deleteReservation);
-  }
-
-  @Override
-  public void deletedReservation(final DeletedReservationEvent deletedReservationEvent) {
-  }
-
-  @Override
-  public void savedReservation(final SavedReservationEvent savedReservationEvent) {
-
-  }
-
-  interface ReservationDetailPageUiBinder extends UiBinder<Widget, ReservationDetailPage> {
-  }
-
   public ReservationDetailPage() {
-    msg = GWT.create(ResourcesManagerMessages.class);
-    setPageTitle(msg.title());
-    initWidget(uiBinder.createAndBindUi(this));
-    EventBus.getInstance().addHandler(AbstractResourcesManagerPagesEvent.TYPE, this);
+    setPageTitle(msg.titleDetail());
   }
 
-  @Override
-  public void stop() {
-    super.stop();
-    EventBus.getInstance().removeHandler(AbstractResourcesManagerPagesEvent.TYPE, this);
+  public void setData(ReservationDTO item) {
+    data = item;
+    FlowPanel heading = panel("bk-block");
+    heading.add(label(item.getEvenement(), "bk-title"));
+    heading.add(statusLabel(item));
+    body.add(heading);
+    FlowPanel dates = panel("bk-block");
+    dates.add(label(day(start(item)), "bk-date"));
+    dates.add(label(range(item), "bk-clock"));
+    body.add(dates);
+    body.add(label(msg.resourcesBooked(), "bk-section"));
+    for (ResourceDTO res : item.getResources()) {
+      FlowPanel row = panel("bk-block");
+      row.add(label(res.getName(), "bk-strong"));
+      if (res.getDescription() != null) row.add(label(res.getDescription(), "bk-muted"));
+      row.add(label(status(res.getReservationStatus()), "bk-state bk-" + res.getReservationStatus()));
+      body.add(row);
+    }
+    if (item.getReason() != null && !item.getReason().trim().isEmpty()) {
+      body.add(label(msg.reason(), "bk-section"));
+      body.add(label(item.getReason(), "bk-block bk-text"));
+    }
+    Date now = new Date();
+    if (start(item).after(now)) addActionMenu(new Action("editBooking", msg.edit(),
+        () -> new ReservationPage(data, true).show()));
+    addActionMenu(new Action("duplicateBooking", msg.duplicate(),
+        () -> new ReservationPage(data, false).show()));
+    if (end(item).after(now)) {
+      DeleteReservationButton delete = new DeleteReservationButton();
+      delete.setData(item);
+      addActionMenu(delete);
+    }
+  }
+
+  private static class Action extends ActionItem {
+    Action(String id, String text, Runnable action) {
+      setId(id);
+      HTMLPanel item = new HTMLPanel("li", "");
+      Anchor link = new Anchor(text, "#");
+      link.setStyleName("");
+      link.addClickHandler(e -> {
+        e.preventDefault();
+        ActionsMenu.close(getElement());
+        action.run();
+      });
+      item.add(link);
+      initWidget(item);
+    }
   }
 }

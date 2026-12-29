@@ -53,9 +53,15 @@ import org.silverpeas.mobile.shared.dto.reservations.Errors;
 import org.silverpeas.mobile.shared.dto.reservations.ReservationDTO;
 import org.silverpeas.mobile.shared.dto.reservations.ResourceDTO;
 
-import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Comparator;
+import org.silverpeas.components.resourcesmanager.service.ReservedResourceService;
+import org.silverpeas.components.resourcesmanager.service.ResourcesManager;
+import org.silverpeas.components.resourcesmanager.model.ReservedResource;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -72,54 +78,81 @@ public class ServiceResourcesManager extends AbstractRestWebService {
 
   private NotificationSender notifSender;
 
-  private SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd hh:mm");
-
   static final String PATH = "mobile/resourcesManager";
+
+  private ResourcesManager manager() {
+    return ResourcesManagerProvider.getResourcesManager();
+  }
+
+  // New clients exchange instants. Still accept local ISO values from older clients.
+  static Date parseDate(String value) {
+    try {
+      if (value.matches("[0-9]+")) return new Date(Long.parseLong(value));
+      LocalDateTime local = LocalDateTime.parse(value.replace(' ', 'T'));
+      return Date.from(local.atZone(ZoneId.systemDefault()).toInstant());
+    } catch (RuntimeException invalid) {
+      throw new BadRequestException();
+    }
+  }
+
+  static String dateError(Date start, Date end, Date now) {
+    if (!end.after(start)) return Errors.dateOrder.toString();
+    return start.before(now) ? Errors.earlierDate.toString() : "";
+  }
 
   @GET
   @Produces(MediaType.TEXT_PLAIN)
   @Path("resources/checkdates/{startDate}/{endDate}")
   public String checkDates(@PathParam("startDate") String startDate,
       @PathParam("endDate") String endDate) {
-    try {
-      Date start = sdf.parse(startDate.replace("T", " "));
-      Date end = sdf.parse(endDate.replace("T", " "));
-      Date now = Calendar.getInstance().getTime();
-      if (end.before(start)) {
-        return Errors.dateOrder.toString();
-      } else if (start.before(now)) {
-        return Errors.earlierDate.toString();
-      }
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
-    }
-    return "";
+    return dateError(parseDate(startDate), parseDate(endDate), new Date());
+  }
+
+  private Reservation owned(String id) {
+    if (id == null || !id.matches("[1-9][0-9]*")) throw new BadRequestException();
+    Reservation item = manager().getReservation(componentId, Long.valueOf(id));
+    if (item == null || !componentId.equals(item.getInstanceId()) ||
+        !getUser().getId().equals(item.getUserId())) throw new NotFoundException();
+    return item;
+  }
+
+  private List<Resource> available(Date start, Date end, Reservation editing) {
+    if (!dateError(start, end, new Date()).isEmpty()) throw new BadRequestException();
+    List<Resource> resources = new ArrayList<>(manager().getBookableResources(componentId));
+    if (resources.isEmpty()) return resources;
+    List<Long> ids = resources.stream().map(Resource::getIdAsLong).toList();
+    Set<Long> busy = new HashSet<>();
+    for (Resource r : manager().getReservedResources(componentId, ids, start, end,
+        editing == null ? null : editing.getIdAsLong())) busy.add(r.getIdAsLong());
+    resources.removeIf(r -> busy.contains(r.getIdAsLong()));
+    return resources;
+  }
+
+  private ResourceDTO resource(Resource r, String status) {
+    ResourceDTO dto = new ResourceDTO();
+    dto.setId(r.getId());
+    dto.setName(r.getName());
+    dto.setCategoryId(r.getCategory().getId());
+    dto.setCategoryName(r.getCategory().getName());
+    dto.setDescription(r.getDescription());
+    dto.setReservationStatus(status);
+    return dto;
   }
 
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   @Path("resources/available/{startDate}/{endDate}")
   public List<ResourceDTO> getAvailableResources(@PathParam("startDate") String startDate,
-      @PathParam("endDate") String endDate) {
-    List<ResourceDTO> resources = new ArrayList<>();
-    try {
-      Date start = sdf.parse(startDate.replace("T", " "));
-      Date end = sdf.parse(endDate.replace("T", " "));
-      List<Resource> availablesResources = ResourcesManagerProvider.getResourcesManager()
-          .getResourcesReservable(componentId, start, end);
-      for (Resource res : availablesResources) {
-        ResourceDTO dto = new ResourceDTO();
-        dto.setId(res.getId());
-        dto.setName(res.getName());
-        dto.setCategoryId(res.getCategory().getId());
-        dto.setCategoryName(res.getCategory().getName());
-        dto.setDescription(res.getDescription());
-        resources.add(dto);
-      }
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
+      @PathParam("endDate") String endDate, @QueryParam("editing") String editing) {
+    Reservation item = editing == null ? null : owned(editing);
+    List<ResourceDTO> result = new ArrayList<>();
+    long userId = Long.parseLong(getUser().getId());
+    for (Resource r : available(parseDate(startDate), parseDate(endDate), item)) {
+      boolean approval = !r.getManagers().isEmpty() &&
+          r.getManagers().stream().noneMatch(m -> m.getManagerId() == userId);
+      result.add(resource(r, approval ? ResourceStatus.STATUS_FOR_VALIDATION : null));
     }
-    return resources;
+    return result;
   }
 
   @DELETE
@@ -127,48 +160,29 @@ public class ServiceResourcesManager extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Path("/reservation")
   public void deleteReservation(ReservationDTO reservation) {
-    ResourcesManagerProvider.getResourcesManager().deleteReservation(Long.parseLong(reservation.getId()), componentId);
+    Reservation item = owned(reservation.getId());
+    if (!item.getEndDate().after(new Date())) throw new BadRequestException();
+    manager().deleteReservation(item.getIdAsLong(), componentId);
   }
 
   @GET
   @Produces(MediaType.APPLICATION_JSON)
   @Path("/reservations/my")
-  public List<ReservationDTO> getMyReservations() {
-    List<ReservationDTO> reservations = new ArrayList<>();
-    try {
-      ReservationService service = ServiceProvider.getService(ReservationService.class);
-      String startPeriod = String.valueOf(Calendar.getInstance().getTime().getTime());
-      String endPeriod = String.valueOf(DateUtil.MAXIMUM_DATE.getTime());
-
-      List<Reservation> reservationList =
-          service.findAllReservationsInRange(componentId, Integer.parseInt(getUser().getId()),
-              startPeriod, endPeriod);
-      for (Reservation reserv : reservationList) {
-        ReservationDTO dto = populate(reserv);
-        dto = populateResourcesOfReservation(reserv, dto);
-        reservations.add(dto);
-      }
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
-    }
-    return reservations;
+  public List<ReservationDTO> getMyReservations(@QueryParam("from") String from,
+      @QueryParam("until") String until) {
+    long start = from == null ? System.currentTimeMillis() : Long.parseLong(from);
+    long end = until == null ? DateUtil.MAXIMUM_DATE.getTime() : Long.parseLong(until);
+    if (end <= start) throw new BadRequestException();
+    List<Reservation> list = ServiceProvider.getService(ReservationService.class)
+        .findAllReservationsInRange(componentId, Integer.parseInt(getUser().getId()),
+            String.valueOf(start), String.valueOf(end));
+    return list.stream().sorted(Comparator.comparing(Reservation::getBeginDate))
+        .map(this::populate).toList();
   }
 
-  private ReservationDTO populateResourcesOfReservation(final Reservation reserv, final ReservationDTO dto) {
-    List<Resource> resources = ResourcesManagerProvider.getResourcesManager().getResourcesOfReservation(componentId, reserv.getIdAsLong());
-    List<ResourceDTO> resourcesBooked = new ArrayList();
-    for (Resource res : resources) {
-      ResourceDTO resourceDTO = new ResourceDTO();
-      String status = ResourcesManagerProvider.getResourcesManager().getResourceOfReservationStatus(res.getIdAsLong(), reserv.getIdAsLong());
-      resourceDTO.setReservationStatus(status);
-      resourceDTO.setName(res.getName());
-      resourceDTO.setId(res.getId());
-      resourceDTO.setDescription(res.getDescription());
-      resourceDTO.setCategoryId(String.valueOf(res.getCategoryId()));
-      resourcesBooked.add(resourceDTO);
-    }
-    dto.setResources(resourcesBooked);
-    return dto;
+  private List<ReservedResource> booked(Reservation item) {
+    return ServiceProvider.getService(ReservedResourceService.class)
+        .findAllReservedResourcesOfReservation(item.getIdAsLong());
   }
 
   @POST
@@ -176,46 +190,67 @@ public class ServiceResourcesManager extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Path("saveReservation")
   public ReservationDTO saveReservation(ReservationDTO dto) {
-    try {
-      Reservation reservation = new Reservation();
-      reservation.setEvent(dto.getEvenement());
-      Date start = sdf.parse(dto.getStartDate().replace("T", " "));
-      Date end = sdf.parse(dto.getEndDate().replace("T", " "));
-      reservation.setBeginDate(start);
-      reservation.setEndDate(end);
-      reservation.setReason(dto.getReason());
-      List<Long> resources = new ArrayList<>();
-      for (ResourceDTO res : dto.getResources()) {
-        resources.add(Long.parseLong(res.getId()));
-      }
-      reservation.setInstanceId(componentId);
-      reservation.setUserId(getUser().getId());
-      reservation.setPlace("");
-
-      ResourcesManagerProvider.getResourcesManager().saveReservation(reservation, resources);
-      dto = populate(reservation);
-      dto = populateResourcesOfReservation(reservation, dto);
-
-      // envoi d'une notification pour validation aux responsables des ressources selectionnées.
-      for (Long resourceId : resources) {
-        sendNotificationForValidation(resourceId, reservation.getIdAsLong());
-      }
-
-    } catch (Exception e) {
-      SilverLogger.getLogger(this).error(e);
+    if (dto == null || dto.getEvenement() == null || dto.getEvenement().isBlank() ||
+        dto.getEvenement().length() > ReservationDTO.TITLE_LIMIT ||
+        (dto.getReason() != null && dto.getReason().length() > ReservationDTO.REASON_LIMIT) ||
+        dto.getResources() == null || dto.getResources().isEmpty()) throw new BadRequestException();
+    Date start = parseDate(dto.getStartDate());
+    Date end = parseDate(dto.getEndDate());
+    Reservation item = dto.getId() == null ? null : owned(dto.getId());
+    if (item != null && !item.getBeginDate().after(new Date())) throw new BadRequestException();
+    Set<String> free = new HashSet<>();
+    for (Resource r : available(start, end, item)) free.add(r.getId());
+    List<Long> ids = new ArrayList<>();
+    for (ResourceDTO r : dto.getResources()) {
+      if (r == null || !free.remove(r.getId())) throw new WebApplicationException(409);
+      ids.add(Long.valueOf(r.getId()));
     }
-
-    return dto;
+    boolean create = item == null;
+    boolean dateChanged = create || !start.equals(item.getBeginDate()) || !end.equals(item.getEndDate());
+    Set<Long> previous = new HashSet<>();
+    if (create) {
+      item = new Reservation();
+      item.setInstanceId(componentId);
+      item.setUserId(getUser().getId());
+      item.setPlace("");
+    } else {
+      for (ReservedResource link : booked(item)) previous.add(link.getResourceId());
+    }
+    item.setEvent(dto.getEvenement().trim());
+    item.setBeginDate(start);
+    item.setEndDate(end);
+    item.setReason(dto.getReason());
+    if (create) manager().saveReservation(item, ids);
+    else manager().updateReservation(item, ids, dateChanged);
+    ReservationDTO saved = populate(item);
+    for (ResourceDTO r : saved.getResources()) {
+      Long id = Long.valueOf(r.getId());
+      if (ResourceStatus.STATUS_FOR_VALIDATION.equals(r.getReservationStatus()) &&
+          (dateChanged || !previous.contains(id))) {
+        try {
+          sendNotificationForValidation(id, item.getIdAsLong());
+        } catch (Exception e) {
+          SilverLogger.getLogger(this).error(e);
+          saved.setNotificationFailed(true);
+        }
+      }
+    }
+    return saved;
   }
 
-  private ReservationDTO populate(final Reservation reservation) {
+  private ReservationDTO populate(Reservation item) {
     ReservationDTO dto = new ReservationDTO();
-    dto.setId(reservation.getId());
-    dto.setEvenement(reservation.getEvent());
-    dto.setStartDate(sdf.format(reservation.getBeginDate()));
-    dto.setEndDate(sdf.format(reservation.getEndDate()));
-    dto.setReason(reservation.getReason());
-    dto.setStatus(reservation.getStatus());
+    dto.setId(item.getId());
+    dto.setEvenement(item.getEvent());
+    dto.setStartDate(String.valueOf(item.getBeginDate().getTime()));
+    dto.setEndDate(String.valueOf(item.getEndDate().getTime()));
+    dto.setReason(item.getReason());
+    dto.setStatus(item.getStatus());
+    List<ResourceDTO> resources = new ArrayList<>();
+    for (ReservedResource link : booked(item)) {
+      resources.add(resource(link.getResource(), link.getStatus()));
+    }
+    dto.setResources(resources);
     return dto;
   }
 

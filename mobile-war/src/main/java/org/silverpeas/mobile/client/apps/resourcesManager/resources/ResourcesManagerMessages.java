@@ -30,32 +30,58 @@ public interface ResourcesManagerMessages extends Messages {
   String title();
   String titleDetail();
   String addReservation();
-  String validate();
-
   String event();
   String startDate();
   String endDate();
-
   String reason();
-
-  String availablesResources();
-
   String resourcesSelection();
   String resourcesBooked();
-
-  String mandatory();
-  String mandatoryOneField();
-
   String saved();
-
+  String deleteReservation();
   String errorDateOrder();
   String errorEarlierDate();
-
-  String deleteReservation();
-
-  String deleteReservationConfirmation();
-
   String errorNoResource();
-
+  String deleteReservationConfirmation();
   String newReservation();
+  String mine();
+  String search();
+  String filters();
+  String allCategories();
+  String allStatuses();
+  String confirmed();
+  String waiting();
+  String refused();
+  String partial(String value0, String value1);
+  String ongoing();
+  String today();
+  String tomorrow();
+  String dateLocale();
+  String timePattern();
+  String none();
+  String noMatch();
+  String more(String value0);
+  String until(String value0);
+  String information();
+  String slot();
+  String duration();
+  String minutes(String value0);
+  String hours(String value0);
+  String chooseDate();
+  String find();
+  String required();
+  String changeSlot();
+  String searchResource();
+  String approval();
+  String unavailable();
+  String book(String value0);
+  String bookOne();
+  String edit();
+  String duplicate();
+  String editTitle();
+  String save(String value0);
+  String conflict();
+  String missing();
+  String deleted();
+  String notifyError();
+  String invalid();
 }

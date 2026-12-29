@@ -40,18 +40,17 @@ public class ServiceResourcesManager extends AbstractService {
 
   private static final String PATH = "/silverpeas/services/mobile/resourcesManager";
 
-  public void checkDates(String appId, String startDate, String endDate, RestCallback<String> callback) {
-    String url = PATH + "/" + encode(appId) + "/resources/checkdates/" + encode(startDate) + "/" + encode(endDate);
-    getText(url, result -> (String) result, callback);
-  }
-
-  public void getAvailableResources(String appId, String startDate, String endDate, RestCallback<List<ResourceDTO>> callback) {
-    String url = PATH + "/" + encode(appId) + "/resources/available/" + encode(startDate) + "/" + encode(endDate);
+  public void getAvailableResources(String appId, ReservationDTO reservation,
+      RestCallback<List<ResourceDTO>> callback) {
+    String url = PATH + "/" + encode(appId) + "/resources/available/" +
+        encode(reservation.getStartDate()) + "/" + encode(reservation.getEndDate());
+    if (reservation.getId() != null) url += "?editing=" + encode(reservation.getId());
     get(url, result -> mapArray(result, ResourceDTO::fromJSON), callback);
   }
 
-  public void getMyReservations(String appId, RestCallback<List<ReservationDTO>> callback) {
-    String url = PATH + "/" + encode(appId) + "/reservations/my";
+  public void getMyReservations(String appId, long from, long until,
+      RestCallback<List<ReservationDTO>> callback) {
+    String url = PATH + "/" + encode(appId) + "/reservations/my?from=" + from + "&until=" + until;
     get(url, result -> mapArray(result, ReservationDTO::fromJSON), callback);
   }
 

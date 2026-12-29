@@ -24,105 +24,161 @@
 
 package org.silverpeas.mobile.client.apps.resourcesManager.pages;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.uibinder.client.UiBinder;
-import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.TextArea;
-import com.google.gwt.user.client.ui.TextBox;
-import com.google.gwt.user.client.ui.Widget;
+import com.google.gwt.user.client.ui.*;
+import org.silverpeas.mobile.shared.dto.reservations.*;
+import java.util.*;
+import com.google.gwt.i18n.client.DateTimeFormat;
 import org.silverpeas.mobile.client.apps.resourcesManager.events.app.AddReservationEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.AbstractResourcesManagerPagesEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.DeletedReservationEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.ResourcesManagerPagesEventHandler;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.SavedReservationEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.resources.ResourcesManagerMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.components.Snackbar;
-import org.silverpeas.mobile.client.components.base.PageContent;
-import org.silverpeas.mobile.shared.dto.reservations.ReservationDTO;
 
-import java.util.ArrayList;
+public class ReservationPage extends BookingPage {
+  private static final DateTimeFormat LOCAL = DateTimeFormat.getFormat("yyyy-MM-dd'T'HH:mm");
+  private final TextBox title = new TextBox();
+  private final TextArea reason = new TextArea();
+  private final TextBox date = input("date", msg.chooseDate());
+  private final TextBox finish = input("date", msg.endDate());
+  private final TextBox from = input("time", msg.startDate());
+  private final TextBox to = input("time", msg.endDate());
+  private final Map<Integer, Button> choices = new LinkedHashMap<>();
+  private final ReservationDTO draft = new ReservationDTO();
+  private final Button submit = button(msg.find(), "bk-primary", this::submit);
+  private final boolean fromDetail;
+  private long length;
 
-public class ReservationPage extends PageContent implements ResourcesManagerPagesEventHandler {
+  public ReservationPage() { this(null, false); }
 
-  private static ResourcesManagerPageUiBinder uiBinder = GWT.create(ResourcesManagerPageUiBinder.class);
-
-  @UiField(provided = true) protected ResourcesManagerMessages msg = null;
-
-  @UiField
-  Label labelTitle, labelStartDate, labelEndDate;
-
-  @UiField
-  TextBox start, end, title;
-
-  @UiField
-  TextArea reason;
-
-  @Override
-  public void deletedReservation(final DeletedReservationEvent deletedReservationEvent) {
-
-  }
-
-  @Override
-  public void savedReservation(final SavedReservationEvent savedReservationEvent) {
-
-  }
-
-  interface ResourcesManagerPageUiBinder extends UiBinder<Widget, ReservationPage> {
-  }
-
-  public ReservationPage() {
-    msg = GWT.create(ResourcesManagerMessages.class);
-    setPageTitle(msg.title());
-    initWidget(uiBinder.createAndBindUi(this));
-    EventBus.getInstance().addHandler(AbstractResourcesManagerPagesEvent.TYPE, this);
-    start.getElement().setAttribute("type", "datetime-local");
-    end.getElement().setAttribute("type", "datetime-local");
-  }
-
-  @Override
-  public void stop() {
-    super.stop();
-    EventBus.getInstance().removeHandler(AbstractResourcesManagerPagesEvent.TYPE, this);
-  }
-
-  @UiHandler("validate")
-  protected void validate(ClickEvent event) {
-    ArrayList<String> errors = new ArrayList<String>();
-    if (title.getText().isEmpty()) {
-      errors.add(labelTitle.getText());
+  ReservationPage(ReservationDTO source, boolean editing) {
+    fromDetail = source != null;
+    setPageTitle(editing ? msg.editTitle() : msg.newReservation());
+    body.addStyleName("guard-unsaved");
+    body.add(label(msg.information(), "bk-section"));
+    FlowPanel info = panel("bk-block");
+    title.setMaxLength(ReservationDTO.TITLE_LIMIT);
+    reason.getElement().setAttribute("maxlength", String.valueOf(ReservationDTO.REASON_LIMIT));
+    field(info, msg.event() + " *", title);
+    body.add(info);
+    body.add(label(msg.slot(), "bk-section"));
+    FlowPanel slot = panel("bk-block");
+    FlowPanel quick = panel("bk-choice");
+    quick.add(button(msg.today(), "", () -> choose(0)));
+    quick.add(button(msg.tomorrow(), "", () -> choose(1)));
+    slot.add(quick);
+    FlowPanel times = panel("bk-timeslot");
+    FlowPanel left = panel("bk-grow"), right = panel("bk-grow");
+    field(left, msg.startDate() + " *", date);
+    left.add(from);
+    field(right, msg.endDate() + " *", finish);
+    right.add(to);
+    times.add(left);
+    times.add(right);
+    slot.add(times);
+    slot.add(label(msg.duration(), "bk-field"));
+    FlowPanel durations = panel("bk-choice");
+    for (int n : durations()) {
+      Button choice = button(duration(n), "", () -> {
+        length = n * MINUTE;
+        adjust();
+      });
+      choices.put(n, choice);
+      durations.add(choice);
     }
-    if (start.getText().isEmpty()) {
-      errors.add(labelStartDate.getText());
-    }
-    if (end.getText().isEmpty()) {
-      errors.add(labelEndDate.getText());
-    }
-    if (!errors.isEmpty()) {
-      String message = "";
-      for (String error : errors) {
-        message += error + ",";
+    slot.add(durations);
+    field(slot, msg.reason(), reason);
+    body.add(slot);
+    body.add(submit);
+    long interval = step() * MINUTE;
+    Date a = new Date((System.currentTimeMillis() / interval + 1) * interval);
+    length = defaultDuration() * MINUTE;
+    if (source != null) {
+      title.setText(source.getEvenement());
+      reason.setText(source.getReason() == null ? "" : source.getReason());
+      draft.setResources(source.getResources());
+      length = end(source).getTime() - start(source).getTime();
+      if (editing) {
+        draft.setId(source.getId());
+        a = start(source);
       }
-      message = message.substring(0, message.length() - 1) + " ";
-      if (errors.size() == 1) {
-        message += msg.mandatoryOneField();
-      } else {
-        message += msg.mandatory();
-      }
-      Snackbar.showWithCloseButton(message, Snackbar.WARNING);
-    } else {
-      ReservationDTO dto = new ReservationDTO();
-      dto.setEvenement(title.getText());
-      dto.setStartDate(start.getText());
-      dto.setEndDate(end.getText());
-      dto.setReason(reason.getText());
-      AddReservationEvent eventToApp = new AddReservationEvent();
-      eventToApp.setData(dto);
-      EventBus.getInstance().fireEvent(eventToApp);
     }
+    date.setText(ISO.format(a));
+    from.setText(CLOCK.format(a));
+    adjust();
+    date.addChangeHandler(e -> adjust());
+    from.addChangeHandler(e -> adjust());
+    finish.addChangeHandler(e -> refreshDuration());
+    to.addChangeHandler(e -> refreshDuration());
   }
 
+  private static TextBox input(String type, String label) {
+    TextBox input = new TextBox();
+    input.getElement().setAttribute("type", type);
+    input.getElement().setAttribute("aria-label", label);
+    if ("date".equals(type)) input.getElement().setAttribute("min", ISO.format(new Date()));
+    return input;
+  }
+
+  private void field(FlowPanel parent, String text, Widget widget) {
+    parent.add(label(text, "bk-field"));
+    widget.getElement().setAttribute("aria-label", text);
+    parent.add(widget);
+  }
+
+  private void choose(int offset) {
+    Date d = new Date();
+    d.setDate(d.getDate() + offset);
+    date.setText(ISO.format(d));
+    adjust();
+  }
+
+  private Date read(TextBox day, TextBox hour) {
+    String value = day.getText() + "T" + hour.getText();
+    try {
+      Date d = LOCAL.parseStrict(value);
+      return value.equals(LOCAL.format(d)) ? d : null;
+    } catch (IllegalArgumentException ex) { return null; }
+  }
+
+  private void adjust() {
+    Date a = read(date, from);
+    if (a == null) return;
+    Date b = new Date(a.getTime() + length);
+    finish.setText(ISO.format(b));
+    to.setText(CLOCK.format(b));
+    refreshDuration();
+  }
+
+  private void refreshDuration() {
+    Date a = read(date, from), b = read(finish, to);
+    boolean valid = a != null && b != null && b.after(a);
+    if (valid) length = b.getTime() - a.getTime();
+    for (Map.Entry<Integer, Button> entry : choices.entrySet()) {
+      boolean active = valid && length == entry.getKey() * MINUTE;
+      entry.getValue().setStyleName("bk-active", active);
+      entry.getValue().getElement().setAttribute("aria-pressed", String.valueOf(active));
+    }
+    to.setStyleName("bk-invalid", !valid);
+  }
+
+  public boolean fromDetail() { return fromDetail; }
+  public void ready() { submit.setEnabled(true); }
+
+  private void submit() {
+    Date a = read(date, from), b = read(finish, to);
+    String error = null;
+    if (title.getText().trim().isEmpty() || a == null || b == null) error = msg.required();
+    else if (!b.after(a)) error = msg.errorDateOrder();
+    else if (a.before(new Date())) error = msg.errorEarlierDate();
+    if (error != null) {
+      Snackbar.showWithCloseButton(error, Snackbar.WARNING);
+      return;
+    }
+    draft.setEvenement(title.getText().trim());
+    draft.setStartDate(String.valueOf(a.getTime()));
+    draft.setEndDate(String.valueOf(b.getTime()));
+    draft.setReason(reason.getText());
+    AddReservationEvent event = new AddReservationEvent();
+    event.setData(draft);
+    submit.setEnabled(false);
+    EventBus.getInstance().fireEvent(event);
+  }
 }

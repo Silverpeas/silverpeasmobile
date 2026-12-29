@@ -9,6 +9,12 @@ import java.util.List;
  * @author svu
  */
 public class ReservationDTO implements Serializable {
+    public static final int TITLE_LIMIT = 128;
+    public static final int REASON_LIMIT = 2000;
+    private boolean notificationFailed;
+    public boolean isNotificationFailed() { return notificationFailed; }
+    public void setNotificationFailed(boolean failed) { notificationFailed = failed; }
+
     private String id;
     private String evenement;
     private String startDate;
@@ -78,6 +84,7 @@ public class ReservationDTO implements Serializable {
     public static ReservationDTO fromJSON(JsPropertyMap<Object> json) {
         ReservationDTO dto = new ReservationDTO();
 
+        dto.setNotificationFailed(Boolean.TRUE.equals(json.get("notificationFailed")));
         dto.setId(json.get("id") != null ? json.get("id").toString() : null);
         dto.setEvenement(json.get("evenement") != null ? json.get("evenement").toString() : null);
         dto.setStartDate(json.get("startDate") != null ? json.get("startDate").toString() : null);

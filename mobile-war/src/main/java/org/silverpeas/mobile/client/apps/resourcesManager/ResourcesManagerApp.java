@@ -24,14 +24,15 @@
 
 package org.silverpeas.mobile.client.apps.resourcesManager;
 
+import org.silverpeas.mobile.client.apps.resourcesManager.pages.ReservationPage;
+import org.silverpeas.mobile.client.common.navigation.PageHistory;
+import org.silverpeas.mobile.client.common.Notification;
 import com.google.gwt.core.client.GWT;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.AbstractNavigationEvent;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationEventHandler;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
 import org.silverpeas.mobile.client.apps.resourcesManager.events.app.*;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.DeletedReservationEvent;
-import org.silverpeas.mobile.client.apps.resourcesManager.events.pages.SavedReservationEvent;
 import org.silverpeas.mobile.client.apps.resourcesManager.pages.ReservationSelectionPage;
 import org.silverpeas.mobile.client.apps.resourcesManager.pages.ResourcesManagerPage;
 import org.silverpeas.mobile.client.apps.resourcesManager.resources.ResourcesManagerMessages;
@@ -42,7 +43,7 @@ import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.shared.dto.navigation.Apps;
-import org.silverpeas.mobile.shared.dto.reservations.Errors;
+import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 import org.silverpeas.mobile.shared.dto.reservations.ReservationDTO;
 import org.silverpeas.mobile.shared.dto.reservations.ResourceDTO;
 
@@ -74,11 +75,13 @@ public class ResourcesManagerApp extends App
     if (event.getInstance().getType().equals(Apps.resourcesManager.name())) {
       setApplicationInstance(event.getInstance());
 
-      RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<ReservationDTO>>() {
+      long from = System.currentTimeMillis();
+      long until = from + ResourcesManagerPage.windowDays() * 86400000L;
+      RestMethodCallbackOnlineOnly<List<ReservationDTO>> action = new RestMethodCallbackOnlineOnly<List<ReservationDTO>>() {
         @Override
         public void attempt() {
           super.attempt();
-          ServicesLocator.getServiceResourcesManager().getMyReservations(getApplicationInstance().getId(), this);
+          ServicesLocator.getServiceResourcesManager().getMyReservations(event.getInstance().getId(), from, until, this);
         }
 
         @Override
@@ -88,7 +91,7 @@ public class ResourcesManagerApp extends App
           page.setApp(ResourcesManagerApp.this);
           page.setApplicationRoot(true);
           page.setPageTitle(event.getInstance().getLabel());
-          page.setData(reservationDTOS);
+          page.setData(reservationDTOS, until);
           setMainPage(page);
           page.show();
         }
@@ -100,101 +103,108 @@ public class ResourcesManagerApp extends App
   @Override
   public void showContent(final NavigationShowContentEvent event) {
     if (event.getContent().getInstanceId() == null || !event.getContent().getInstanceId().startsWith(Apps.resourcesManager.name())) return;
-    if (event.getContent().getType().equals("Component")) {
-      super.showContent(event);
+    if ("Component".equals(event.getContent().getType())) {
+      new RestMethodCallbackOnlineOnly<ApplicationInstanceDTO>() {
+        @Override
+        public void attempt() {
+          super.attempt();
+          ServicesLocator.getServiceNavigation().getApp(event.getContent().getInstanceId(),
+              event.getContent().getId(), event.getContent().getType(), this);
+        }
+
+        @Override
+        public void onSuccess(RestMethod method, ApplicationInstanceDTO instance) {
+          super.onSuccess(method, instance);
+          if (instance != null) appInstanceChanged(new NavigationAppInstanceChangedEvent(instance));
+        }
+      }.attempt();
     }
   }
 
   @Override
-  public void addReservation(final AddReservationEvent event) {
-    RestMethodCallbackOnlineOnly checkAction = new RestMethodCallbackOnlineOnly<String>() {
-      @Override
+  public void addReservation(AddReservationEvent event) {
+    ReservationPage page = (ReservationPage) PageHistory.getInstance().getCurrent();
+    available(event.getData(), page, null);
+  }
+
+  private void available(ReservationDTO draft, ReservationPage form, ReservationSelectionPage current) {
+    new RestMethodCallbackOnlineOnly<List<ResourceDTO>>() {
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceResourcesManager()
-            .checkDates(getApplicationInstance().getId(), event.getData().getStartDate(), event.getData().getEndDate(),this);
+        ServicesLocator.getServiceResourcesManager().getAvailableResources(
+            getApplicationInstance().getId(), draft, this);
       }
-
-      @Override
-      public void onSuccess(final RestMethod method, final String result) {
-        super.onSuccess(method, result);
-        if (result == null) {
-          RestMethodCallbackOnlineOnly action =
-              new RestMethodCallbackOnlineOnly<List<ResourceDTO>>() {
-                @Override
-                public void attempt() {
-                  super.attempt();
-                  ServicesLocator.getServiceResourcesManager()
-                      .getAvailableResources(getApplicationInstance().getId(),
-                          event.getData().getStartDate(), event.getData().getEndDate(),
-                          this);
-                }
-
-                @Override
-                public void onSuccess(final RestMethod method,
-                    final List<ResourceDTO> resources) {
-                  super.onSuccess(method, resources);
-
-                  ReservationSelectionPage page = new ReservationSelectionPage();
-                  page.setPageTitle(msg.resourcesSelection());
-                  page.setReservation(event.getData());
-                  page.setResources(resources);
-                  page.show();
-                }
-              };
-          action.attempt();
-        } else if (result.equals(Errors.dateOrder.toString())) {
-          Snackbar.showWithCloseButton(msg.errorDateOrder(), Snackbar.ERROR);
-        } else if (result.equals(Errors.earlierDate.toString())) {
-          Snackbar.showWithCloseButton(msg.errorEarlierDate(), Snackbar.ERROR);
+      public void onSuccess(RestMethod method, List<ResourceDTO> resources) {
+        super.onSuccess(method, resources);
+        if (form != null) {
+          form.ready();
+          if (!form.isVisible()) return;
+          ReservationSelectionPage page = new ReservationSelectionPage(draft, form.fromDetail());
+          page.setResources(resources);
+          page.show();
+        } else if (current.isVisible()) {
+          current.setResources(resources);
         }
       }
-    };
-    checkAction.attempt();
+      public void onFailure(RestMethod method, Throwable t) {
+        if (form != null) form.ready(); else current.ready();
+        if (method.getStatusCode() == 400) {
+          Notification.activityStop();
+          Snackbar.showWithCloseButton(msg.invalid(), Snackbar.WARNING);
+        } else super.onFailure(method, t);
+      }
+    }.attempt();
   }
 
   @Override
-  public void saveReservation(final SaveReservationEvent saveReservationEvent) {
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<ReservationDTO>() {
-      @Override
+  public void saveReservation(SaveReservationEvent event) {
+    ReservationSelectionPage page = (ReservationSelectionPage) PageHistory.getInstance().getCurrent();
+    ResourcesManagerPage list = (ResourcesManagerPage) getMainPage();
+    new RestMethodCallbackOnlineOnly<ReservationDTO>() {
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceResourcesManager()
-            .saveReservation(getApplicationInstance().getId(), saveReservationEvent.getData(), this);
+        ServicesLocator.getServiceResourcesManager().saveReservation(
+            getApplicationInstance().getId(), event.getData(), this);
       }
-
-      @Override
-      public void onSuccess(final RestMethod method, final ReservationDTO reservation) {
-        super.onSuccess(method, reservation);
-        Snackbar.show(msg.saved(), Snackbar.DELAY, Snackbar.INFO);
-        getMainPage().back(2);
-        SavedReservationEvent event = new SavedReservationEvent();
-        event.setData(reservation);
-        EventBus.getInstance().fireEvent(event);
+      public void onSuccess(RestMethod method, ReservationDTO saved) {
+        super.onSuccess(method, saved);
+        if (page.isVisible()) page.back(page.depth());
+        list.saved(saved);
+        if (saved.isNotificationFailed()) Snackbar.showWithCloseButton(msg.notifyError(), Snackbar.WARNING);
+        else Snackbar.show(msg.saved(), Snackbar.DELAY, Snackbar.INFO);
       }
-    };
-    action.attempt();
+      public void onFailure(RestMethod method, Throwable t) {
+        if (method.getStatusCode() == 409) {
+          Notification.activityStop();
+          Snackbar.showWithCloseButton(msg.conflict(), Snackbar.WARNING);
+          if (page.isVisible()) available(event.getData(), null, page);
+        } else {
+          page.ready();
+          if (method.getStatusCode() == 400) {
+            Notification.activityStop();
+            Snackbar.showWithCloseButton(msg.invalid(), Snackbar.WARNING);
+          } else super.onFailure(method, t);
+        }
+      }
+    }.attempt();
   }
 
   @Override
-  public void deleteReservation(final DeleteReservationEvent deleteReservationEvent) {
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-      @Override
+  public void deleteReservation(DeleteReservationEvent event) {
+    ResourcesManagerPage list = (ResourcesManagerPage) getMainPage();
+    org.silverpeas.mobile.client.components.base.PageContent detail = PageHistory.getInstance().getCurrent();
+    new RestMethodCallbackOnlineOnly<Void>() {
       public void attempt() {
         super.attempt();
-        ServicesLocator.getServiceResourcesManager()
-            .deleteReservation(getApplicationInstance().getId(), deleteReservationEvent.getData(), this);
+        ServicesLocator.getServiceResourcesManager().deleteReservation(
+            getApplicationInstance().getId(), event.getData(), this);
       }
-
-      @Override
-      public void onSuccess(final RestMethod method, final Void unused) {
+      public void onSuccess(RestMethod method, Void unused) {
         super.onSuccess(method, unused);
-        getMainPage().back();
-        DeletedReservationEvent event = new DeletedReservationEvent();
-        event.setData(deleteReservationEvent.getData());
-        EventBus.getInstance().fireEvent(event);
+        if (detail.isVisible()) detail.back();
+        list.deleted(event.getData());
+        Snackbar.show(msg.deleted(), Snackbar.DELAY, Snackbar.INFO);
       }
-    };
-    action.attempt();
+    }.attempt();
   }
 }
