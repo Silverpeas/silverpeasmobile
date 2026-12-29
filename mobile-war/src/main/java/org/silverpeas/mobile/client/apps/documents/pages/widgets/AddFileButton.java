@@ -40,6 +40,7 @@ import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadGedItemsEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadPublicationEvent;
+import org.silverpeas.mobile.client.apps.documents.resources.DocumentsDefaults;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.Notification;
@@ -86,10 +87,10 @@ public class AddFileButton extends ActionItem {
 
     @UiHandler("file")
     void upload(ChangeEvent event) {
-      Notification.activityStartImmediately();
+      DocumentsDefaults defaults = GWT.create(DocumentsDefaults.class);
       String url = UrlUtils.getUploadLocation();
       url +=  "FileAction";
-      upload(this, file.getElement(), instanceIdValue, locationIdValue, locationIsPublication, url, SpMobil.getUserToken());
+      upload(this, file.getElement(), instanceIdValue, locationIdValue, locationIsPublication, url, SpMobil.getUserToken(), defaults.uploadTimeoutMs());
     }
 
     void scan(JavaScriptObject settings, String language) {
@@ -134,8 +135,9 @@ public class AddFileButton extends ActionItem {
           Notification.alert(msg.fileNotVerifiedError());
       } else if (codeError == 400) {
           Notification.alert(msg.fileInfectedError());
+      } else {
+          Notification.alert(msg.uploadFailed());
       }
-      Notification.activityStop();
     }
 
     @UiHandler("link")
@@ -147,29 +149,34 @@ public class AddFileButton extends ActionItem {
         }
     }
 
-    private static native void upload(AddFileButton button, Element input, String componentId, String locationId, boolean locationIsPublication, String url, String token) /*-{
-      var xhr = new XMLHttpRequest();
-      var fd = new FormData();
-      xhr.open("POST", url, false);
-      xhr.setRequestHeader("X-Silverpeas-Session", token);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState == 4 && xhr.status == 200) {
-          // Every thing ok, file uploaded
+    private static native void upload(AddFileButton button, Element input, String componentId, String locationId, boolean locationIsPublication, String url, String token, int timeout) /*-{
+      if (!input.files || !input.files.length) return;
+      var finish = $entry(function(status) {
+        input.value = "";
+        @org.silverpeas.mobile.client.common.Notification::activityStop()();
+        if (status === 200) {
           button.@org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton::fileUploadedSuccessfully()();
         } else {
-          button.@org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton::fileNotUploaded(I)(xhr.status);
+          button.@org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton::fileNotUploaded(I)(status);
         }
-      };
-      fd.append("componentId", componentId);
-      if (locationIsPublication) {
-          fd.append("publicationId", locationId);
-      } else {
-          fd.append("folderId", locationId);
+      });
+      @org.silverpeas.mobile.client.common.Notification::activityStartImmediately()();
+      try {
+        var xhr = new XMLHttpRequest();
+        var fd = new FormData();
+        fd.append("componentId", componentId);
+        fd.append(locationIsPublication ? "publicationId" : "folderId", locationId);
+        for (var i = 0; i < input.files.length; i++) {
+          fd.append("upload_file" + i, input.files[i]);
+        }
+        xhr.open("POST", url, true);
+        xhr.timeout = timeout;
+        xhr.setRequestHeader("X-Silverpeas-Session", token);
+        xhr.onloadend = function() { finish(xhr.status); };
+        xhr.send(fd);
+      } catch (error) {
+        finish(0);
       }
-      for(var i = 0; i < input.files.length ; i++) {
-        fd.append("upload_file"+i, input.files[i]);
-      }
-      xhr.send(fd);
     }-*/;
 
     private static native void clickOnInputFile(Element elem) /*-{
