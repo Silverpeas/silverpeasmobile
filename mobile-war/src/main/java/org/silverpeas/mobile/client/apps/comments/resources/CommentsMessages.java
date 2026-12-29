@@ -37,4 +37,38 @@ public interface CommentsMessages extends Messages {
   String addComment();
   String deleteComment();
 
+  String today();
+  String yesterday();
+  String more();
+  String less();
+  String edited();
+  String unknown();
+  String hint();
+  String sent();
+  String changed();
+  String deleted();
+  String failure();
+  String retry();
+  String empty();
+  String selected();
+  String copy();
+  String copied();
+  String profile();
+  String edit();
+  String editTitle();
+  String remove();
+  String cancel();
+  String save();
+  String search();
+  String mine();
+  String recent();
+  String old();
+  String sort();
+  String reset();
+  String none();
+  String one();
+  String results(String n);
+  String send();
+  String refresh();
+  String actions();
 }

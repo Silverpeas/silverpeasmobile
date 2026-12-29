@@ -5014,3 +5014,72 @@ body:has(.gallery-full) #header {visibility:hidden}
   background:linear-gradient(45deg, transparent 44%,currentColor 45% 55%,transparent 56%),
              linear-gradient(-45deg, transparent 44%,currentColor 45% 55%,transparent 56%);
 }
+
+/* Comments */
+.cm.ui-content { padding:0; color:var(--main-font-color); background:var(--main-bg-color); line-height:1.35; }
+.cm * { box-sizing:border-box; overflow-wrap:anywhere; }
+.cm button, .cm textarea, .cm select, .cm input[type=search] {
+  font:inherit; border:0; border-radius:0; color:inherit; box-shadow:none;
+  min-height:44px; min-width:0; background:white; padding:.55em .75em;
+}
+.cm button { cursor:pointer; }
+.cm button:disabled { opacity:.45; }
+.cm-line { display:flex; gap:.7em; align-items:center; justify-content:space-between; }
+.cm-title { padding:.5em .9em; font-weight:600; }
+.cm .cm-search { flex:0 0 44px; background:transparent url(icons/search.svg) center/26px no-repeat; }
+.cm .cm-search[aria-expanded=true], .cm-day, .cm .cm-save { background-color:var(--main-color); color:#17250c; }
+.cm-day { padding:.5em .9em; font-weight:600; }
+.cm-filters, .cm-empty { background:white; padding:.85em .9em; }
+.cm-filters select, .cm-filters input[type=search], .cm textarea { width:100%; border:1px solid #bbb; }
+.cm-filters select { margin:.6em 0; }
+.cm-filters .gwt-CheckBox { display:flex; gap:.5em; align-items:center; min-height:44px; }
+.cm-filters input[type=checkbox] { width:1.2em; height:1.2em; accent-color:var(--main-color); }
+.cm-filters .cm-line button { text-decoration:underline; padding-right:0; }
+.cm.cm-thread {
+  position:fixed; inset:48px 0; display:flex; flex-direction:column; overflow:hidden;
+  bottom:max(var(--cm-footer, 48px), var(--cm-keyboard, 0px));
+}
+.cm-thread > .cm-title { flex:none; }
+.cm-thread > .cm-title .cm-info { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cm-thread .cm-filters { flex:0 1 auto; overflow:auto; min-height:0; }
+.cm-list { flex:1 1 0; min-height:0; overflow-y:auto; overscroll-behavior:contain; background:white; }
+.cm.cm-thread:has(.cm-compose:focus-within, input[type=search]:focus) { bottom:var(--cm-keyboard, 0px); }
+body:has(.cm-thread .cm-compose:focus-within, .cm-thread input[type=search]:focus) #navigation-footer { display:none; }
+body:has(.cm-thread) { overflow:hidden; }
+.cm-list > button { display:block; width:100%; border-bottom:1px solid #ddd; }
+.cm-row { background:white; padding:.9em; border-bottom:1px solid #ddd; }
+.cm-row .cm-line { align-items:flex-start; }
+.cm-selected { box-shadow:inset 5px 0 var(--main-color); background:#f2f8eb; }
+.cm-portrait, .cm .cm-avatar { position:relative; flex:0 0 44px; width:44px; height:44px; }
+.cm .cm-avatar { border-radius:50%; padding:0; background:#e2efd4; color:#385620; font-weight:600; }
+.cm-portrait img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; pointer-events:none; }
+.cm-info { flex:1; min-width:0; }
+.cm-author { font-weight:600; margin-bottom:.2em; }
+.cm-text { white-space:pre-wrap; }
+.cm mark { background:#dbefb6; }
+.cm .cm-more,.cm-text a { color:#436d16; font-weight:600; padding:0; }
+.cm-muted,.cm-error { font-size:.86em; color:#666; margin-top:.3em; }
+.cm-error { color:#ad241c; }
+.cm-compose {
+  flex:none; display:grid; grid-template-columns:minmax(0,1fr) 44px;
+  align-items:center; gap:0 .25em; background:white;
+  padding:.5em .55em .5em .8em; border-top:1px solid #ddd;
+}
+.cm .cm-compose textarea {
+  resize:none; box-sizing:border-box; line-height:1.35; border:0;
+  --cm-inset:max(.4em, calc(22px - .675em));
+  min-height:max(44px, 2.15em); max-height:calc(5.4em + 2 * var(--cm-inset));
+  padding:var(--cm-inset) .55em;
+  background:#f3f3f3; overflow-y:auto; caret-color:var(--main-color);
+}
+.cm .cm-compose textarea:placeholder-shown { overflow-y:hidden; height:auto !important; }
+.cm .cm-compose textarea:focus { outline:0; box-shadow:inset 0 -2px var(--main-color); }
+.cm .cm-compose textarea::placeholder { font-style:normal; color:#686868; opacity:1; }
+.cm-compose .cm-send { background:var(--main-color); mask:url(icons/send.svg) center/28px no-repeat; }
+.cm-compose .cm-send:disabled { background:#999; opacity:1; }
+.cm-compose > div,.cm-edit > .cm-muted,.cm-edit > .cm-error { text-align:right; }
+.cm-edit.ui-content { padding:0 .9em; }
+.cm-edit .cm-title { padding:1em 0; }
+.cm-edit textarea { height:32vh; }
+.cm-edit .cm-line { margin-top:1em; }
+.cm-edit button { flex:1; }

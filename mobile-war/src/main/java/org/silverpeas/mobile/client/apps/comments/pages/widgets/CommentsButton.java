@@ -33,15 +33,13 @@ import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import org.silverpeas.mobile.client.apps.comments.CommentsApp;
-import org.silverpeas.mobile.client.apps.comments.events.pages.*;
 import org.silverpeas.mobile.client.apps.comments.resources.CommentsMessages;
-import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
 
 /**
  * @author: svu
  */
-public class CommentsButton extends Composite implements CommentsPagesEventHandler {
+public class CommentsButton extends Composite {
 
   interface CommentsButtonUiBinder extends UiBinder<HTMLPanel, CommentsButton> {
   }
@@ -51,7 +49,10 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
 
   protected CommentsMessages msg = null;
 
-  private String contentId, contentType, contentName, pageTitle;
+  private String contentId, contentType, contentName;
+  private int generation;
+  private String draft = "";
+  private String owner;
   private ApplicationInstanceDTO applicationInstance;
   private int commentNumber;
 
@@ -61,16 +62,20 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
     msg = GWT.create(CommentsMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
     container.getElement().setId("comments");
-    EventBus.getInstance().addHandler(AbstractCommentsPagesEvent.TYPE, this);
     render();
   }
 
   public void init(String contentId, String contentType, String pageTitle, String contentName, int commentsNumber, ApplicationInstanceDTO applicationInstance) {
+    String userId = org.silverpeas.mobile.client.SpMobil.getUser().getId();
+    if (!userId.equals(owner) || !contentId.equals(this.contentId) ||
+        !contentType.equals(this.contentType) || this.applicationInstance == null ||
+        !applicationInstance.getId().equals(this.applicationInstance.getId())) draft = "";
+    owner = userId;
+    generation++;
     this.contentId = contentId;
     this.contentType = contentType;
     this.contentName = contentName;
     this.applicationInstance = applicationInstance;
-    this.pageTitle = pageTitle;
     this.commentNumber = commentsNumber;
     render();
   }
@@ -78,9 +83,15 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
 
   @UiHandler("comments")
   void displayComments(ClickEvent event){
-    CommentsApp commentsApp = new CommentsApp(contentId, contentType, pageTitle, contentName, applicationInstance);
-    commentsApp.setApplicationInstance(applicationInstance);
-    commentsApp.start();
+    int current = ++generation;
+    new CommentsApp(contentId, contentType, contentName, applicationInstance, count -> {
+      if (current == generation) {
+        commentNumber = count;
+        render();
+      }
+    }, draft, text -> {
+      if (current == generation) draft = text;
+    }).start();
   }
 
   private void render() {
@@ -93,27 +104,7 @@ public class CommentsButton extends Composite implements CommentsPagesEventHandl
     }
   }
 
-  @Override
-  public void onLoadedComments(final CommentsLoadedEvent event) {
-  }
-
-  @Override
-  public void onAddedComment(final CommentAddedEvent event) {
-    this.commentNumber++;
-    render();
-  }
-
-  @Override
-  public void onDeletedComment(CommentDeletedEvent event) {
-    this.commentNumber--;
-    render();
-  }
-
-  @Override
-  public void onUpdatedComment(CommentUpdatedEvent event) {
-  }
-
   public void stop() {
-    EventBus.getInstance().removeHandler(AbstractCommentsPagesEvent.TYPE, this);
+    generation++;
   }
 }

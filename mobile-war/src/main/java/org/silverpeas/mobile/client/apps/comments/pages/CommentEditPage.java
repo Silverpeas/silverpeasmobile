@@ -24,74 +24,52 @@
 
 package org.silverpeas.mobile.client.apps.comments.pages;
 
-import com.google.gwt.core.client.GWT;
-import com.google.gwt.dom.client.HeadingElement;
-import com.google.gwt.dom.client.SpanElement;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.KeyUpEvent;
-import com.google.gwt.uibinder.client.UiBinder;
-import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.user.client.ui.Anchor;
-import com.google.gwt.user.client.ui.HTMLPanel;
-import com.google.gwt.user.client.ui.TextArea;
-import org.silverpeas.mobile.client.apps.comments.events.app.UpdateCommentEvent;
-import org.silverpeas.mobile.client.apps.comments.resources.CommentsMessages;
-import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.app.View;
+import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.comments.CommentDTO;
+import static org.silverpeas.mobile.client.apps.comments.pages.CommentsPage.*;
 
-/**
- * @author: svu
- */
-public class CommentEditPage extends PageContent implements View {
+final class CommentEditPage extends PageContent {
+  private boolean saving;
 
-  private CommentDTO comment;
-
-  interface CommentsPageUiBinder extends UiBinder<HTMLPanel, CommentEditPage> {
-  }
-  @UiField HTMLPanel container;
-  @UiField HeadingElement title;
-  @UiField SpanElement addCommentTitle;
-  @UiField Anchor saveComment;
-  @UiField TextArea newComment;
-
-  protected CommentsMessages msg = null;
-  private String contentId, contentType, instanceId;
-
-  private static CommentsPageUiBinder uiBinder = GWT.create(CommentsPageUiBinder.class);
-
-  public CommentEditPage() {
-    msg = GWT.create(CommentsMessages.class);
-    initWidget(uiBinder.createAndBindUi(this));
-    container.getElement().setId("publication");
-  }
-
-  public void setTitle(String title) {
-    this.title.setInnerText(msg.commentsPageTitle(title));
-  }
-
-  @UiHandler("newComment")
-  void changeNewComment(KeyUpEvent event) {
-    if (newComment.getText().isEmpty()) {
-      saveComment.getElement().addClassName("inactif");
-    } else {
-      saveComment.getElement().removeClassName("inactif");
-    }
-  }
-
-  @UiHandler("saveComment")
-  void addComment(ClickEvent event) {
-    if (!saveComment.getElement().hasClassName("inactif")) {
-      comment.setText(newComment.getText());
-      EventBus.getInstance().fireEvent(new UpdateCommentEvent(comment));
-      back();
-    }
+  CommentEditPage(CommentsPage source, CommentDTO original) {
+    setPageTitle(msg.editTitle());
+    FlowPanel body = panel("content ui-body-a cm cm-edit");
+    initWidget(body);
+    body.add(label(source.title, "cm-title"));
+    TextArea field = new TextArea();
+    field.setText(original.getText());
+    field.getElement().setAttribute("aria-label", msg.editTitle());
+    body.add(field);
+    Label counter = new Label();
+    body.add(counter);
+    FlowPanel actions = panel("cm-line");
+    Button cancel = button(msg.cancel(), this::back);
+    Button save = button(msg.save(), () -> {});
+    save.setStyleName("cm-save");
+    actions.add(cancel);
+    actions.add(save);
+    body.add(actions);
+    Runnable validate = () -> validate(field, counter, save, source.maxLength);
+    input(field, validate);
+    validate.run();
+    save.addClickHandler(e -> {
+      if (saving || !save.isEnabled()) return;
+      saving = true;
+      save.setEnabled(false);
+      cancel.setEnabled(false);
+      field.setReadOnly(true);
+      source.update(original, field.getText().trim(), () -> {
+        saving = false;
+        if (isVisible()) back();
+      }, () -> {
+        saving = false;
+        field.setReadOnly(false);
+        cancel.setEnabled(true);
+        validate.run();
+      });
+    });
   }
 
-  public void setComment(CommentDTO comment) {
-    this.comment = comment;
-    newComment.setText(comment.getText());
-  }
+  @Override public boolean canLeave() { return !saving; }
 }

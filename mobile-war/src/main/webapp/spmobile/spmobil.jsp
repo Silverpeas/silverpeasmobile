@@ -143,6 +143,8 @@
     LocalizationBundle resource =
         ResourceLocator.getLocalizationBundle("org.silverpeas.mobile.mobileSettings", l);
     Map<String, String> mapConfig = ResourceBundleHelper.convertResourceBundleToMap(resource);
+    mapConfig.put("comments.admin", Boolean.toString(ResourceLocator.getSettingBundle(
+        "org.silverpeas.util.comment.Comment").getBoolean("AdminAllowedToUpdate", true)));
 
     mapConfig.remove("push.notification.contact");
     String reportRecipient = mapConfig.remove("error.report.email");

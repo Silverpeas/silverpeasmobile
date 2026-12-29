@@ -24,142 +24,26 @@
 
 package org.silverpeas.mobile.client.apps.comments;
 
-import org.silverpeas.mobile.client.SpMobil;
-import org.silverpeas.mobile.client.apps.comments.events.app.*;
-import org.silverpeas.mobile.client.apps.comments.events.pages.CommentAddedEvent;
-import org.silverpeas.mobile.client.apps.comments.events.pages.CommentDeletedEvent;
-import org.silverpeas.mobile.client.apps.comments.events.pages.CommentUpdatedEvent;
-import org.silverpeas.mobile.client.apps.comments.events.pages.CommentsLoadedEvent;
 import org.silverpeas.mobile.client.apps.comments.pages.CommentsPage;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
-import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
-import org.silverpeas.mobile.client.common.network.rest.RestMethod;
-import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
-import org.silverpeas.mobile.shared.dto.comments.CommentDTO;
 import org.silverpeas.mobile.shared.dto.navigation.ApplicationInstanceDTO;
+import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
+import java.util.function.IntConsumer;
 
-import java.util.List;
+public class CommentsApp extends App {
+  private final CommentsPage page;
 
-/**
- * @author: svu
- */
-public class CommentsApp extends App implements CommentsAppEventHandler {
+  public CommentsApp(String id, String type, String title, ApplicationInstanceDTO instance,
+      IntConsumer count, String draft, java.util.function.Consumer<String> remember) {
+    setApplicationInstance(instance);
+    page = new CommentsPage(id, type, title, instance, count, draft, remember);
+    setMainPage(page);
+  }
 
-    private CommentsPage mainPage = new CommentsPage();
-    private ApplicationInstanceDTO applicationInstance;
+  @Override public void appInstanceChanged(NavigationAppInstanceChangedEvent event) {}
 
-    public CommentsApp(String contentId, String contentType, String pageTitle, String title, ApplicationInstanceDTO applicationInstance) {
-        super();
-        this.applicationInstance = applicationInstance;
-        EventBus.getInstance().addHandler(AbstractCommentsAppEvent.TYPE, this);
-        mainPage.setTitle(title);
-        mainPage.setPageTitle(pageTitle);
-        mainPage.setContentInfos(contentId, applicationInstance, contentType);
-    }
-
-    public void start() {
-        setMainPage(mainPage);
-        super.start();
-    }
-
-    @Override
-    public void stop() {
-        EventBus.getInstance().removeHandler(AbstractCommentsAppEvent.TYPE, this);
-        super.stop();
-    }
-
-    @Override
-    public void loadComments(final CommentsLoadEvent event) {
-        RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<List<CommentDTO>>() {
-            @Override
-            public void attempt() {
-                super.attempt();
-                ServicesLocator.getRestServiceComment().getAllComments(applicationInstance.getId(),
-                        event.getContentType(), event.getContentId(), this);
-            }
-
-            @Override
-            public void onSuccess(RestMethod method, List<CommentDTO> result) {
-                super.onSuccess(method, result);
-                EventBus.getInstance().fireEvent(new CommentsLoadedEvent(result));
-            }
-        };
-        action.attempt();
-    }
-
-    @Override
-    public void addComment(final AddCommentEvent event) {
-        CommentDTO dto = new CommentDTO();
-        dto.setText(event.getMessage());
-        dto.setAuthor(SpMobil.getUserProfile());
-        dto.setComponentId(event.getInstanceId());
-        dto.setResourceId(event.getContentId());
-        dto.setResourceType(event.getContentType());
-
-        RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<CommentDTO>() {
-            @Override
-            public void attempt() {
-                super.attempt();
-                ServicesLocator.getRestServiceComment().saveNewComment(event.getInstanceId(), event.getContentType(), event.getContentId(), dto, this);
-            }
-
-            @Override
-            public void onSuccess(final RestMethod method, final CommentDTO result) {
-                super.onSuccess(method, result);
-                EventBus.getInstance().fireEvent(new CommentAddedEvent(result));
-            }
-        };
-        action.attempt();
-    }
-
-    @Override
-    public void deleteComment(DeleteCommentEvent event) {
-        RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-
-            @Override
-            public void attempt() {
-                super.attempt();
-                ServicesLocator.getRestServiceComment().deleteComment(event.getComment().getComponentId(),
-                        event.getComment().getResourceType(), event.getComment().getResourceId(), event.getComment().getId(), this);
-            }
-
-            @Override
-            public void onSuccess(RestMethod method, Void unused) {
-                super.onSuccess(method, unused);
-                EventBus.getInstance().fireEvent(new CommentDeletedEvent(event.getComment()));
-            }
-        };
-        action.attempt();
-    }
-
-    @Override
-    public void setApplicationInstance(ApplicationInstanceDTO instance) {
-        super.setApplicationInstance(instance);
-    }
-
-    @Override
-    public void updateComment(UpdateCommentEvent event) {
-        RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<CommentDTO>() {
-
-            @Override
-            public void attempt() {
-                super.attempt();
-                ServicesLocator.getRestServiceComment().updateComment(event.getComment().getComponentId(),
-                        event.getComment().getResourceType(), event.getComment().getResourceId(), event.getComment().getId(), event.getComment(), this);
-            }
-
-            @Override
-            public void onSuccess(RestMethod method, CommentDTO comment) {
-                super.onSuccess(method, comment);
-                EventBus.getInstance().fireEvent(new CommentUpdatedEvent(event.getComment()));
-            }
-        };
-        action.attempt();
-    }
-
-    @Override
-    public void appInstanceChanged(final NavigationAppInstanceChangedEvent event) {
-    }
+  @Override public void start() {
+    super.start();
+    page.load();
+  }
 }

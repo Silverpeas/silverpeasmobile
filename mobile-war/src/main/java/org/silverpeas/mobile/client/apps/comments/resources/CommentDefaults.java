@@ -22,13 +22,13 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package org.silverpeas.mobile.client.apps.comments.events.app;
+package org.silverpeas.mobile.client.apps.comments.resources;
 
-import com.google.gwt.event.shared.EventHandler;
+import com.google.gwt.i18n.client.Constants;
 
-public interface CommentsAppEventHandler extends EventHandler{
-    void loadComments(CommentsLoadEvent event);
-    void addComment(AddCommentEvent event);
-    void deleteComment(DeleteCommentEvent event);
-    void updateComment(UpdateCommentEvent event);
+public interface CommentDefaults extends Constants {
+  int pageSize();
+  int previewLength();
+  int maxLength();
+  int counterPercent();
 }
