@@ -90,7 +90,7 @@ final class FilePage extends PageContent {
               msg.confirmFile(file.getFileName()), msg.removedFile(), () -> {
                 if (isVisible()) back();
                 refreshList.execute();
-              })));
+              })).asDestructive());
     }
   }
 
@@ -151,19 +151,18 @@ final class FilePage extends PageContent {
   private static final class FileAction extends ActionItem {
     private final Anchor link;
 
-    FileAction(String icon, String label) {
-      setId("ged-file-" + icon);
+    FileAction(String id, String label) {
+      setId("ged-file-" + id);
       HTMLPanel item = new HTMLPanel("li", "");
-      item.setStyleName("ged-file-action");
       link = new Anchor(label);
-      link.setStyleName("ged-file-" + icon);
+      link.setStyleName("");
       link.addClickHandler(event -> ActionsMenu.close(getElement()));
       item.add(link);
       initWidget(item);
     }
 
-    FileAction(String icon, String label, Command action) {
-      this(icon, label);
+    FileAction(String id, String label, Command action) {
+      this(id, label);
       link.setHref("#");
       link.addClickHandler(event -> {
         event.preventDefault();

@@ -79,7 +79,7 @@ public class SharePage extends PageContent {
           TicketLink.showCode(container.getElement(), code);
         }).show()));
     addActionMenu(new MenuAction("delete-ticket", msg.delete(), () ->
-        Snackbar.showConfirmation(msg.confirmOne(), this::delete, null, false)));
+        Snackbar.showConfirmation(msg.confirmOne(), this::delete, null, false)).asDestructive());
     renderDetail();
   }
 

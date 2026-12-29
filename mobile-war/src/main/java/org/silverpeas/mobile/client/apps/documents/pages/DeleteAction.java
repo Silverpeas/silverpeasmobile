@@ -48,7 +48,8 @@ final class DeleteAction extends ActionItem {
     setId("ged-remove");
     HTMLPanel item = new HTMLPanel("li", "");
     Anchor link = new Anchor(msg.deleteItem());
-    link.setStyleName("ged-remove");
+    link.setStyleName("");
+    asDestructive();
     link.addClickHandler(event -> {
       ActionsMenu.close(getElement());
       confirm(instance, id, folder, null, question, success, () -> {

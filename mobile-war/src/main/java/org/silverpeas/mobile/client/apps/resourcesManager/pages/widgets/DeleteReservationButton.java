@@ -44,6 +44,7 @@ public class DeleteReservationButton extends ActionItem {
     msg = GWT.create(ResourcesManagerMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
     setId("deleteReservation");
+    asDestructive();
   }
 
   @UiHandler("deleteReservation")
