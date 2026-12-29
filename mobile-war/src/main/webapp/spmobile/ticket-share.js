@@ -1,11 +1,12 @@
 (function () {
   'use strict';
 
-  // Same length and character groups as Silverpeas' sharing form.
-  window.generateTicketCode = function () {
+  // Same character groups as Silverpeas' sharing form.
+  window.generateTicketCode = function (length) {
     const groups = ['abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
       '0123456789', Array.from({length: 94}, (_, i) => String.fromCharCode(i + 33))
         .filter(c => !/[a-z0-9]/i.test(c)).join('')];
+    if (!Number.isSafeInteger(length) || length < groups.length) return "";
     const alphabet = groups.join('');
     const byte = new Uint8Array(1);
     function pick(size) {
@@ -15,7 +16,7 @@
       return byte[0] % size;
     }
     const result = groups.map(group => group[pick(group.length)]);
-    while (result.length < 32) result.push(alphabet[pick(alphabet.length)]);
+    while (result.length < length) result.push(alphabet[pick(alphabet.length)]);
     for (let i = result.length - 1; i > 0; i--) {
       const index = pick(i + 1);
       [result[i], result[index]] = [result[index], result[i]];

@@ -32,6 +32,7 @@ import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.TextBox;
+import org.silverpeas.mobile.client.apps.sharesbox.resources.ShareDefaults;
 import org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.shared.dto.tickets.TicketDTO;
@@ -56,7 +57,7 @@ public class SecurityCodeField extends FlowPanel {
       error.setText("");
     });
     fields.add(new Label(protectedTicket ? msg.keepCode() : msg.sendSeparately()));
-    input.setMaxLength(50);
+    input.setMaxLength(TicketDTO.MAX_CODE_LENGTH);
     input.getElement().setAttribute("aria-label", msg.code());
     input.getElement().setAttribute("placeholder", msg.code());
     input.getElement().setAttribute("autocomplete", "off");
@@ -83,7 +84,7 @@ public class SecurityCodeField extends FlowPanel {
 
   private boolean validateCode() {
     boolean valid = TicketDTO.validCode(input.getText());
-    error.setText(valid ? "" : msg.invalidCode());
+    error.setText(valid ? "" : msg.invalidCode(String.valueOf(TicketDTO.MAX_CODE_LENGTH)));
     if (!valid) input.setFocus(true);
     return valid;
   }
@@ -103,8 +104,13 @@ public class SecurityCodeField extends FlowPanel {
     Snackbar.show(msg.codeCopied(), Snackbar.DELAY, Snackbar.INFO);
   }
 
-  private static native String generateCode() /*-{
-    return $wnd.generateTicketCode();
+  private static String generateCode() {
+    ShareDefaults defaults = GWT.create(ShareDefaults.class);
+    return generateCode(defaults.codeLength());
+  }
+
+  private static native String generateCode(int size) /*-{
+    return $wnd.generateTicketCode(size);
   }-*/;
 
   private static native void copyCode(Element input, Element error, String manual) /*-{

@@ -60,12 +60,14 @@ test('cancellation is silent and other errors leave copy available', async () =>
   }
 });
 
-test('security codes use 32 characters and include each Silverpeas character group', () => {
+test('security codes use the configured length and include each Silverpeas character group', () => {
   const window = {crypto: require('node:crypto').webcrypto};
   vm.runInNewContext(source, {window});
   for (let i = 0; i < 50; i++) {
-    const code = window.generateTicketCode();
-    assert.match(code, /^[!-~]{32}$/);
+    const length = [4, 24, 32, 50][i % 4];
+    const code = window.generateTicketCode(length);
+    assert.equal(code.length, length);
+    assert.match(code, /^[!-~]+$/);
     for (const group of [/[a-z]/, /[A-Z]/, /[0-9]/, /[^a-zA-Z0-9]/]) assert.match(code, group);
   }
 });

@@ -304,7 +304,7 @@ public class SearchResultPage extends PageContent {
     if (file || thumbnail) {
       // Use the same authenticated thumbnail route as the News list.
       String src = file ? GWT.getHostPageBaseURL() + "icons/files/file-type-" +
-          fileIcon(row.getTitle()) + ".svg" : thumbnailUrl(thumb);
+          org.silverpeas.mobile.client.components.attachments.FileIcons.fileIcon(row.getTitle()) + ".svg" : thumbnailUrl(thumb);
       html.appendHtmlConstant("<img alt=\"\" loading=\"lazy\" src=\"")
           .appendEscaped(src).appendHtmlConstant("\">");
     } else if (hit.rule.icon(row) != null) {
@@ -369,20 +369,7 @@ public class SearchResultPage extends PageContent {
     return new Date(millis).toLocaleDateString(language, {day:'numeric', month:'short', year:'numeric'});
   }-*/;
 
-  private static String fileIcon(String title) {
-    String ext = title.substring(title.lastIndexOf('.') + 1).toLowerCase();
-    switch (ext) {
-      case "pdf": case "zip": return ext;
-      case "doc": case "docx": return "word";
-      case "xls": case "xlsx": return "excel";
-      case "ppt": case "pptx": return "powerpoint";
-      case "odt": return "writer";
-      case "ods": return "calc";
-      case "odp": return "presentation";
-      case "png": case "jpg": case "jpeg": case "gif": return "image";
-      default: return "unknown";
-    }
-  }
+
 
   @Override public void hide() {
     scrollTop = Window.getScrollTop();

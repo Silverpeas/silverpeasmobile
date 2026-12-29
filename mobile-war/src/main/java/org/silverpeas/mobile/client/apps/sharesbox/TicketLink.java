@@ -28,7 +28,7 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.http.client.URL;
 import org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.components.Snackbar;
 import org.silverpeas.mobile.shared.dto.tickets.TicketDTO;
 
@@ -38,8 +38,7 @@ public final class TicketLink {
   private TicketLink() {}
 
   public static String url(TicketDTO ticket) {
-    return NetworkHelper.getHostname() + "/silverpeas/Ticket?Key=" +
-        URL.encodeQueryString(ticket.getToken());
+    return ApplicationContext.absoluteLink("/Ticket?Key=" + URL.encodeQueryString(ticket.getToken()));
   }
 
   public static boolean isActive(TicketDTO ticket) {
@@ -62,7 +61,7 @@ public final class TicketLink {
   public static void show(Element container, TicketDTO ticket) {
     if (ticket.getToken() != null && !ticket.getToken().isEmpty()) {
       render(container, url(ticket), msg.link(),
-          msg.copy(), msg.nativeShare(), msg.manualCopy(), msg.shareFailed(), false);
+          msg.copyLink(), msg.sendLink(), msg.manualCopy(), msg.shareFailed(), false);
     }
   }
 

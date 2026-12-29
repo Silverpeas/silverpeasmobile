@@ -24,78 +24,70 @@
 
 package org.silverpeas.mobile.client.apps.sharesbox.pages;
 
-import com.google.gwt.core.client.GWT;
+import com.google.gwt.user.client.ui.*;
 import com.google.gwt.i18n.client.DateTimeFormat;
-import com.google.gwt.uibinder.client.UiBinder;
-import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.HTMLPanel;
-import com.google.gwt.user.client.ui.Widget;
-import org.silverpeas.mobile.client.apps.sharesbox.resources.ShareMessages;
 import org.silverpeas.mobile.client.apps.sharesbox.TicketLink;
-import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.tickets.TicketDTO;
 
 import com.google.gwt.user.client.Command;
-import com.google.gwt.user.client.ui.Anchor;
-import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import org.silverpeas.mobile.client.apps.sharesbox.events.pages.SharesDeletedEvent;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.Snackbar;
-import org.silverpeas.mobile.client.components.base.ActionItem;
-import org.silverpeas.mobile.client.components.base.ActionsMenu;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Date;
 
-public class SharePage extends PageContent {
-
-  private static SharesBoxPageUiBinder uiBinder = GWT.create(SharesBoxPageUiBinder.class);
-
-  @UiField(provided = true) protected ShareMessages msg = null;
+public class SharePage extends ShareView {
   private TicketDTO data;
-
-  @UiField
-  HTMLPanel container;
 
   public static SharePage created(TicketDTO ticket, String code) {
     SharePage page = new SharePage();
-    page.setPageTitle(page.msg.created());
-    TicketLink.show(page.container.getElement(), ticket);
-    TicketLink.showCode(page.container.getElement(), code);
+    // The creation response echoes the date entered in SharingPage, without an epoch.
+    if ("1".equals(ticket.getValidity()) && ticket.getEndDate() == null &&
+        ticket.getEndDateStr() != null && !ticket.getEndDateStr().isEmpty()) {
+      java.util.Date end = DateTimeFormat.getFormat("dd/MM/yyyy HH:mm:ss")
+          .parse(ticket.getEndDateStr() + " 23:59:59");
+      ticket.setEndDateStr(DateTimeFormat.getFormat("yyyy-MM-dd").format(end));
+      ticket.setEndDate(String.valueOf(end.getTime()));
+    }
+    page.data = ticket;
+    ticket.setCodeProtected(code != null && !code.isEmpty());
+    page.setPageTitle(msg.created());
+    page.renderDetail(code);
+    // Core returns a ticket without the content name. Enrich it as in the list.
+    new RestMethodCallbackOnlineOnly<List<TicketDTO>>() {
+      @Override public void attempt() {
+        super.attempt();
+        ServicesLocator.getServiceDocuments().getTickets(null, Collections.singletonList(ticket), this);
+      }
+
+      @Override public void onSuccess(RestMethod method, List<TicketDTO> result) {
+        super.onSuccess(method, result);
+        if (!result.isEmpty()) {
+          ticket.setName(result.get(0).getName());
+
+          page.body.remove(0);
+          page.body.insert(summary(ticket, false), 0);
+        }
+      }
+    }.attempt();
     return page;
   }
 
   public void setData(TicketDTO ticket, Command refreshList) {
     data = ticket;
-    setPageTitle(msg.shareOf() + " " + data.getName());
+    setPageTitle(msg.detail());
     addActionMenu(new MenuAction("edit-ticket", msg.edit(), () ->
         new EditSharePage(data, code -> {
           refreshList.execute();
-          renderDetail();
-          TicketLink.showCode(container.getElement(), code);
+          renderDetail(code);
         }).show()));
     addActionMenu(new MenuAction("delete-ticket", msg.delete(), () ->
         Snackbar.showConfirmation(msg.confirmOne(), this::delete, null, false)).asDestructive());
-    renderDetail();
-  }
-
-  private static class MenuAction extends ActionItem {
-    MenuAction(String id, String label, Command command) {
-      setId(id);
-      HTMLPanel item = new HTMLPanel("li", "");
-      Anchor anchor = new Anchor(label);
-      anchor.setStyleName("");
-      anchor.addClickHandler(event -> {
-        ActionsMenu.close(getElement());
-        command.execute();
-      });
-      item.add(anchor);
-      initWidget(item);
-    }
+    renderDetail(null);
   }
 
   private void delete() {
@@ -116,48 +108,40 @@ public class SharePage extends PageContent {
     }.attempt();
   }
 
-  private String row(String label, String value) {
-    return "<div class='field-share'><span>" + SafeHtmlUtils.htmlEscape(label) +
-        " : </span><span>" + SafeHtmlUtils.htmlEscape(value) + "</span></div>";
+  private void row(String title, String value) {
+    FlowPanel row = panel("sb-field");
+    row.add(label(title, "sb-key"));
+    row.add(label(value, "sb-value"));
+    body.add(row);
   }
 
-  private void renderDetail() {
-    DateTimeFormat fmt = DateTimeFormat.getFormat("dd/MM/yyyy");
-    String end = data.getEndDate() == null ? msg.permanent() :
-        fmt.format(DateTimeFormat.getFormat("yyyy-MM-dd").parse(data.getEndDateStr()));
-    String count = data.getNbAccess();
-    int limit = Integer.parseInt(data.getNbAccessMax());
-    if (limit > 0) count += " / " + limit;
-    boolean active = TicketLink.isActive(data);
-    String status = msg.active();
-    if (!active) {
-      if (data.getEndDate() != null && Long.parseLong(data.getEndDate()) <= System.currentTimeMillis()) {
-        status = msg.expired();
-      } else if (limit > 0 && Integer.parseInt(data.getNbAccess()) >= limit) {
-        status = msg.exhausted();
-      } else {
-        status = msg.unavailable();
-      }
+  private void renderDetail(String code) {
+    body.clear();
+    body.add(summary(data, false));
+    if (code != null && !code.isEmpty()) {
+      body.add(label(msg.warning(), "sb-warning"));
+      FlowPanel secret = panel("sb-secret");
+      body.add(secret);
+      TicketLink.showCode(secret.getElement(), code);
     }
-    container.getElement().setInnerHTML("<div class='header-share'>" +
-        row(msg.name(), data.getName()) +
-        row(msg.creationDate(), fmt.format(new Date(Long.parseLong(data.getCreationDate())))) +
-        "</div><div class='field-infos-share'>" + row(msg.expires(), end) +
-        row(msg.protection(), data.isCodeProtected() ? msg.protectedLink() : msg.unprotectedLink()) +
-        row(msg.nbAccess(), count) + row(msg.status(), status) + "</div>");
-    if (active) TicketLink.show(container.getElement(), data);
-  }
-
-  interface SharesBoxPageUiBinder extends UiBinder<Widget, SharePage> {
-  }
-
-  public SharePage() {
-    msg = GWT.create(ShareMessages.class);
-    initWidget(uiBinder.createAndBindUi(this));
-  }
-
-  @Override
-  public void stop() {
-    super.stop();
+    if (TicketLink.isActive(data)) {
+      body.add(label(msg.distribution(), "nb-section"));
+      FlowPanel actions = panel("sb-actions");
+      body.add(actions);
+      TicketLink.show(actions.getElement(), data);
+      Button qr = new Button(msg.showQr());
+      qr.setStyleName("sb-show-qr");
+      qr.addClickHandler(e -> {
+        if (TicketLink.isActive(data)) new ShareQrPage(data).show();
+        else renderDetail(null);
+      });
+      actions.add(qr);
+    }
+    body.add(label(msg.info(), "nb-section"));
+    if (data.getCreationDate() != null) row(msg.creationDate(), date(data.getCreationDate()));
+    row(msg.expires(), end(data));
+    if (data.getNbAccess() != null) row(TicketDTO.supportsDownloadLimit(data.getSharedObjectType()) ?
+        msg.downloads() : msg.nbAccess(), count(data));
+    row(msg.protection(), data.isCodeProtected() ? msg.byCode() : msg.unprotectedLink());
   }
 }

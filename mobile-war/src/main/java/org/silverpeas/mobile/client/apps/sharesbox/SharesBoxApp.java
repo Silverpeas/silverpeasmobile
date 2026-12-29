@@ -85,6 +85,7 @@ public class SharesBoxApp extends App
         @Override
         public void onFailure(RestMethod method, Throwable t) {
           SharesBoxPage page = new SharesBoxPage();
+          page.showFailure();
           setMainPage(page);
           page.show();
           Notification.activityStop();

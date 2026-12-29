@@ -32,6 +32,8 @@ import java.io.Serializable;
  * @author svu
  */
 public class TicketDTO implements Serializable {
+  public static final int MAX_CODE_LENGTH = 50;
+
   private boolean codeProtected;
   private boolean removeCode;
   private String securityCode;
@@ -47,7 +49,7 @@ public class TicketDTO implements Serializable {
 
   public static boolean validCode(String value) {
     // The recipient sends the code in an HTTP header.
-    return value != null && value.matches("[!-~]{1,50}");
+    return value != null && value.length() <= MAX_CODE_LENGTH && value.matches("[!-~]+");
   }
 
   private String sharedObjectId;

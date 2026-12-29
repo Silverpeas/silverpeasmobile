@@ -157,6 +157,7 @@ public interface ApplicationMessages extends Messages {
 
   @DefaultMessage("Rechercher")
   String search();
+  String clearSearch();
 
   @DefaultMessage("Retour")
   String back();
