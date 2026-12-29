@@ -609,8 +609,12 @@ public class ServiceNavigation extends AbstractRestWebService {
     @Produces(MediaType.APPLICATION_JSON)
     @Path("personalSpace/{userId}/")
     public List<ApplicationInstanceDTO> getPersonnalSpaceContent(@PathParam("userId") String userId) {
+        String currentUserId = getUser().getId();
+        if (!currentUserId.equals(userId)) {
+            throw new ForbiddenException();
+        }
         try {
-            SpaceInst space = Administration.get().getPersonalSpace(userId);
+            SpaceInst space = Administration.get().getPersonalSpace(currentUserId);
             List<ApplicationInstanceDTO> apps = new ArrayList<>();
             // A user may not have a personal space yet.
             if (space == null) {
@@ -834,7 +838,9 @@ public class ServiceNavigation extends AbstractRestWebService {
         dto.setPersonnal(personal);
 
         populateParameters(app.getName(), app.getId(), dto);
-
+        if ("kmelia".equals(app.getName())) {
+            populateRightsAndSettings(dto);
+        }
         return dto;
     }
 
@@ -868,8 +874,13 @@ public class ServiceNavigation extends AbstractRestWebService {
         }
         dto.setIntroduction(loadIntroduction(app));
 
+        populateRightsAndSettings(dto);
+        return dto;
+    }
+
+    private void populateRightsAndSettings(ApplicationInstanceDTO dto) {
         RightDTO rights = new RightDTO();
-        String[] roles = getUserRoles(app.getId(), getUser().getId());
+        String[] roles = getUserRoles(dto.getId(), getUser().getId());
         for (int i = 0; i < roles.length; i++) {
             if (roles[i].equals("admin")) {
                 rights.setManager(true);
@@ -889,26 +900,26 @@ public class ServiceNavigation extends AbstractRestWebService {
         try {
             String value = "";
             try {
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "notifications");
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "notifications");
                 dto.setNotifiable(value.equals("yes"));
             } catch (Exception e) {
                 dto.setNotifiable(false);
             }
-            if (app.getName().equals("kmelia")) {
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "tabComments");
-            } else if (app.getName().equals("gallery") || app.getName().equals("quickinfo")) {
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "comments");
+            if (dto.getType().equals("kmelia")) {
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "tabComments");
+            } else if (dto.getType().equals("gallery") || dto.getType().equals("quickinfo")) {
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "comments");
             }
 
-            if (app.getName().equals("kmelia")) {
+            if (dto.getType().equals("kmelia")) {
                 dto.setCommentable(value.equals("yes"));
-            } else if (app.getName().equals("gallery")) {
+            } else if (dto.getType().equals("gallery")) {
                 dto.setCommentable(true);
                 dto.setNotifiable(true);
-            } else if (app.getName().equals("blog")) {
+            } else if (dto.getType().equals("blog")) {
                 dto.setCommentable(true);
                 dto.setNotifiable(true);
-            } else if (app.getName().equals("quickinfo")) {
+            } else if (dto.getType().equals("quickinfo")) {
                 dto.setCommentable(value.equals("yes"));
                 dto.setNotifiable(true);
             }
@@ -918,26 +929,26 @@ public class ServiceNavigation extends AbstractRestWebService {
 
         try {
             String value = "";
-            if (app.getName().equals("kmelia")) {
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "tabContent");
+            if (dto.getType().equals("kmelia")) {
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "tabContent");
             }
             dto.setAbleToStoreContent(value.equals("yes"));
         } catch (Exception e) {
             dto.setAbleToStoreContent(false);
         }
 
-        if (app.getName().equals("kmelia")) {
+        if (dto.getType().equals("kmelia")) {
             try {
                 String value = "";
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "useFolderSharing");
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "useFolderSharing");
                 dto.setFolderSharing(Integer.parseInt(value));
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "usePublicationSharing");
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "usePublicationSharing");
                 int publicationSharing = Integer.parseInt(value);
                 if (publicationSharing == 1 && !rights.getManager()) {
                     publicationSharing = 0;
                 }
                 dto.setPublicationSharing(publicationSharing);
-                value = getMainSessionController().getComponentParameterValue(app.getId(), "useFileSharing");
+                value = getMainSessionController().getComponentParameterValue(dto.getId(), "useFileSharing");
                 int fileSharing = Integer.parseInt(value);
                 dto.setFileSharing(fileSharing == 1 && !rights.getManager() ? 0 : fileSharing);
             } catch (Exception e) {
@@ -945,9 +956,7 @@ public class ServiceNavigation extends AbstractRestWebService {
                 dto.setPublicationSharing(0);
                 dto.setFileSharing(0);
             }
-        } else populateParameters(app.getName(), app.getId(), dto);
-
-        return dto;
+        } else populateParameters(dto.getType(), dto.getId(), dto);
     }
     private String loadNavigationIntroduction(ComponentInstLight app) {
         String key = "Intro";

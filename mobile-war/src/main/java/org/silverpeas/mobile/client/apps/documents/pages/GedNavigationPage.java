@@ -156,7 +156,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         buttonImport.init(instanceId, rootTopicId, false);
       }
 
-      if (!personnal && root.isFolderCreationAllowed()) addFolderAction(true);
+      if (root.isFolderCreationAllowed()) addFolderAction(true);
       if (canImport) {
         addActionShortcut(buttonImport);
         if (ScanButton.isEnabled()) {
@@ -168,7 +168,7 @@ public class GedNavigationPage extends PageContent implements View, GedNavigatio
         share.init(event.getSharing(), instanceId, root.getId(),"Node", "","");
         addActionMenu(share);
       }
-      if (!personnal && root.isFolderEditionAllowed()) addFolderAction(false);
+      if (root.isFolderEditionAllowed()) addFolderAction(false);
       if (root.isRemovable()) {
         addActionMenu(new DeleteAction(this, instanceId, root.getId(), true,
             msg.confirmFolder(root.getName()), msg.removedFolder()));
