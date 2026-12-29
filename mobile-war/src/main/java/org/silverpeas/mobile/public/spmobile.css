@@ -4736,7 +4736,8 @@ li.orgachartuser:nth-child(even), li.orgachartuser:nth-child(even)>a {
 }
 .content:has(.gallery-browser) .app-introduction:empty {display:none}
 .gallery-browser,.gallery-info {padding:4px 0 12px;line-height:1.4;color:#252525;overflow-wrap:anywhere}
-.gallery-browser .gallery-search {display:block;width:calc(100% - 28px);box-sizing:border-box;border:1px solid #ccc;border-radius:0;padding:10px 12px 10px 44px;background:white url(icons/search.svg) no-repeat 12px center/22px;margin:14px}
+.gallery-browser .search-field {margin:14px}
+.gallery-browser .gallery-search {display:block;width:100%;box-sizing:border-box;border:1px solid #ccc;border-radius:0;padding:10px 12px 10px 44px;background:white url(icons/search.svg) no-repeat 12px center/22px;margin:0}
 .gallery-search:focus {outline:2px solid var(--main-color)}
 .gallery-heading {text-transform:uppercase;letter-spacing:.06em;font-weight:600;font-size:.84em;color:#555;padding:0 14px 8px}
 .gallery-browser a.gallery-album,.gallery-browser a.gallery-tile {color:#222;text-decoration:none}
@@ -4995,8 +4996,9 @@ body:has(.gallery-full) #header {visibility:hidden}
   color:var(--black); display:grid; place-items:center; cursor:pointer;
 }
 .search-field input:placeholder-shown ~ .search-clear,
-.search-field input:disabled ~ .search-clear { display:none; }
-.search-field .search-clear svg {
+.search-field input:disabled ~ .search-clear,
+.sr-picker .sr-query input:placeholder-shown + button { display:none; }
+.search-field .search-clear svg, .directory button.dir-clear svg {
   width:24px; height:24px; fill:currentColor; vertical-align:middle;
 }
 

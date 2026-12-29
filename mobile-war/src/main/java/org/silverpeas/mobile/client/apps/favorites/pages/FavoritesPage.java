@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.favorites.pages;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
@@ -94,7 +95,7 @@ public class FavoritesPage extends PageContent implements FavoritesPagesEventHan
       searchFolded.clear();
       render();
     });
-    tools.add(search);
+    tools.add(SearchField.wrap(search));
     restoreFolded();
     toggleAll.setStyleName("fav-toggle-all");
     toggleAll.addClickHandler(e -> {

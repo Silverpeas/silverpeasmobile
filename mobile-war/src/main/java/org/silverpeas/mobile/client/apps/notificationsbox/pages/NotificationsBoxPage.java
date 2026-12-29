@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.notificationsbox.pages;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.user.client.Timer;
@@ -73,7 +74,7 @@ public class NotificationsBoxPage extends MailboxView {
     elemental2.dom.Element input = jsinterop.base.Js.uncheckedCast(query.getElement());
     input.addEventListener("input", e -> render());
     filter.getElement().setAttribute("aria-label", msg.filters());
-    tools.add(query);
+    tools.add(SearchField.wrap(query));
     tools.add(filter);
     body.add(tools);
     state.addItem(msg.any());

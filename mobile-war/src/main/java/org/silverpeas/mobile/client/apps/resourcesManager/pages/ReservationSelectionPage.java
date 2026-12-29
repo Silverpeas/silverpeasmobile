@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.resourcesManager.pages;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.shared.dto.reservations.*;
 import java.util.*;
@@ -53,7 +54,7 @@ public class ReservationSelectionPage extends BookingPage {
     summary.add(icon(msg.changeSlot(), "bk-edit", this::back));
     body.add(summary);
     FlowPanel tools = panel("bk-tools");
-    tools.add(query);
+    tools.add(SearchField.wrap(query));
     body.add(tools);
     body.add(warning);
     body.add(results);

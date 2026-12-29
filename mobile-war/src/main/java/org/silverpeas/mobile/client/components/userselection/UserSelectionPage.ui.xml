@@ -38,7 +38,9 @@
             </g:Anchor>
         </div>
         <div class="introduction">
-            <g:TextBox ui:field="filter" styleName="ui-input-text filter-contacts" />
+      <g:FlowPanel ui:field="searchField">
+        <g:TextBox ui:field="filter" styleName="ui-input-text filter-contacts" />
+      </g:FlowPanel>
 
         </div>
 

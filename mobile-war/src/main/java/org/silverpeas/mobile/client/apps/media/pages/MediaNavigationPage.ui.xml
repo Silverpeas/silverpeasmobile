@@ -30,7 +30,9 @@
   <g:HTMLPanel styleName="content">
     <g:HTML ui:field="introduction" styleName="app-introduction"></g:HTML>
     <g:FlowPanel ui:field="browser" styleName="gallery-browser">
-      <g:TextBox ui:field="search" styleName="gallery-search"/>
+      <g:FlowPanel ui:field="searchField">
+        <g:TextBox ui:field="search" styleName="gallery-search"/>
+      </g:FlowPanel>
       <g:Label ui:field="heading" styleName="gallery-heading"/>
       <g:FlowPanel ui:field="albums" styleName="gallery-albums"/>
       <g:FlowPanel ui:field="tools" styleName="gallery-tools">

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.media.pages;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -64,6 +65,7 @@ import java.util.List;
 public class MediaNavigationPage extends PageContent implements View, MediaNavigationPagesEventHandler {
 
   private static MediaNavigationPageUiBinder uiBinder = GWT.create(MediaNavigationPageUiBinder.class);
+  @UiField com.google.gwt.user.client.ui.FlowPanel searchField;
   @UiField FlowPanel browser, albums, tools, options, list;
   @UiField TextBox search;
   @UiField Label heading, count, empty;
@@ -96,6 +98,7 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
     initWidget(uiBinder.createAndBindUi(this));
     browser.setVisible(false);
     browser.add(endline);
+    SearchField.attach(searchField, search);
     search.getElement().setAttribute("placeholder", msg.searchAlbums());
     search.getElement().setAttribute("aria-label", msg.searchAlbums());
     search.getElement().setAttribute("type", "search");
@@ -253,7 +256,7 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
   private void renderAlbums() {
     albums.clear();
     String query = search.getText().trim().toLowerCase();
-    search.setVisible(!folders.isEmpty());
+    searchField.setVisible(!folders.isEmpty());
     heading.setVisible(!folders.isEmpty());
     for (AlbumDTO folder : folders) {
       if (!folder.getName().toLowerCase().contains(query)) continue;

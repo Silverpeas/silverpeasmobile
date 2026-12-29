@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.tasks.pages;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.i18n.client.DateTimeFormat;
@@ -79,7 +80,7 @@ public class TasksPage extends PageContent implements TasksPagesEventHandler {
     search.getElement().setAttribute("aria-label", msg.search());
     elemental2.dom.Element input = jsinterop.base.Js.uncheckedCast(search.getElement());
     input.addEventListener("input", e -> render());
-    tools.add(search);
+    tools.add(SearchField.wrap(search));
     sortButton.setStyleName("task-sort-toggle");
     sortButton.addClickHandler(e -> showSort(!sortPanel.isVisible()));
     tools.add(sortButton);

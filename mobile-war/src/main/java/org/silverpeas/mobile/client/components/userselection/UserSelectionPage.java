@@ -24,10 +24,10 @@
 
 package org.silverpeas.mobile.client.components.userselection;
 
+import org.silverpeas.mobile.client.components.SearchField;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.KeyUpEvent;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
@@ -84,6 +84,7 @@ public class UserSelectionPage extends PageContent
   interface UserSelectionPageUiBinder extends UiBinder<HTMLPanel, UserSelectionPage> {
   }
 
+  @UiField com.google.gwt.user.client.ui.FlowPanel searchField;
   @UiField(provided = true) protected UserSelectionMessages msg = null;
   @UiField protected HTMLPanel container;
   @UiField protected Anchor continu;
@@ -97,6 +98,10 @@ public class UserSelectionPage extends PageContent
     msg = GWT.create(UserSelectionMessages.class);
     initWidget(uiBinder.createAndBindUi(this));
     container.getElement().setId("notification");
+    SearchField.attach(searchField, filter);
+    filter.getElement().setAttribute("aria-label", msg.filter());
+    elemental2.dom.Element input = jsinterop.base.Js.uncheckedCast(filter.getElement());
+    input.addEventListener("input", e -> filterUsers());
     filter.getElement().setAttribute("placeholder", msg.filter());
 
     EventBus.getInstance().addHandler(AbstractUserSelectionPagesEvent.TYPE, this);
@@ -152,8 +157,7 @@ public class UserSelectionPage extends PageContent
     back();
   }
 
-  @UiHandler("filter")
-  protected void filter(KeyUpEvent event) {
+  private void filterUsers() {
 
     String fi = filter.getText();
     fi = fi.toLowerCase();
