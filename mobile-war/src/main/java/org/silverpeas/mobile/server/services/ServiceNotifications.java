@@ -57,6 +57,7 @@ import org.silverpeas.core.web.rs.UserPrivilegeValidation;
 import org.silverpeas.core.web.rs.annotation.Authorized;
 import org.silverpeas.kernel.logging.SilverLogger;
 import org.silverpeas.kernel.util.StringUtil;
+import org.silverpeas.mobile.server.services.helpers.NotificationLink;
 import org.silverpeas.mobile.server.services.helpers.UserHelper;
 import org.silverpeas.mobile.shared.StreamingList;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
@@ -145,7 +146,7 @@ public class ServiceNotifications extends AbstractRestWebService {
     item.put("title", plainText(title));
     item.put("body", plainText(body));
     item.put("source", plainText(source));
-    item.put("link", link);
+    item.put("link", NotificationLink.forMobile(link));
     item.put("author", author);
     item.put("read", read);
     return item;
@@ -201,7 +202,7 @@ public class ServiceNotifications extends AbstractRestWebService {
             NotificationSendedDTO dto = new NotificationSendedDTO();
             dto.setSource(notif.getBody());
             dto.setDate(sdf.format(notif.getNotifDate()));
-            dto.setLink(notif.getLink());
+            dto.setLink(NotificationLink.forMobile(notif.getLink()));
             dto.setTitle(notif.getTitle());
             dto.setIdNotif(notif.getNotifId());
             list.add(dto);
@@ -235,7 +236,7 @@ public class ServiceNotifications extends AbstractRestWebService {
         dto.setSource(message.getSource());
         dto.setAuthor(message.getSenderName());
         dto.setDate(sdf.format(message.getDate()));
-        dto.setLink(message.getUrl());
+        dto.setLink(NotificationLink.forMobile(message.getUrl()));
         dto.setReaden(message.getReaden());
         dto.setTitle(message.getSubject());
         dto.setIdNotif(message.getId());

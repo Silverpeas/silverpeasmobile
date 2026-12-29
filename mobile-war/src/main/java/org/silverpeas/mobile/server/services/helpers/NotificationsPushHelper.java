@@ -207,7 +207,7 @@ public class NotificationsPushHelper {
         long id = input.path("id").asLong();
         if (id <= 0) throw new WebApplicationException(400);
         var message = SILVERMAILPersistence.getMessageAndMarkAsRead(user, id);
-        result.put("url", message.getUrl()).put("count",count(user));
+        result.put("url", NotificationLink.forMobile(message.getUrl())).put("count",count(user));
       } else {
         if (!"unsubscribe".equals(action)) sender();
         Subscription sub;
