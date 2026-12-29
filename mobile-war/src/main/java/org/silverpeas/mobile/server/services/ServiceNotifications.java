@@ -85,14 +85,27 @@ public class ServiceNotifications extends AbstractRestWebService {
   HttpServletRequest request;
 
   // Combine the unread count with the page. Silvermail stores only the reception day.
+  static int mailboxPageSize(String configured) {
+    if (configured != null && !configured.isBlank()) {
+      try {
+        int size = Integer.parseInt(configured.trim());
+        if (size > 0) return size;
+      } catch (NumberFormatException ignored) {
+        // Use the packaged default for an invalid setting.
+      }
+    }
+    return Integer.parseInt(java.util.ResourceBundle.getBundle(
+        "org.silverpeas.mobile.client.apps.notificationsbox.resources.NotificationsDefaults",
+        Locale.ROOT).getString("pageSize"));
+  }
+
   @GET
   @Path("box/{folder}/{page}")
   @Produces(MediaType.APPLICATION_JSON)
   public Map<String, Object> mailbox(@PathParam("folder") String folder,
       @PathParam("page") int page) throws NotificationException {
     String owner = getUser().getId();
-    int size = getSettings().getInteger("notifications.box.page.size", 25);
-    if (size <= 0) size = 25;
+    int size = mailboxPageSize(getSettings().getString("notifications.box.page.size", ""));
     if (page < 1 || (long) page * size > Integer.MAX_VALUE) throw new BadRequestException();
     List<Map<String, Object>> rows = new ArrayList<>();
     long total;

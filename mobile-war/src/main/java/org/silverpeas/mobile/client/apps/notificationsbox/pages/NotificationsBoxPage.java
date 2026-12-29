@@ -25,7 +25,9 @@
 package org.silverpeas.mobile.client.apps.notificationsbox.pages;
 
 import org.silverpeas.mobile.client.components.SearchField;
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
+import org.silverpeas.mobile.client.apps.notificationsbox.resources.NotificationsDefaults;
 import com.google.gwt.event.dom.client.ContextMenuEvent;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.Window;
@@ -288,10 +290,11 @@ public class NotificationsBoxPage extends MailboxView {
 
   private int delay() {
     try {
-      int value = Integer.parseInt(ResourcesManager.getParam("notifications.box.selection.delay"));
+      int value = Integer.parseInt(ResourcesManager.getParam("notifications.box.selection.delay").trim());
       if (value > 0) return value;
     } catch (NumberFormatException ignored) { }
-    return 400;
+    NotificationsDefaults defaults = GWT.create(NotificationsDefaults.class);
+    return defaults.selectionDelay();
   }
 
   private void header() {

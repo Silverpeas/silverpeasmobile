@@ -4,6 +4,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ServiceNotificationsTest {
+  @Test
+  void mailboxPageSizeRespectsOverridesAndFallsBackForInvalidValues() {
+    assertEquals(10, ServiceNotifications.mailboxPageSize(" 10 "));
+    for (String invalid : new String[]{null, "", "-5", "0", "abc", "99999999999"}) {
+      assertEquals(25, ServiceNotifications.mailboxPageSize(invalid));
+    }
+  }
+
   @Test void plainMessageKeepsLineBreaksAndDecodesEntitiesOnce() {
     assertEquals("Bonjour à tous\nA & B", ServiceNotifications.plainText(
         "<p>Bonjour à tous<br>A &amp; B</p>"));
