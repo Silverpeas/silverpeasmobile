@@ -348,10 +348,6 @@
       <version>1.84</version>
       <scope>provided</scope>
     </dependency>
-    <dependency>
-      <groupId>org.apache.commons</groupId>
-      <artifactId>commons-fileupload2-jakarta-servlet6</artifactId>
-    </dependency>
 
     <dependency>
       <groupId>com.github.ua-parser</groupId>
