@@ -31,4 +31,6 @@ public interface CommentDefaults extends Constants {
   int previewLength();
   int maxLength();
   int counterPercent();
+  int preloadPercent();
+  String[] fallbackDatePatterns();
 }

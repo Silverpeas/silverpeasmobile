@@ -33,8 +33,6 @@ public interface CommentsMessages extends Messages {
   String comment();
   String noComment();
 
-  String commentsPageTitle(String publicationTitle);
-  String addComment();
   String deleteComment();
 
   String today();

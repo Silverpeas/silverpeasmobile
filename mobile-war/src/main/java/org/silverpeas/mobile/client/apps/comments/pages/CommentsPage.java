@@ -186,7 +186,7 @@ public class CommentsPage extends PageContent {
     com.google.gwt.dom.client.Element el = list.getElement();
     int height = el.getClientHeight();
     if (height > 0 && displayed < matches.size() &&
-        el.getScrollHeight() - el.getScrollTop() - height <= height / 2) {
+        el.getScrollHeight() - el.getScrollTop() - height <= height * defaults.preloadPercent() / 100) {
       append(pageSize);
     }
   }
@@ -209,7 +209,9 @@ public class CommentsPage extends PageContent {
     Date now = new Date();
     Date yesterday = new Date(now.getYear(), now.getMonth(), now.getDate() - 1);
     DateTimeFormat format = DateTimeFormat.getFormat(DateTimeFormat.PredefinedFormat.DATE_SHORT);
-    for (String pattern : new String[]{format.getPattern(), "dd/MM/yyyy", "yyyy-MM-dd"}) {
+    if (value.equals(format.format(now))) return msg.today();
+    if (value.equals(format.format(yesterday))) return msg.yesterday();
+    for (String pattern : defaults.fallbackDatePatterns()) {
       DateTimeFormat f = DateTimeFormat.getFormat(pattern);
       if (value.equals(f.format(now))) return msg.today();
       if (value.equals(f.format(yesterday))) return msg.yesterday();

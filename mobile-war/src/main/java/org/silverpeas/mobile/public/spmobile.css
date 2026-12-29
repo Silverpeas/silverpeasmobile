@@ -5057,7 +5057,8 @@ body:has(.cm-thread) { overflow:hidden; }
 .cm-author { font-weight:600; margin-bottom:.2em; }
 .cm-text { white-space:pre-wrap; }
 .cm mark { background:#dbefb6; }
-.cm .cm-more,.cm-text a { color:#436d16; font-weight:600; padding:0; }
+.cm .cm-more { color:var(--main-color); font-weight:600; padding:0; }
+.cm-text a { color:#436d16; font-weight:600; padding:0; }
 .cm-muted,.cm-error { font-size:.86em; color:#666; margin-top:.3em; }
 .cm-error { color:#ad241c; }
 .cm-compose {

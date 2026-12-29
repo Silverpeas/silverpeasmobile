@@ -27,6 +27,7 @@ package org.silverpeas.mobile.shared.services.rest;
 import elemental2.core.Global;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.comments.CommentDTO;
 
@@ -38,7 +39,7 @@ import java.util.List;
 
 public class ServiceComment extends AbstractService {
 
-  public final static String PATH = "/silverpeas/services/comments/";
+  public final static String PATH = ApplicationContext.path() + "/services/comments/";
   public void saveNewComment(String componentId, String contentType, String contentId,
                              CommentDTO commentToSave, RestCallback<CommentDTO> callback) {
     post(PATH + encode(componentId) + "/" + encode(contentType) + "/" + encode(contentId),
