@@ -30,6 +30,7 @@ public interface GallerySettings extends com.google.gwt.i18n.client.Constants {
   int tapDelay();
   int swipeDistance();
   int slideDuration();
+  String fullscreenMode();
   int moveDistance();
   int downloadDelay();
 }

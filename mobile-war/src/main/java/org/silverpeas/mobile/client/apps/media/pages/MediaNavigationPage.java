@@ -30,7 +30,6 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.apps.favorites.pages.widgets.AddToFavoritesButton;
-import org.silverpeas.mobile.client.apps.media.events.app.MediaViewShowEvent;
 import org.silverpeas.mobile.client.apps.media.events.app.MediasLoadMediaItemsEvent;
 import org.silverpeas.mobile.client.apps.media.events.pages.navigation.AbstractMediaNavigationPagesEvent;
 import org.silverpeas.mobile.client.apps.media.events.pages.navigation.MediaItemClickEvent;
@@ -73,6 +72,7 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
   private final MediaMessages msg = GWT.create(MediaMessages.class);
   private final List<AlbumDTO> folders = new ArrayList<>();
   private final List<MediaDTO> media = new ArrayList<>();
+  private final List<MediaDTO> displayed = new ArrayList<>();
   private final List<PhotoDTO> photos = new ArrayList<>();
   private boolean rows;
   private boolean refreshOnReturn;
@@ -289,12 +289,14 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
     count.setText(visible.size() == 1 ? msg.oneMedia() : msg.manyMedia(visible.size()));
     empty.setVisible(visible.isEmpty() && (folders.isEmpty() || !media.isEmpty()));
     empty.setText(!media.isEmpty() ? msg.noMatch() : rootAlbumId == null ? msg.noAlbums() : msg.noMedia());
+    displayed.clear();
     photos.clear();
     list.clear();
     for (MediaDTO dto : visible) appendMedia(dto);
   }
 
   private void appendMedia(MediaDTO dto) {
+    displayed.add(dto);
     if (dto instanceof PhotoDTO) photos.add((PhotoDTO) dto);
     MediaItem item = new MediaItem();
     item.setData(dto);
@@ -316,7 +318,7 @@ public class MediaNavigationPage extends PageContent implements View, MediaNavig
       else if (event.getMediaItem() instanceof PhotoDTO) {
         GalleryViewer.open(getApp(), photos, (PhotoDTO) event.getMediaItem());
       } else {
-        EventBus.getInstance().fireEvent(new MediaViewShowEvent((MediaDTO)event.getMediaItem()));
+        MediaPlayerPage.open(getApp(), displayed, (MediaDTO) event.getMediaItem());
       }
     }
   }

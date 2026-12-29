@@ -31,6 +31,14 @@ public class VideoDTO extends MediaDTO {
     private String duration;
     private String dataPoster;
 
+    private int width;
+    public int getWidth() { return width; }
+    public void setWidth(int value) { width = value; }
+
+    private int height;
+    public int getHeight() { return height; }
+    public void setHeight(int value) { height = value; }
+
     public VideoDTO() {
         setClassName(this.getClass().getSimpleName());
     }
@@ -60,6 +68,8 @@ public class VideoDTO extends MediaDTO {
 
         dto.setClassName(dto.getClass().getSimpleName());
         MediaDTO.fromJSON(json, dto);
+        if (json.get("height") != null) dto.setHeight(Integer.parseInt(json.get("height").toString()));
+        if (json.get("width") != null) dto.setWidth(Integer.parseInt(json.get("width").toString()));
 
         dto.setDuration(json.get("duration") != null ? json.get("duration").toString() : null);
         dto.setDataPoster(json.get("dataPoster") != null ? json.get("dataPoster").toString() : null);

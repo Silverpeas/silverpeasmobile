@@ -28,6 +28,10 @@ import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
 
 public class MediaDTO extends BaseDTO {
+    private String description;
+
+    public String getDescription() { return description; }
+    public void setDescription(String value) { description = value; }
 
     private boolean download;
     private String title;
@@ -140,6 +144,7 @@ public class MediaDTO extends BaseDTO {
         }
 
         dto.fromSuperJSON(json);
+        if (json.get("description") != null) dto.setDescription(json.get("description").toString());
         dto.setClassName(dto.getClass().getSimpleName());
 
         dto.setDownload(json.get("download") != null ? Boolean.parseBoolean(json.get("download").toString()) : false);

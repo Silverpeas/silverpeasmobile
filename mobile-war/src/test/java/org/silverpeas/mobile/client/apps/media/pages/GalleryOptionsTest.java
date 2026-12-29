@@ -36,9 +36,20 @@ class GalleryOptionsTest {
     public int tapDelay() { return 270; }
     public int moveDistance() { return 12; }
     public int swipeDistance() { return 48; }
+    public String fullscreenMode() { return "auto"; }
     public int slideDuration() { return 250; }
     public int downloadDelay() { return 400; }
   };
+
+  @Test
+  void resolvesFullscreenMode() {
+    for (String value : new String[]{"auto", " native ", "CSS", "", "invalid"}) {
+      Map<String, String> values = Map.of("gallery.fullscreen.mode", value);
+      String expected = value.isEmpty() || value.equals("invalid") ? "AUTO" : value.trim().toUpperCase();
+      assertEquals(expected, new GalleryOptions(values::get, defaults).fullscreenMode.name());
+    }
+    assertEquals(GalleryOptions.FullscreenMode.AUTO, new GalleryOptions(k -> null, defaults).fullscreenMode);
+  }
 
   @Test
   void appliesInstanceSettingsAndKeepsRelatedThresholdsConsistent() {

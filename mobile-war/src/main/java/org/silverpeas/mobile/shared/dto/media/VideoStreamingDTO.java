@@ -32,6 +32,10 @@ public class VideoStreamingDTO extends MediaDTO {
     private String url;
     private String urlPoster;
 
+    private String homepage;
+    public String getHomepage() { return homepage; }
+    public void setHomepage(String value) { homepage = value; }
+
     public VideoStreamingDTO() {
         setClassName(this.getClass().getSimpleName());
     }
@@ -69,6 +73,7 @@ public class VideoStreamingDTO extends MediaDTO {
 
         dto.setClassName(dto.getClass().getSimpleName());
         MediaDTO.fromJSON(json, dto);
+        if (json.get("homepage") != null) dto.setHomepage(json.get("homepage").toString());
 
         dto.setDuration(json.get("duration") != null ? json.get("duration").toString() : null);
         dto.setUrl(json.get("url") != null ? json.get("url").toString() : null);

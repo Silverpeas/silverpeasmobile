@@ -31,12 +31,11 @@ import org.silverpeas.mobile.client.apps.media.resources.MediaMessages;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.media.PhotoDTO;
 
-import org.silverpeas.mobile.client.apps.comments.pages.widgets.CommentsButton;
 import org.silverpeas.mobile.shared.dto.comments.CommentDTO;
 
 public class PhotoPage extends PageContent {
   private final MediaMessages msg = GWT.create(MediaMessages.class);
-  private final CommentsButton comments = new CommentsButton();
+  private final MediaDetails details;
   private final FlowPanel content = new FlowPanel();
 
   PhotoPage(GalleryViewer viewer, PhotoDTO photo) {
@@ -48,44 +47,13 @@ public class PhotoPage extends PageContent {
     preview.setAltText(MediaItem.title(photo));
     preview.addClickHandler(e -> back());
     content.add(preview);
-    label(MediaItem.title(photo), "gallery-title");
-    if (photo.getDescription() != null && !photo.getDescription().trim().isEmpty()) {
-      label(msg.description(), "gallery-section");
-      label(photo.getDescription(), "gallery-description");
-    }
-    label(msg.info(), "gallery-section");
-    row(msg.filename(), photo.getName());
-    long kb = Math.max(1, photo.getSize() / 1024);
-    row(msg.weight(), kb < 1024 ? msg.sizeK(String.valueOf(kb)) : msg.sizeM(String.valueOf(kb / 1024)));
-    row(msg.definition(), msg.dimensions(String.valueOf(photo.getSizeL()), String.valueOf(photo.getSizeH())));
-    row(msg.author(), photo.getCreator());
-    row(msg.created(), photo.getCreationDate());
-    row(msg.updated(), photo.getUpdateDate() + " · " + photo.getUpdater());
-    if (getApp().getApplicationInstance().getCommentable()) {
-      comments.init(photo.getId(), CommentDTO.TYPE_PHOTO, getPageTitle(), MediaItem.title(photo),
-          photo.getCommentsNumber(), getApp().getApplicationInstance());
-      content.add(comments);
-    }
-  }
-
-  private void label(String text, String style) {
-    Label label = new Label(text);
-    label.setStyleName(style);
-    content.add(label);
-  }
-
-  private void row(String name, String value) {
-    if (value == null || value.isEmpty()) return;
-    FlowPanel row = new FlowPanel();
-    row.setStyleName("gallery-row");
-    row.add(new Label(name));
-    row.add(new Label(value));
-    content.add(row);
+    details = new MediaDetails(this, photo, CommentDTO.TYPE_PHOTO);
+    content.add(details);
   }
 
   @Override
   public void stop() {
-    comments.stop();
+    details.stop();
     super.stop();
   }
 }

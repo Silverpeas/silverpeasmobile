@@ -57,9 +57,20 @@ public interface MediaMessages extends Messages {
     String updated();
     String previous();
     String next();
-    String rotateView();
+    String fullscreen();
+    String fullscreenUnavailable();
+    String exitFullscreen();
     String unavailable();
     String shareLink();
+    String videoTitle();
+    String streamTitle();
+    String duration();
+    String fileFormat();
+    String source();
+    String openSource(String site);
+    String previousMedia();
+    String nextMedia();
+    String photoTitle();
     String title();
 
     String lastUpdate(String updateDate, String updater);

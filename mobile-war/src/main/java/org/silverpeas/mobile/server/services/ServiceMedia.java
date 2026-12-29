@@ -344,6 +344,7 @@ public class ServiceMedia extends AbstractRestWebService {
 
     VideoStreamingDTO video = new VideoStreamingDTO();
     video.setName(media.getName());
+    video.setDescription(media.getDescription());
     video.setTitle(media.getTitle());
     video.setId(media.getId());
     video.setMimeType(media.getType().getMediaWebUriPart());
@@ -364,6 +365,7 @@ public class ServiceMedia extends AbstractRestWebService {
     }
 
     final String urlVideo = media.getStreaming().getHomepageUrl();
+    video.setHomepage(urlVideo);
     final Runnable noData = () -> {
       video.setUrl(EMPTY);
       video.setUrlPoster(EMPTY);
@@ -391,12 +393,15 @@ public class ServiceMedia extends AbstractRestWebService {
     long d = media.getVideo().getDuration() / 1000;
 
     VideoDTO video = new VideoDTO();
-    video.setName(media.getName());
+    video.setName(media.getVideo().getFileName());
+    video.setDescription(media.getDescription());
     video.setTitle(media.getTitle());
     video.setId(media.getId());
     video.setMimeType(media.getVideo().getFileMimeType().getMimeType());
     video.setInstance(media.getInstanceId());
-    video.setDownload(media.getVideo().isDownloadAuthorized());
+    video.setDownload(media.getVideo().isDownloadable());
+    video.setWidth(media.getVideo().getDefinition().getWidth());
+    video.setHeight(media.getVideo().getDefinition().getHeight());
     video.setSize(media.getVideo().getFileSize());
     video.setDuration(formatDuration(d));
 
@@ -424,12 +429,13 @@ public class ServiceMedia extends AbstractRestWebService {
     long d = media.getSound().getDuration() / 1000;
 
     SoundDTO sound = new SoundDTO();
-    sound.setName(media.getName());
+    sound.setName(media.getSound().getFileName());
+    sound.setDescription(media.getDescription());
     sound.setTitle(media.getTitle());
     sound.setId(media.getId());
     sound.setMimeType(media.getSound().getFileMimeType().getMimeType());
     sound.setInstance(media.getInstanceId());
-    sound.setDownload(media.getSound().isDownloadAuthorized());
+    sound.setDownload(media.getSound().isDownloadable());
     sound.setSize(media.getSound().getFileSize());
     sound.setDuration(formatDuration(d));
 

@@ -31,6 +31,8 @@ import java.util.function.Function;
 
 /** Resolve per-instance preferences when opening the viewer, after configuration is available. */
 final class GalleryOptions {
+  enum FullscreenMode { AUTO, NATIVE, CSS }
+  final FullscreenMode fullscreenMode;
   final int maxZoom, doubleTapZoom, tapDelay, swipeDistance, moveDistance, slideDuration;
 
   static GalleryOptions load() {
@@ -42,6 +44,8 @@ final class GalleryOptions {
   }
 
   GalleryOptions(Function<String, String> read, GallerySettings defaults) {
+    String mode = read.apply("gallery.fullscreen.mode");
+    fullscreenMode = parseMode(mode, defaults.fullscreenMode());
     maxZoom = positive(read.apply("gallery.zoom.max"), defaults.maxZoom());
     doubleTapZoom = Math.min(maxZoom,
         positive(read.apply("gallery.zoom.doubleTap"), defaults.doubleTapZoom()));
@@ -50,6 +54,13 @@ final class GalleryOptions {
     moveDistance = Math.min(swipeDistance,
         positive(read.apply("gallery.gesture.move.distance"), defaults.moveDistance()));
     slideDuration = number(read.apply("gallery.slide.duration"), defaults.slideDuration(), 0);
+  }
+
+  private static FullscreenMode parseMode(String value, String fallback) {
+    for (FullscreenMode mode : FullscreenMode.values()) {
+      if (value != null && mode.name().equalsIgnoreCase(value.trim())) return mode;
+    }
+    return FullscreenMode.valueOf(fallback.toUpperCase(java.util.Locale.ROOT));
   }
 
   private static int positive(String value, int fallback) {

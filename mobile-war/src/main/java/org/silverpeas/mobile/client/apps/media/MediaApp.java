@@ -25,7 +25,6 @@
 package org.silverpeas.mobile.client.apps.media;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.Scheduler;
 import org.silverpeas.mobile.client.apps.media.events.app.*;
 import org.silverpeas.mobile.client.apps.media.events.pages.MediaPreviewLoadedEvent;
 import org.silverpeas.mobile.client.apps.media.events.pages.MediaViewNextEvent;
@@ -133,45 +132,8 @@ public class MediaApp extends App implements NavigationEventHandler, MediaAppEve
   private void displayContent(final MediaDTO item) {
     if (item instanceof PhotoDTO) {
       GalleryViewer.open(this, java.util.Collections.singletonList((PhotoDTO) item), (PhotoDTO) item);
-    } else if (item instanceof SoundDTO) {
-      SoundPage page = new SoundPage();
-      page.setPageTitle(msg.title());
-      page.setApp(this);
-      page.show();
-      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand() {
-        @Override
-        public void execute() {
-          EventBus.getInstance().fireEvent(
-              new MediaPreviewLoadEvent(item.getInstance(), ContentsTypes.Sound.toString(),
-                  item.getId(), item));
-        }
-      });
-    } else if (item instanceof VideoDTO) {
-      VideoPage page = new VideoPage();
-      page.setPageTitle(msg.title());
-      page.setApp(this);
-      page.show();
-      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand() {
-        @Override
-        public void execute() {
-          EventBus.getInstance().fireEvent(
-              new MediaPreviewLoadEvent(item.getInstance(), ContentsTypes.Video.toString(),
-                  item.getId(), item));
-        }
-      });
-    } else if (item instanceof VideoStreamingDTO) {
-      VideoStreamingPage page = new VideoStreamingPage();
-      page.setPageTitle(msg.title());
-      page.setApp(this);
-      page.show();
-      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand() {
-        @Override
-        public void execute() {
-          EventBus.getInstance().fireEvent(
-              new MediaPreviewLoadEvent(item.getInstance(), ContentsTypes.Streaming.toString(),
-                  item.getId(), item));
-        }
-      });
+    } else {
+      MediaPlayerPage.open(this, java.util.Collections.singletonList(item), item);
     }
   }
 

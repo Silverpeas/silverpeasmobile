@@ -37,7 +37,7 @@ import org.silverpeas.components.gallery.constant.MediaType;
 import org.silverpeas.components.gallery.delegate.MediaDataCreateDelegate;
 import org.silverpeas.components.gallery.model.Media;
 import org.silverpeas.components.gallery.model.MediaPK;
-import org.silverpeas.components.gallery.model.Photo;
+import org.silverpeas.components.gallery.model.InternalMedia;
 import org.silverpeas.components.gallery.notification.user.GalleryUserAlertNotification;
 import org.silverpeas.components.gallery.service.GalleryService;
 import org.silverpeas.core.admin.user.model.User;
@@ -67,26 +67,34 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
 
   protected void processRequest(HttpServletRequest request, HttpServletResponse response) throws Exception {
     String action = request.getParameter("action");
-    if (action.equals("view")) {
-      String id = request.getParameter("id");
-      Photo photo = getPicture(id);
-      if (photo.canBeAccessedBy(getUserInSession(request)) && photo.isDownloadable()) {
-        InputStream input = photo.getFile(MediaResolution.ORIGINAL).inputStream();
-        response.setContentType((photo).getFileMimeType().getMimeType());
-        response.setHeader("content-disposition", "attachment; filename=" + photo.getName());
-        IOUtils.copy(input, response.getOutputStream());
-      } else {
-        response.sendError(HttpServletResponse.SC_FORBIDDEN);
-      }
+    if (!"view".equals(action)) {
+      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
+    Media item = getGalleryService().getMedia(new MediaPK(request.getParameter("id")));
+    if (!(item instanceof InternalMedia file) ||
+        !file.getInstanceId().equals(request.getParameter("instanceId")) ||
+        !file.canBeAccessedBy(getUserInSession(request)) || !file.isDownloadable()) {
+      response.sendError(HttpServletResponse.SC_FORBIDDEN);
+      return;
+    }
+    try (InputStream input = file.getFile(MediaResolution.ORIGINAL).inputStream()) {
+      response.setContentType(file.getFileMimeType().getMimeType());
+      String name = java.net.URLEncoder.encode(file.getFileName(), java.nio.charset.StandardCharsets.UTF_8)
+          .replace("+", "%20");
+      response.setHeader("Content-Disposition", "attachment; filename*=UTF-8''" + name);
+      response.setHeader("Cache-Control", "private, no-store");
+      IOUtils.copyLarge(input, response.getOutputStream());
     }
   }
 
-  protected void doGet(HttpServletRequest request, HttpServletResponse response) {
+  protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
     try {
       checkUserInSession(request, response);
+      if (getUserInSession(request) == null) return;
       processRequest(request, response);
     } catch (Exception e) {
-      e.printStackTrace();
+      throw new ServletException(e);
     }
   }
 
@@ -124,10 +132,6 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
         }
       }
     }
-  }
-
-  private Photo getPicture(String pictureId) {
-    return getGalleryService().getPhoto(new MediaPK(pictureId));
   }
 
   private GalleryService getGalleryService() {

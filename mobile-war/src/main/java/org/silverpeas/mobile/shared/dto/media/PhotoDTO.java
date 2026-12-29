@@ -32,11 +32,6 @@ public class PhotoDTO extends MediaDTO {
   private int sizeH;
   private int sizeL;
 
-  private String description;
-
-  public String getDescription() { return description; }
-  public void setDescription(String value) { description = value; }
-
   public PhotoDTO() {
     setClassName(this.getClass().getSimpleName());
   }
@@ -77,7 +72,6 @@ public class PhotoDTO extends MediaDTO {
       return dto;
     }
 
-    if (json.get("description") != null) dto.setDescription(json.get("description").toString());
     dto.setClassName(dto.getClass().getSimpleName());
     MediaDTO.fromJSON(json, dto);
 

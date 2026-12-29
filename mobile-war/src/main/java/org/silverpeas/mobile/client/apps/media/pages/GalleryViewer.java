@@ -24,34 +24,19 @@
 
 package org.silverpeas.mobile.client.apps.media.pages;
 
-import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.media.pages.widgets.MediaItem;
-import org.silverpeas.mobile.client.apps.media.resources.MediaMessages;
 import org.silverpeas.mobile.client.components.base.PageContent;
 import org.silverpeas.mobile.shared.dto.media.PhotoDTO;
 
-import com.google.gwt.user.client.Command;
-import org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare;
-import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
-import org.silverpeas.mobile.client.apps.favorites.pages.widgets.AddToFavoritesButton;
-import org.silverpeas.mobile.client.apps.notifications.pages.widgets.NotifyButton;
-import org.silverpeas.mobile.client.common.Html5Utils;
 import org.silverpeas.mobile.client.common.app.App;
-import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
-import org.silverpeas.mobile.client.common.navigation.LinksManager;
-import org.silverpeas.mobile.client.components.base.ActionItem;
-import org.silverpeas.mobile.client.components.base.ActionsMenu;
-import org.silverpeas.mobile.shared.dto.ContentsTypes;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationDTO;
+import org.silverpeas.mobile.client.components.Snackbar;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class GalleryViewer extends PageContent {
-  private final MediaMessages msg = GWT.create(MediaMessages.class);
-  private final DocumentsMessages files = GWT.create(DocumentsMessages.class);
+public final class GalleryViewer extends GalleryPage {
   private final List<PhotoDTO> photos;
-  private final List<ActionItem> actions = new ArrayList<>();
   private final FlowPanel stage = new FlowPanel();
   private final Label caption = new Label();
   private final Label error = new Label(msg.unavailable());
@@ -70,7 +55,10 @@ public final class GalleryViewer extends PageContent {
     photos = new ArrayList<>(items);
     index = photos.indexOf(selected);
     FlowPanel panel = new FlowPanel();
-    initWidget(panel);
+    FlowPanel viewport = new FlowPanel();
+    initWidget(viewport);
+    viewport.setStyleName("gallery-viewport");
+    viewport.add(panel);
     panel.setStyleName("gallery-viewer");
     stage.setStyleName("gallery-stage");
     caption.setStyleName("gallery-caption");
@@ -86,8 +74,36 @@ public final class GalleryViewer extends PageContent {
     panel.add(error);
     panel.add(prev);
     panel.add(next);
-    panel.add(caption);
+    FlowPanel legend = new FlowPanel();
+    legend.setStyleName("gallery-legend");
+    legend.add(caption);
+    Button info = control("gallery-info-button", msg.info());
+    info.addClickHandler(e -> {
+      leave(getElement());
+      new PhotoPage(this, photos.get(index)).show();
+    });
+    legend.add(info);
+    panel.add(legend);
+    FlowPanel overlay = new FlowPanel();
+    overlay.setStyleName("gallery-overlay");
+    Button fullscreen = control("gallery-fullscreen-button", msg.fullscreen());
+    fullscreen.addClickHandler(e -> enter(getElement(),
+        settings.fullscreenMode == GalleryOptions.FullscreenMode.CSS,
+        settings.fullscreenMode == GalleryOptions.FullscreenMode.NATIVE));
+    overlay.add(fullscreen);
+    Button exit = control("gallery-exit", msg.exitFullscreen());
+    exit.addClickHandler(e -> leave(getElement()));
+    overlay.add(exit);
+    panel.add(overlay);
     setPageTitle(position());
+  }
+
+  private static Button control(String style, String title) {
+    Button button = new Button();
+    button.setStyleName(style);
+    button.setTitle(title);
+    button.getElement().setAttribute("aria-label", title);
+    return button;
   }
 
   private String position() {
@@ -119,11 +135,14 @@ public final class GalleryViewer extends PageContent {
     });
     current.add(image);
     if (index + 1 < photos.size()) addNeighbour(1);
+    image.addLoadHandler(e -> {
+      if (current.getParent() == track) fitOverlay(stage.getElement());
+    });
     image.setUrl(preview(photo));
     gestures(image.getElement(), photo.getDownload() ? preview(photo).replace("resolution=PREVIEW", "resolution=ORIGINAL") : null,
         settings.maxZoom, settings.doubleTapZoom, settings.tapDelay, settings.swipeDistance,
         settings.moveDistance, settings.slideDuration, index > 0, index + 1 < photos.size());
-    configureActions(photo);
+    configureMenu(photo, NotificationDTO.TYPE_PHOTO);
   }
 
   private void addNeighbour(int step) {
@@ -140,74 +159,100 @@ public final class GalleryViewer extends PageContent {
     stage.gallerySlide(step);
   }-*/;
 
-  private static native void rotate(com.google.gwt.dom.client.Element stage) /*-{
-    stage.galleryRotate();
+  @Override
+  public void hide() {
+    leave(getElement());
+    super.hide();
+  }
+
+  @Override
+  public void stop() {
+    leave(getElement());
+    super.stop();
+  }
+
+  private static native void leave(com.google.gwt.dom.client.Element root) /*-{
+    if (root.galleryExit) root.galleryExit();
   }-*/;
 
-  private void menu(ActionItem action) {
-    actions.add(action);
-    addActionMenu(action);
-  }
-
-  private void configureActions(PhotoDTO photo) {
-    for (ActionItem action : actions) removeActionMenu(action);
-    actions.clear();
-    clearActions();
-    Action rotation = new Action("gallery-rotate", msg.rotateView(), () -> rotate(stage.getElement()));
-    rotation.link.setStyleName("gallery-rotate-button");
-    rotation.link.setTitle(msg.rotateView());
-    rotation.link.getElement().setAttribute("aria-label", msg.rotateView());
-    addActionShortcut(rotation);
-    Action info = new Action("gallery-info", msg.info(), () -> new PhotoPage(this, photo).show());
-    info.link.setStyleName("gallery-info-button");
-    addActionShortcut(info);
-
-    String title = MediaItem.title(photo);
-    AddToFavoritesButton favorite = new AddToFavoritesButton();
-    favorite.init(photo.getInstance(), photo.getId(), ContentsTypes.Media.name(), title);
-    menu(favorite);
-    String permalink = LinksManager.createMediaPermalink(photo.getId());
-    if (Html5Utils.canShare(title, title, permalink)) {
-      menu(new Action("gallery-link", msg.shareLink(), () -> Html5Utils.share(title, title, permalink)));
+  // Rotate the whole viewer, including controls, only while the viewport stays portrait.
+  private native void enter(com.google.gwt.dom.client.Element root, boolean simulated, boolean nativeOnly) /*-{
+    if (root.galleryExit) return;
+    var self = this;
+    function denied() {
+      if (root.galleryExit !== exit) return;
+      if (nativeOnly) {
+        exit();
+        self.@org.silverpeas.mobile.client.apps.media.pages.GalleryViewer::fullscreenDenied()();
+      } else layout();
     }
-    if (getApp().getApplicationInstance().getNotifiable()) {
-      NotifyButton notify = new NotifyButton();
-      notify.init(photo.getInstance(), photo.getId(), NotificationDTO.TYPE_PHOTO, title, title);
-      menu(notify);
+    var doc = root.ownerDocument, panel = root.firstElementChild;
+    var stage = panel.querySelector(".gallery-stage");
+    var orientation = $wnd.screen.orientation;
+    var locking = false, nativeActive = false;
+    function layout() {
+      if (root.galleryExit !== exit) return;
+      panel.classList.toggle("gallery-landscape", !nativeOnly && root.clientHeight > root.clientWidth);
+      stage.galleryReset();
     }
-    if (!photo.getDownload()) return;
-    String url = ApplicationContext.path() + "/services/spmobile/MediaAction?action=view&id="
-        + photo.getId() + "&instanceId=" + photo.getInstance();
-    Action download = new Action("gallery-download", files.downloadFile(), null);
-    download.link.setHref(url);
-    download.link.getElement().setAttribute("download", photo.getName());
-    menu(download);
-    if (NativeFileShare.supports(photo.getName(), photo.getMimeType())) {
-      NativeFileShare share = new NativeFileShare(this, photo.getName(), photo.getMimeType(), url, photo.getDownload());
-      menu(new Action("gallery-share", files.shareFileCopy(), share::start));
+    function changed() {
+      if (doc.fullscreenElement === root) nativeActive = true;
+      else if (nativeActive) exit();
     }
-  }
-
-  private static final class Action extends ActionItem {
-    final Anchor link;
-    Action(String id, String label, Command command) {
-      setId(id);
-      HTMLPanel item = new HTMLPanel("li", "");
-      link = new Anchor(label, "#");
-      link.setStyleName("");
-      link.addClickHandler(event -> {
-        ActionsMenu.close(getElement());
-        if (command != null) {
-          event.preventDefault();
-          command.execute();
+    function key(e) {
+      if (e.key === "Escape") exit();
+    }
+    function exit() {
+      if (root.galleryExit !== exit) return;
+      delete root.galleryExit;
+      doc.removeEventListener("fullscreenchange", changed);
+      doc.removeEventListener("keydown", key);
+      $wnd.removeEventListener("resize", layout);
+      if (observer) observer.disconnect();
+      if (locking) {
+        try { orientation.unlock(); } catch (ignored) {}
+      }
+      if (doc.fullscreenElement === root) doc.exitFullscreen()["catch"](function(){});
+      panel.classList.remove("gallery-landscape","gallery-quiet");
+      root.classList.remove("gallery-full");
+      stage.galleryReset();
+    }
+    root.galleryExit = exit;
+    root.classList.add("gallery-full");
+    panel.classList.add("gallery-quiet");
+    doc.addEventListener("fullscreenchange", changed);
+    doc.addEventListener("keydown", key);
+    $wnd.addEventListener("resize", layout);
+    var observer = $wnd.ResizeObserver ? new $wnd.ResizeObserver(layout) : null;
+    if (observer) observer.observe(root);
+    layout();
+    if (simulated) return;
+    if (!doc.fullscreenEnabled || !root.requestFullscreen) return denied();
+    try {
+      root.requestFullscreen().then(function() {
+        if (root.galleryExit !== exit) {
+          if (!root.galleryExit && doc.fullscreenElement === root) return doc.exitFullscreen();
+          return;
         }
-      });
-      item.add(link);
-      initWidget(item);
-    }
+        changed();
+        if (nativeActive && orientation && orientation.lock && orientation.unlock) {
+          locking = true;
+          try { return orientation.lock("landscape")["catch"](layout); }
+          catch (ignored) { layout(); }
+        }
+      })["catch"]($entry(denied));
+    } catch (ignored) { denied(); }
+  }-*/;
+
+  private void fullscreenDenied() {
+    Snackbar.show(msg.fullscreenUnavailable(), Snackbar.DELAY, Snackbar.ERROR);
   }
 
   private final GalleryOptions settings = GalleryOptions.load();
+
+  private static native void fitOverlay(com.google.gwt.dom.client.Element stage) /*-{
+    if (stage.galleryFit) stage.galleryFit();
+  }-*/;
 
   private native void gestures(com.google.gwt.dom.client.Element img, String original,
       int maxZoom, int doubleZoom, int delay, int swipe, int moveDistance, int duration,
@@ -247,28 +292,41 @@ public final class GalleryViewer extends PageContent {
       animation.oncancel=finish;
     }
     stage.gallerySlide=settle;
-    stage.galleryRotate=function() {
-      if(busy) return;
-      stage.galleryAngle=((stage.galleryAngle||0)+90)%360;
-      stage.style.setProperty("--gallery-angle",stage.galleryAngle+"deg");
-      stage.classList.toggle("gallery-sideways",stage.galleryAngle%180!==0);
+    stage.galleryReset=function() {
+      $wnd.clearTimeout(timer);
+      timer=null;
       x=y=0;
+      scale=1;
+      dragging=false;
+      if (!busy) move(0);
       apply();
     };
+    function point(t) {
+      return panel.classList.contains("gallery-landscape") ?
+        {x:t.clientY,y:-t.clientX} : {x:t.clientX,y:t.clientY};
+    }
     var x=0, y=0, scale=1, sx, sy, ox, oy, base, dist, multi, moved, timer;
     function distance(t) {
       return Math.sqrt(Math.pow(t[0].clientX-t[1].clientX,2)+Math.pow(t[0].clientY-t[1].clientY,2));
     }
+    // The overlay follows the visible part of the contained image, not its black margins.
+    stage.galleryFit=function() {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      var ratio=img.naturalWidth/img.naturalHeight;
+      panel.style.setProperty("--photo-ratio",ratio);
+      panel.style.setProperty("--photo-zoom",scale);
+      panel.style.setProperty("--photo-x",x+"px");
+      panel.style.setProperty("--photo-y",y+"px");
+    };
     function apply() {
       scale = Math.min(maxZoom,Math.max(1,scale));
       var w=stage.clientWidth, h=stage.clientHeight;
-      var sideways=stage.classList.contains("gallery-sideways");
-      var iw=sideways?img.naturalHeight:img.naturalWidth;
-      var ih=sideways?img.naturalWidth:img.naturalHeight;
+      var iw=img.naturalWidth, ih=img.naturalHeight;
       var ratio=Math.min(w/(iw||w),h/(ih||h));
       var dx=Math.max(0,(ratio*iw*scale-w)/2);
       var dy=Math.max(0,(ratio*ih*scale-h)/2);
       x=Math.min(dx,Math.max(-dx,x)); y=Math.min(dy,Math.max(-dy,y));
+      stage.galleryFit();
       current.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
       if (scale>1 && original) {
         var large = new $wnd.Image();
@@ -282,7 +340,7 @@ public final class GalleryViewer extends PageContent {
       var t=e.touches;
       dragging=false;
       if(offset) move(0);
-      sx=t[0].clientX; sy=t[0].clientY; ox=x; oy=y; base=scale;
+      var start=point(t[0]); sx=start.x; sy=start.y; ox=x; oy=y; base=scale;
       multi=t.length>1; moved=false;
       if(multi) {
         $wnd.clearTimeout(timer);
@@ -295,7 +353,7 @@ public final class GalleryViewer extends PageContent {
       var t=e.touches;
       if(t.length>1) scale=base*distance(t)/dist;
       else if(!multi) {
-        var dx=t[0].clientX-sx, dy=t[0].clientY-sy;
+        var pos=point(t[0]), dx=pos.x-sx, dy=pos.y-sy;
         moved=moved || Math.abs(dx)+Math.abs(dy)>moveDistance;
         if(scale===1) {
           if(moved && Math.abs(dx)>Math.abs(dy)) dragging=true;
@@ -312,7 +370,7 @@ public final class GalleryViewer extends PageContent {
     stage.ontouchcancel=function(){multi=true; if(offset) settle(0);};
     stage.ontouchend=$entry(function(e) {
       if(busy || multi || e.touches.length || scale!==1) return;
-      var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+      var end=point(e.changedTouches[0]), dx=end.x-sx, dy=end.y-sy;
       var step=dx<0?1:-1;
       if(available(step) && Math.abs(dx)>swipe && Math.abs(dx)>Math.abs(dy)) {
         settle(step);
