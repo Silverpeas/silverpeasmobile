@@ -24,174 +24,27 @@
 
 package org.silverpeas.mobile.client.apps.notificationsbox;
 
-import com.google.gwt.core.client.GWT;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.AbstractNavigationEvent;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationEventHandler;
-import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationShowContentEvent;
-import org.silverpeas.mobile.client.apps.notificationsbox.events.app.*;
-import org.silverpeas.mobile.client.apps.notificationsbox.events.pages.NotificationsLoadedEvent;
-import org.silverpeas.mobile.client.apps.notificationsbox.events.pages.NotificationsSendedLoadedEvent;
+import org.silverpeas.mobile.client.apps.navigation.events.app.external.*;
 import org.silverpeas.mobile.client.apps.notificationsbox.pages.NotificationsBoxPage;
 import org.silverpeas.mobile.client.common.EventBus;
-import org.silverpeas.mobile.client.common.PushNotificationsManager;
-import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
-import org.silverpeas.mobile.client.common.network.rest.RestMethod;
-import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineBackground;
-import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
-import org.silverpeas.mobile.shared.StreamingList;
 import org.silverpeas.mobile.shared.dto.ContentsTypes;
-import org.silverpeas.mobile.shared.dto.notifications.NotificationReceivedDTO;
-import org.silverpeas.mobile.shared.dto.notifications.NotificationSendedDTO;
 
-public class NotificationsBoxApp extends App
-    implements NotificationsBoxAppEventHandler, NavigationEventHandler {
-
-  private ApplicationMessages msg;
-
+public class NotificationsBoxApp extends App implements NavigationEventHandler {
   public NotificationsBoxApp() {
-    super();
-    msg = GWT.create(ApplicationMessages.class);
-    EventBus.getInstance().addHandler(AbstractNotificationsBoxAppEvent.TYPE, this);
     EventBus.getInstance().addHandler(AbstractNavigationEvent.TYPE, this);
   }
 
-  public void start() {
-    // no "super.start(lauchingPage);" this apps is used in another apps
-  }
+  @Override public void start() {}
+  @Override public void stop() {}
+  @Override public void appInstanceChanged(NavigationAppInstanceChangedEvent event) {}
 
-  @Override
-  public void stop() {
-    // never stop
-  }
-
-  @Override
-  public void appInstanceChanged(final NavigationAppInstanceChangedEvent event) {
-
-  }
-
-  @Override
-  public void loadNotifications(final NotificationsLoadEvent event) {
-    loadNotifications(event,0);
-  }
-
-  private void loadNotifications(NotificationsLoadEvent event, int nbCall) {
-    RestMethodCallbackOnlineBackground action =
-        new RestMethodCallbackOnlineBackground<StreamingList<NotificationReceivedDTO>>() {
-          @Override
-          public void attempt() {
-            super.attempt();
-            ServicesLocator.getServiceNotifications().getUserNotifications(nbCall, this);
-          }
-
-          @Override
-          public void onSuccess(final RestMethod method,
-              final StreamingList<NotificationReceivedDTO> notificationReceivedDTOS) {
-            super.onSuccess(method, notificationReceivedDTOS);
-            EventBus.getInstance()
-                .fireEvent(new NotificationsLoadedEvent(notificationReceivedDTOS));
-            if (notificationReceivedDTOS.getMoreElement()) {
-              loadNotifications(event, nbCall+1);
-            }
-          }
-        };
-    action.attempt();
-  }
-
-  @Override
-  public void readenNotification(final NotificationReadenEvent event) {
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-      @Override
-      public void attempt() {
-        super.attempt();
-        ServicesLocator.getServiceNotifications().markAsReaden(event.getData().getIdNotif(), this);
-      }
-      @Override
-      public void onSuccess(final RestMethod method, final Void unused) {
-        super.onSuccess(method, unused);
-        PushNotificationsManager.refresh();
-      }
-    };
-    action.attempt();
-  }
-
-  @Override
-  public void deleteNotifications(final DeleteNotificationsEvent event) {
-
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-      @Override
-      public void attempt() {
-        super.attempt();
-        ServicesLocator.getServiceNotifications().delete(event.getSelection(), this);
-      }
-
-      @Override
-      public void onSuccess(final RestMethod method, final Void unused) {
-        super.onSuccess(method, unused);
-        PushNotificationsManager.refresh();
-        if (event.getSelection().get(0).getClassName().equals(NotificationSendedDTO.class.getSimpleName())) {
-          loadNotificationsSended(new NotificationsSendedLoadEvent(), 0);
-        } else {
-          loadNotifications(new NotificationsLoadEvent(), 0);
-        }
-      }
-    };
-    action.attempt();
-  }
-
-  @Override
-  public void markAsReadNotifications(final MarkAsReadNotificationsEvent event) {
-    RestMethodCallbackOnlineOnly action = new RestMethodCallbackOnlineOnly<Void>() {
-      @Override
-      public void attempt() {
-        super.attempt();
-        ServicesLocator.getServiceNotifications().markAsRead(event.getSelection(), this);
-      }
-
-      @Override
-      public void onSuccess(final RestMethod method, final Void unused) {
-        super.onSuccess(method, unused);
-        PushNotificationsManager.refresh();
-        loadNotifications(new NotificationsLoadEvent(), 0);
-      }
-    };
-    action.attempt();
-  }
-
-  @Override
-  public void loadNotificationsSended(
-      final NotificationsSendedLoadEvent notificationsSendedLoadEvent) {
-    loadNotificationsSended(notificationsSendedLoadEvent, 0);
-  }
-
-  private void loadNotificationsSended(NotificationsSendedLoadEvent event, int nbCall) {
-    RestMethodCallbackOnlineOnly action =
-        new RestMethodCallbackOnlineOnly<StreamingList<NotificationSendedDTO>>() {
-          @Override
-          public void attempt() {
-            super.attempt();
-            ServicesLocator.getServiceNotifications().getUserSendedNotifications(nbCall, this);
-          }
-
-          @Override
-          public void onSuccess(final RestMethod method,
-              final StreamingList<NotificationSendedDTO> notificationSendedDTOS) {
-            super.onSuccess(method, notificationSendedDTOS);
-            EventBus.getInstance()
-                .fireEvent(new NotificationsSendedLoadedEvent(notificationSendedDTOS));
-          }
-        };
-    action.attempt();
-  }
-
-  @Override
-  public void showContent(final NavigationShowContentEvent event) {
-    if (event.getContent().getType().equals(ContentsTypes.NotificationsBox.toString())) {
+  @Override public void showContent(NavigationShowContentEvent event) {
+    if (ContentsTypes.NotificationsBox.name().equals(event.getContent().getType())) {
       NotificationsBoxPage page = new NotificationsBoxPage();
       setMainPage(page);
       page.show();
+      page.load();
     }
   }
 }

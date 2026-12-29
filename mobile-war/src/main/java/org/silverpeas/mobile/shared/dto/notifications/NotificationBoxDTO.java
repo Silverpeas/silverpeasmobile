@@ -58,7 +58,7 @@ public class NotificationBoxDTO extends BaseDTO {
 
   public Object toJSON() {
     JsPropertyMap<Object> json = JsPropertyMap.of();
-    json.set("idNotif", idNotif);
+    json.set("idNotif", (double) idNotif);
     json.set("sended", Boolean.valueOf(sended));
     return json;
   }

@@ -32,6 +32,7 @@ import jakarta.ws.rs.core.MediaType;
 import org.silverpeas.components.kmelia.model.TopicDetail;
 import org.silverpeas.components.kmelia.service.KmeliaService;
 import org.silverpeas.core.admin.ProfiledObjectId;
+import org.silverpeas.core.admin.PaginationPage;
 import org.silverpeas.core.admin.component.model.ComponentInst;
 import org.silverpeas.core.admin.service.AdminException;
 import org.silverpeas.core.admin.service.Administration;
@@ -82,6 +83,90 @@ public class ServiceNotifications extends AbstractRestWebService {
 
   @Context
   HttpServletRequest request;
+
+  // Combine the unread count with the page. Silvermail stores only the reception day.
+  @GET
+  @Path("box/{folder}/{page}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public Map<String, Object> mailbox(@PathParam("folder") String folder,
+      @PathParam("page") int page) throws NotificationException {
+    String owner = getUser().getId();
+    int size = getSettings().getInteger("notifications.box.page.size", 25);
+    if (size <= 0) size = 25;
+    if (page < 1 || (long) page * size > Integer.MAX_VALUE) throw new BadRequestException();
+    List<Map<String, Object>> rows = new ArrayList<>();
+    long total;
+    if ("received".equals(folder)) {
+      var messages = SILVERMAILPersistence.getMessageOfFolder(owner, "INBOX",
+          new PaginationPage(page, size), SilvermailCriteria.QUERY_ORDER_BY.RECEPTION_DATE_DESC);
+      total = messages.originalListSize();
+      SimpleDateFormat day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+      for (var m : messages) {
+        var row = entry(m.getId(), m.getDate(), m.getSubject(), m.getBody(), m.getSource(),
+            m.getUrl(), m.getSenderName(), m.getReaden() > 0);
+        row.put("day", day.format(m.getDate()));
+        rows.add(row);
+      }
+    } else if ("sent".equals(folder)) {
+      // The sent-message service has no paginated overload.
+      var sent = new ArrayList<>(SentNotificationInterface.get().getAllNotifByUser(owner));
+      sent.sort(Comparator.comparing(SentNotificationDetail::getNotifDate).reversed());
+      total = sent.size();
+      for (int i = (page - 1) * size; i < Math.min(total, page * size); i++) {
+        var m = sent.get(i);
+        rows.add(entry(m.getNotifId(), m.getNotifDate(), m.getTitle(), m.getBody(),
+            m.getSource(), m.getLink(), getUser().getDisplayedName(), true));
+      }
+    } else {
+      throw new BadRequestException();
+    }
+    return Map.of("items", rows, "more", page * size < total, "unread",
+        SILVERMAILPersistence.countNotReadMessagesOfFolder(owner, "INBOX"));
+  }
+
+  private Map<String, Object> entry(long id, Date date, String title, String body,
+      String source, String link, String author, boolean read) {
+    Map<String, Object> item = new HashMap<>();
+    item.put("id", id);
+    item.put("time", date.getTime());
+    item.put("title", plainText(title));
+    item.put("body", plainText(body));
+    item.put("source", plainText(source));
+    item.put("link", link);
+    item.put("author", author);
+    item.put("read", read);
+    return item;
+  }
+
+  static String plainText(String value) {
+    if (value == null || value.isBlank()) return "";
+    var body = org.jsoup.Jsoup.parseBodyFragment(value).body();
+    body.select("script,style").remove();
+    body.select("p,div,li,tr").after("\n");
+    return body.wholeText().replaceAll("[ \\t]+\\n", "\n").replaceAll("\\n{3,}", "\n\n").strip();
+  }
+
+  @GET
+  @Path("recipients/{id}")
+  @Produces(MediaType.APPLICATION_JSON)
+  public List<String> recipients(@PathParam("id") int id) throws NotificationException {
+    var sent = SentNotificationInterface.get().getNotification(getUser().getId(), id);
+    List<String> names = new ArrayList<>();
+    if (sent.getUsers() != null) {
+      for (String userId : sent.getUsers()) {
+        UserDetail user = organizationController.getUserDetail(userId);
+        if (user != null) names.add(user.getDisplayedName());
+      }
+    }
+    return names;
+  }
+
+  @PUT
+  @Path("read-all")
+  @Consumes(MediaType.APPLICATION_JSON)
+  public void readAll() {
+    SILVERMAILPersistence.markAllMessagesAsRead(getUser().getId());
+  }
 
   @GET
   @Produces(MediaType.APPLICATION_JSON)
@@ -333,12 +418,13 @@ public class ServiceNotifications extends AbstractRestWebService {
   @Consumes(MediaType.APPLICATION_JSON)
   @Path("")
   public void delete(List<NotificationBoxDTO> selection) {
+    if (selection == null || selection.isEmpty()) throw new BadRequestException();
     if (selection.get(0).isSended()) {
       for (NotificationBoxDTO dto : selection) {
         try {
           SentNotificationInterface.get().deleteNotif(getUser().getId(), (int) dto.getIdNotif());
         } catch (NotificationException e) {
-          SilverLogger.getLogger(this).error(e);
+          throw new InternalServerErrorException(e);
         }
       }
     } else {

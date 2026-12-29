@@ -27,10 +27,47 @@ package org.silverpeas.mobile.client.apps.notificationsbox.resources;
 import com.google.gwt.i18n.client.Messages;
 
 public interface NotificationsMessages extends Messages {
-
   String delete();
   String markAsRead();
-
+  String readOne();
   String deleteConfirmation();
-
+  String deleteOne();
+  String readAll();
+  String confirmAll();
+  String cancel();
+  String select();
+  String all();
+  String loaded();
+  String selected(int value);
+  String one();
+  String count(int value);
+  String search();
+  String filters();
+  String status();
+  String any();
+  String read();
+  String unread();
+  String application();
+  String apps();
+  String reset();
+  String results(int value);
+  String result();
+  String empty();
+  String emptySent();
+  String noMatch();
+  String more();
+  String today();
+  String yesterday();
+  String locale();
+  String detail();
+  String message();
+  String open();
+  String recipients();
+  String noSubject();
+  String sender();
+  String sentByMe();
+  String deleted();
+  String done();
+  String loading();
+  String retry();
 }

@@ -30,6 +30,7 @@ import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.StreamingList;
+import org.silverpeas.mobile.shared.dto.notifications.MailboxPage;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationBoxDTO;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationReceivedDTO;
@@ -46,6 +47,41 @@ import java.util.List;
 public class ServiceNotifications extends AbstractService {
 
   private static final String PATH = "/silverpeas/services/mobile/notification";
+
+  private static final String INBOX = "/silverpeas/services/usernotifications/inbox";
+
+  public void mailbox(boolean sent, int page, RestCallback<MailboxPage> callback) {
+    get(PATH + "/box/" + (sent ? "sent/" : "received/") + page, result -> {
+      JsPropertyMap<Object> json = Js.cast(result);
+      MailboxPage data = new MailboxPage();
+      data.more = Boolean.TRUE.equals(json.get("more"));
+      data.unread = (int) Js.asDouble(json.get("unread"));
+      data.items.addAll(mapArray(json.get("items"), item -> new MailboxPage.Message(item, sent)));
+      return data;
+    }, callback);
+  }
+
+  public void recipients(long id, RestCallback<String> callback) {
+    get(PATH + "/recipients/" + id, result -> {
+      JsArray<String> names = Js.cast(result);
+      return names.join(", ");
+    }, callback);
+  }
+
+  public void readAll(RestCallback<Void> callback) {
+    put(PATH + "/read-all", null, result -> null, callback);
+  }
+
+  public void updateInbox(List<MailboxPage.Message> items, boolean remove, RestCallback<Void> callback) {
+    JsArray<Object> ids = new JsArray<>();
+    for (MailboxPage.Message item : items) {
+      JsPropertyMap<Object> entry = JsPropertyMap.of();
+      entry.set("id", (double) item.getIdNotif());
+      ids.push(entry);
+    }
+    if (remove) delete(INBOX, Global.JSON.stringify(ids), result -> null, callback);
+    else put(INBOX, Global.JSON.stringify(ids), result -> null, callback);
+  }
 
   /**
    * Retrieves allowed users and groups for a given component and content.
