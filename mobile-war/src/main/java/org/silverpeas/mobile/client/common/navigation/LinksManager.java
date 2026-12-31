@@ -49,7 +49,7 @@ public class LinksManager {
       "/RquestionReply/(questionReply[0-9]+)/searchResult[?]Type=Question&Id=([0-9]+)$");
 
   private static final RegExp CONTRIBUTION_PERMALINK = RegExp.compile(
-      "^(?:https?://[^/]+)?/silverpeas/Contribution/([A-Za-z0-9+]+={0,2})(?:[?#].*)?$");
+      "^/Contribution/([A-Za-z0-9+]+={0,2})(?:[?#].*)?$");
 
   private static Boolean iosShowIframe = Boolean.parseBoolean(ResourcesManager.getParam("ios.link.open.in.iframe"));
 
@@ -150,7 +150,7 @@ public class LinksManager {
   }
 
   private static String calendarOccurrencePermalink(String url) {
-    MatchResult match = CONTRIBUTION_PERMALINK.exec(url);
+    MatchResult match = CONTRIBUTION_PERMALINK.exec(ApplicationContext.relativePath(url));
     if (match == null) {
       return null;
     }

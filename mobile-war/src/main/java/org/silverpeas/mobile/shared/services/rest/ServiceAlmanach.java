@@ -27,6 +27,7 @@ package org.silverpeas.mobile.shared.services.rest;
 import elemental2.core.Global;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.almanach.CalendarDTO;
 import org.silverpeas.mobile.shared.dto.almanach.CalendarEventAttendeeDTO;
@@ -42,7 +43,7 @@ import java.util.List;
 public class ServiceAlmanach extends AbstractService {
 
   protected String basePath() {
-    return "/silverpeas/services/almanach";
+    return ApplicationContext.path() + "/services/almanach";
   }
 
   /**

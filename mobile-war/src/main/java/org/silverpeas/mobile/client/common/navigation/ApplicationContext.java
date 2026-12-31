@@ -57,6 +57,15 @@ public final class ApplicationContext {
         url.startsWith(prefix + "?") || url.startsWith(prefix + "#");
   }
 
+  static String relativePath(String url, String origin, String context) {
+    String path = hasPrefix(url, origin) ? url.substring(origin.length()) : url;
+    return hasPrefix(path, context) ? path.substring(context.length()) : path;
+  }
+
+  static String relativePath(String url) {
+    return relativePath(url, origin(), path());
+  }
+
   static boolean contains(String url) {
     return (url.startsWith("/") && !url.startsWith("//")) || hasPrefix(url, origin() + path());
   }

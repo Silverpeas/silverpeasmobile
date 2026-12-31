@@ -38,13 +38,14 @@ import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.ListBox;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
 import org.silverpeas.mobile.client.resources.ApplicationMessages;
 
 /** Read-only weather forecasts for the cities configured in Aurora. */
 final class AuroraWeather extends FlowPanel {
 
-  private static final String ICON_PATH = "/silverpeas/look/jsp/imgDesign/meteo/meteo_";
+  private static final String ICON_PATH = ApplicationContext.path() + "/look/jsp/imgDesign/meteo/meteo_";
   private final ListBox cities = new ListBox();
   private final Label status = new Label();
   private final FlowPanel forecasts = new FlowPanel();

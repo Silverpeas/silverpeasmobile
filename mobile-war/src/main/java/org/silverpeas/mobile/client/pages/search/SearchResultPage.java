@@ -59,6 +59,7 @@ public class SearchResultPage extends PageContent {
   private final SearchModel model = new SearchModel();
   private final List<SearchModel.Hit> visible = new ArrayList<>();
   private String query = "", category = "";
+  private String spaceId = "", axisValues = "";
   private int scrollTop, generation;
   private final int batch = SearchModel.positive(ResourcesManager.getParam("search.batch.size"),
       SearchDefaults.INSTANCE.batchSize());
@@ -103,9 +104,11 @@ public class SearchResultPage extends PageContent {
   }
 
   public void open(String text, String spaceId, String axisValues) {
+    this.spaceId = spaceId;
+    this.axisValues = axisValues;
     input.setText(text);
     show();
-    search(spaceId, axisValues);
+    search();
   }
 
   private void resetView() {
@@ -193,10 +196,6 @@ public class SearchResultPage extends PageContent {
   }
 
   private void search() {
-    search("", "");
-  }
-
-  private void search(String spaceId, String axisValues) {
     boolean scoped = !spaceId.isEmpty() || !axisValues.isEmpty();
     String text = input.getText().trim();
     if (text.isEmpty() && axisValues.isEmpty()) {

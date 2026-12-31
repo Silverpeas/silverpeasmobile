@@ -27,6 +27,7 @@ package org.silverpeas.mobile.shared.services.rest;
 import elemental2.core.Global;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.faq.CategoryDTO;
 import org.silverpeas.mobile.shared.dto.faq.QuestionDTO;
@@ -39,7 +40,7 @@ import java.util.List;
  */
 public class ServiceFaq extends AbstractService {
 
-    private static final String PATH = "/silverpeas/services/mobile/faq";
+    private static final String PATH = ApplicationContext.path() + "/services/mobile/faq";
 
     public void getAllQuestions(String appId, RestCallback<List<QuestionDTO>> callback) {
         String url = PATH + "/" + encode(appId) + "/question/all";

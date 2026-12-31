@@ -115,6 +115,7 @@ public class ServiceSearch extends AbstractRestWebService {
     if (q.getWhereToSearch().isEmpty()) {
       return List.of();
     }
+    String language = getUser().getUserPreferences().getLanguage();
     for (SearchResult result : SearchService.get().search(q)) {
 
       if (result.getType().equals(ContentsTypes.Photo.toString()) ||
@@ -128,7 +129,7 @@ public class ServiceSearch extends AbstractRestWebService {
           result.getType().equals(ContentsTypes.QuestionContainer.toString()) ||
           result.getType().equals(ContentsTypes.Component.toString()) ||
           result.getType().equals(ContentsTypes.Space.toString())) {
-        String title = result.getName(getUser().getUserPreferences().getLanguage());
+        String title = result.getName(language);
         if (title != null && title.contains("wysiwyg") == false) {
           ResultDTO entry = new ResultDTO();
 
@@ -149,6 +150,14 @@ public class ServiceSearch extends AbstractRestWebService {
           }
           entry.setId(result.getId());
           entry.setTitle(title);
+          entry.setDescription(result.getDescription(language));
+          entry.setThumbnailURL(result.getThumbnailURL());
+          if (result.getCreationLocalDate() != null) {
+            entry.setCreationDate(result.getCreationLocalDate().toString());
+          }
+          if (result.getLastUpdateLocalDate() != null) {
+            entry.setUpdateDate(result.getLastUpdateLocalDate().toString());
+          }
           if (result.getType().equals(ContentsTypes.Component.name())) {
             entry.setComponentId(result.getId());
           } else {

@@ -38,7 +38,9 @@ self.addEventListener('notificationclick', event => {
 
 // Only application files are shared between users. Account data is handled
 // by offline.js; a worker cannot infer a user's identity from a GET URL.
-const shellPath = '/silverpeas/spmobile/spmobil.jsp';
+const mobilePath = new URL(self.registration.scope).pathname;
+const auroraPath = new URL('../services/aurora/homepages/', self.registration.scope).pathname;
+const shellPath = mobilePath + 'spmobil.jsp';
 const shellKey = shellPath + '?offlineShell=true';
 const staticPrefix = 'spmobile-shell-v2-';
 const cacheName = () => staticPrefix + OFFLINE_VERSION + '-' +
@@ -46,9 +48,9 @@ const cacheName = () => staticPrefix + OFFLINE_VERSION + '-' +
 
 function staticFile(url) {
   return url.origin === self.location.origin &&
-      url.pathname.startsWith('/silverpeas/spmobile/') &&
+      url.pathname.startsWith(mobilePath) &&
       (/\.(js|css|gif|png|svg|jpe?g|woff2?|ttf)$/i.test(url.pathname) ||
-       url.pathname === '/silverpeas/spmobile/manifest.json') &&
+       url.pathname === mobilePath + 'manifest.json') &&
       !url.pathname.endsWith('/app-sw.js');
 }
 
@@ -89,7 +91,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   // Aurora homepages are specific to the current user and their groups.
-  if (url.pathname.startsWith('/silverpeas/services/aurora/homepages/')) return;
+  if (url.pathname.startsWith(auroraPath)) return;
   const entry = request.mode === 'navigate' && url.origin === self.location.origin &&
       url.pathname === shellPath;
   if (!entry && !staticFile(url)) return;

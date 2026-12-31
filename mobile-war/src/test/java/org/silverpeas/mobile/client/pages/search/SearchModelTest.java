@@ -63,6 +63,15 @@ class SearchModelTest {
     assertTrue(model.hits.isEmpty());
   }
 
+  @Test void widgetResultsRespectTheInclusiveCreationDateFilter() {
+    ResultDTO row = new ResultDTO();
+    row.setCreationDate("2026-12-30");
+    row.setUpdateDate("2026-12-31");
+    var hit = new SearchModel.Hit(null, row, "kmelia1", "WA1");
+    assertTrue(model.matches(hit, "", "", "2026-12-30"));
+    assertFalse(model.matches(hit, "", "", "2026-12-31"));
+  }
+
   @Test void invalidSettingsFallBack() {
     assertEquals(25, SearchModel.positive("0", 25));
     assertEquals(25, SearchModel.positive("none", 25));

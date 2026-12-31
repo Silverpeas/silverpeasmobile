@@ -51,6 +51,7 @@ import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.ListBox;
 import com.google.gwt.user.client.ui.TextBox;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.pages.search.SearchResultPage;
 import org.silverpeas.mobile.client.common.navigation.LinksManager;
 import org.silverpeas.mobile.client.common.network.SpMobileRequestBuilder;
@@ -63,7 +64,7 @@ import java.util.List;
 /** Displays the published Aurora fragments returned for the authenticated user. */
 public class AuroraHomepageContent extends FlowPanel {
 
-  private static final String SERVICE_PATH = "/silverpeas/services/aurora/homepages/";
+  private static final String SERVICE_PATH = ApplicationContext.path() + "/services/aurora/homepages/";
   private Request request;
 
   public AuroraHomepageContent() {
@@ -296,7 +297,7 @@ public class AuroraHomepageContent extends FlowPanel {
   }
 
   private static void loadSearchAxes(String spaceId, FlowPanel filters, List<ListBox> axes) {
-    String url = "/silverpeas/services/pdc/filter/used";
+    String url = ApplicationContext.path() + "/services/pdc/filter/used";
     if (!spaceId.isEmpty()) {
       url += "?workspaceId=" + URL.encodeQueryString(spaceId);
     }

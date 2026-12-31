@@ -32,6 +32,17 @@ class ApplicationContextTest {
   private static final String ORIGIN = "https://mobile.example.org:18445";
 
   @Test
+  void normalizesContributionLinksOnlyWithinThePublicContext() {
+    String link = "/Contribution/QUJD==?view=1";
+    for (String context : new String[]{"", "/silverpeas", "/proxy/intranet"}) {
+      assertEquals(link, ApplicationContext.relativePath(ORIGIN + context + link, ORIGIN, context));
+      assertEquals(link, ApplicationContext.relativePath(context + link, ORIGIN, context));
+      assertEquals(link, ApplicationContext.relativePath(link, ORIGIN, context));
+    }
+    assertEquals("/portal2" + link, ApplicationContext.relativePath("/portal2" + link, ORIGIN, "/portal"));
+  }
+
+  @Test
   void detectsPublicContext() {
     assertEquals("", ApplicationContext.pathOf("/spmobile/spmobil.jsp"));
     assertEquals("/silverpeas", ApplicationContext.pathOf("/silverpeas/spmobile/"));

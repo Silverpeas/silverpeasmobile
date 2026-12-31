@@ -47,6 +47,11 @@ public class ResultDTO implements Serializable{
 
 
 
+  public void setCreationDate(String value) { this.creationDate = value; }
+  public void setUpdateDate(String value) { this.updateDate = value; }
+  public void setDescription(String value) { this.description = value; }
+  public void setThumbnailURL(String value) { this.thumbnailURL = value; }
+
   public String getTitle() {
     return title;
   }

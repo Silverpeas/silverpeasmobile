@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  const scope = '/silverpeas/spmobile/';
+  const scope = new URL('./', document.currentScript.src).pathname;
+  const context = scope.slice(0, -'/spmobile/'.length);
   const enabled = String(window.params['push.notification.enabled']).toLowerCase() === 'true';
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -25,7 +26,7 @@
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 18000);
     try {
-      const response = await fetch('/silverpeas/services/mobile/navigation/webpush', {
+      const response = await fetch(context + '/services/mobile/navigation/webpush', {
         method:'POST', headers, cache:'no-store', credentials:'same-origin', signal:controller.signal,
         body: JSON.stringify({action,...data})
       });
@@ -220,12 +221,13 @@
           const link = new URL(data.url,location.origin);
           // A local development domain may advertise localhost instead of the phone's origin.
           // Only resolve numeric publication IDs, always through the authenticated mobile API.
-          const publication = link.pathname.match(/^\/silverpeas\/Publication\/(\d+)\/?$/);
+          const publication = link.pathname.startsWith(context + '/')
+              && link.pathname.slice(context.length).match(/^\/Publication\/(\d+)\/?$/);
           if (publication && (link.origin === location.origin || link.hostname === 'localhost')) {
             const headers = {};
             const session = localStorage.getItem('X-Silverpeas-Session');
             if (session) headers['X-Silverpeas-Session'] = session;
-            const response = await fetch('/silverpeas/services/mobile/navigation/app/null/' +
+            const response = await fetch(context + '/services/mobile/navigation/app/null/' +
               publication[1] + '/Publication/', {headers, credentials:'same-origin'});
             if (!response.ok) throw Error('Publication unavailable');
             const app = await response.json();
@@ -240,7 +242,7 @@
             location.replace(target.href);
             return;
           }
-          if (link.origin === location.origin && link.pathname.startsWith('/silverpeas/')) {
+          if (link.origin === location.origin && link.pathname.startsWith(context + '/')) {
             location.assign(link.href);
             return;
           }

@@ -26,6 +26,7 @@ package org.silverpeas.mobile.shared.services.rest;
 
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.network.rest.RestCallback;
 import org.silverpeas.mobile.shared.dto.DetailUserDTO;
 import org.silverpeas.mobile.shared.dto.HomePageDTO;
@@ -41,7 +42,7 @@ import java.util.List;
  */
 public class ServiceNavigation extends AbstractService {
 
-  private static final String PATH = "/silverpeas/services/mobile/navigation";
+  private static final String PATH = ApplicationContext.path() + "/services/mobile/navigation";
 
   /**
    * Retrieves a space by its ID.
