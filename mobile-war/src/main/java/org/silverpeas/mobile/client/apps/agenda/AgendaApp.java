@@ -116,9 +116,8 @@ public class AgendaApp extends App implements AgendaAppEventHandler, NavigationE
           if (source != null && !source.isVisible()) return;
           AgendaApp.this.calendars = calendars;
           if (source != null && requestedEvent != null) {
-            Date start = new Date();
-            Date end = new Date(start.getTime());
-            CalendarUtil.addDaysToDate(start, -1);
+            Date end = new Date();
+            Date start = AgendaPage.startOfWeek(end);
             CalendarUtil.addDaysToDate(end, 29);
             loadCalendarEvents(new CalendarLoadEvent(start, end), items -> {
               if (!source.isVisible()) return;

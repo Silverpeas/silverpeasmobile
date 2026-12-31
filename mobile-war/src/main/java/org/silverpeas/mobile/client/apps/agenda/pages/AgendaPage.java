@@ -151,6 +151,10 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
     return copy;
   }
 
+  public static Date startOfWeek(Date day) {
+    return plus(day, -weekday(day));
+  }
+
   private static int weekday(Date day) {
     return (day.getDay() + 6) % 7;
   }
@@ -186,7 +190,7 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
     first = plus(selected, 1 - selected.getDate());
     limit = new Date(first.getTime());
     CalendarUtil.addMonthsToDate(limit, 1);
-    gridStart = plus(first, -weekday(first));
+    gridStart = startOfWeek(first);
     gridEnd = plus(limit, (7 - weekday(limit)) % 7);
     byDay.clear();
     loading = true;
@@ -220,6 +224,10 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
       entries.sort((a, b) -> a.start.compareTo(b.start));
     }
     render();
+    if (!actionsInstalled) {
+      installActions();
+      actionsInstalled = true;
+    }
     if (requestedEvent != null && isVisible()) {
       String id = requestedEvent;
       requestedEvent = null;
@@ -232,10 +240,6 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
           return;
         }
       }
-    }
-    if (!actionsInstalled) {
-      installActions();
-      actionsInstalled = true;
     }
   }
 
@@ -288,7 +292,7 @@ public class AgendaPage extends PageContent implements AgendaPagesEventHandler {
       empty = events.getWidgetCount() == 0;
     } else {
       for (String name : days) grid.add(new Label(name.substring(0, 1)));
-      Date start = view == View.WEEK ? plus(selected, -weekday(selected)) : gridStart;
+      Date start = view == View.WEEK ? startOfWeek(selected) : gridStart;
       Date end = view == View.WEEK ? plus(start, 7) : gridEnd;
       for (Date day = start; day.before(end); day = plus(day, 1)) addDay(day);
       List<Occurrence> items = entries(selected);
