@@ -286,7 +286,7 @@ public class FormOnlineEditPage extends PageContent implements UserSelectionComp
   public void onFormSaved(final FormSavedEvent formSavedEvent) {
     stopAllFields();
     Notification.activityStop();
-    Snackbar.show(msg.saved(), Snackbar.DELAY, Snackbar.INFO);
+    Snackbar.show(msg.saved(), Snackbar.DELAY, Snackbar.SUCCESS);
     back();
   }
 
@@ -310,7 +310,7 @@ public class FormOnlineEditPage extends PageContent implements UserSelectionComp
       if (f.isMandatory()) {
         if (f.getType().equalsIgnoreCase("file")) {
           if (f.getValueId() == null || f.getValueId().isEmpty()) {
-            if (f.getObjectValue() == null) {
+            if (!FormsHelper.hasFile(f.getObjectValue())) {
               errors.add(f.getLabel());
             }
           }
@@ -338,7 +338,6 @@ public class FormOnlineEditPage extends PageContent implements UserSelectionComp
       }
       Snackbar.showWithCloseButton(message, Snackbar.WARNING);
     } else {
-      Notification.activityStart();
       FormSaveEvent ev = new FormSaveEvent();
       ev.setData(data);
       EventBus.getInstance().fireEvent(ev);

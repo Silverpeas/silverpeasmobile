@@ -560,11 +560,10 @@
       data.append('componentId', componentId);
       data.append(createPublication ? 'folderId' : 'publicationId', locationId);
       data.append('upload_file0', await pdf(pages), filename() + '.pdf');
-      const response = await fetch(url, {method: 'POST', body: data, redirect: 'error',
-        headers: {'X-Silverpeas-Session': token}});
-      if (response.status === 413) return t.size;
-      if ([400, 403, 415].includes(response.status)) return t.refused;
-      if (response.status !== 200 || /text\/html/i.test(response.headers.get('Content-Type'))) return t.error;
+      const sent = await new Promise(resolve => window.spTransfer.send({
+        url, data, session:token, success:createPublication ? 'created' : 'added', done:resolve
+      }));
+      if (!sent) return '';
       close();
       saved();
     }

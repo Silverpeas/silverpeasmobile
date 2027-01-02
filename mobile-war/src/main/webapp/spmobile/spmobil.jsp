@@ -147,6 +147,17 @@
         "org.silverpeas.util.comment.Comment").getBoolean("AdminAllowedToUpdate", true)));
 
     mapConfig.remove("push.notification.contact");
+    // Discard obsolete mobile antivirus settings on upgraded installations.
+    mapConfig.keySet().removeIf(key -> key.startsWith("antivirus."));
+    mapConfig.put("upload.maximum", String.valueOf(
+        org.silverpeas.core.util.file.FileRepositoryManager.getUploadMaximumFileSize()));
+    java.util.Properties transferDefaults = new java.util.Properties();
+    try (java.io.InputStream in = application.getResourceAsStream("/WEB-INF/classes/TransferDefaults.properties")) {
+      transferDefaults.load(in);
+    }
+    for (String key : transferDefaults.stringPropertyNames()) {
+      mapConfig.put("transfer." + key, transferDefaults.getProperty(key));
+    }
     String reportRecipient = mapConfig.remove("error.report.email");
     if (reportRecipient == null || reportRecipient.isBlank()) {
       mapConfig.put("error.report.enabled", "false");
@@ -245,7 +256,9 @@
   <script src="ticket-share.js"></script>
   <script src="spmobile-viewer.js"></script>
   <script src="app-qr.js"></script>
-  <script src="document-scan.js?v=4"></script>
+  <link rel="stylesheet" href="file-transfer.css?v=<%=mobileVersion%>">
+  <script src="file-transfer.js?v=<%=mobileVersion%>"></script>
+  <script src="document-scan.js?v=<%=mobileVersion%>"></script>
   <link rel="stylesheet" href="config.css">
   <link rel="stylesheet" href="document-scan.css?v=4">
   <script type="text/javascript" src="<%=appUrl%>/spmobile/spmobile.nocache.js"></script>

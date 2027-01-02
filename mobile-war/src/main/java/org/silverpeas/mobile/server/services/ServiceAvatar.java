@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.server.services;
 
+import jakarta.inject.Inject;
+import org.silverpeas.mobile.server.helpers.UploadPolicy;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.WebApplicationException;
@@ -47,6 +49,8 @@ import java.util.List;
 @Authorized
 @Path(ServiceAvatar.PATH)
 public class ServiceAvatar extends AbstractRestWebService {
+  @Inject
+  private UploadPolicy uploadPolicy;
 
   static final String PATH = "mobile/avatar";
 
@@ -60,32 +64,33 @@ public class ServiceAvatar extends AbstractRestWebService {
     }
 
     // Process the uploaded items
-    List<FileItem> parameters =  getHttpRequest().getFileItems();
+    List<FileItem> parameters = uploadPolicy.checkedItems(getHttpRequest());
     FileItem file = FileUploadUtil.getFile(parameters, "upload_file0");
+    if (file == null || !StringUtil.isDefined(file.getFileName())) {
+      throw new WebApplicationException(Response.Status.BAD_REQUEST);
+    }
     ImageProfil img = new ImageProfil(user.getAvatarFileName());
 
-    if (file != null && StringUtil.isDefined(file.getFileName())) {// Create or Update
-      // extension
-      String extension = FileRepositoryManager.getFileExtension(file.getFileName());
-      if (extension != null && extension.equalsIgnoreCase("jpeg")) {
-        extension = "jpg";
-      }
-
-      if (!"gif".equalsIgnoreCase(extension) && !"jpg".equalsIgnoreCase(extension) && !"png".
-          equalsIgnoreCase(extension)) {
-        throw new WebApplicationException(Response.Status.UNSUPPORTED_MEDIA_TYPE);
-      }
-      try (InputStream fis = file.getInputStream()) {
-        img.saveImage(fis);
-
-        String avatar = DataURLHelper.convertAvatarToUrlData(user.getAvatarFileName(), getSettings().getString("big.avatar.size", "40x"));
-
-        getHttpServletResponse().addHeader("avatar", avatar);
-      } catch (Exception e) {
-        throw new WebApplicationException(Response.Status.INTERNAL_SERVER_ERROR);
-      }
+    // extension
+    String extension = FileRepositoryManager.getFileExtension(file.getFileName());
+    if (extension != null && extension.equalsIgnoreCase("jpeg")) {
+      extension = "jpg";
     }
-}
+
+    if (!"gif".equalsIgnoreCase(extension) && !"jpg".equalsIgnoreCase(extension) && !"png".
+        equalsIgnoreCase(extension)) {
+      throw new WebApplicationException(Response.Status.UNSUPPORTED_MEDIA_TYPE);
+    }
+    try (InputStream fis = file.getInputStream()) {
+      img.saveImage(fis);
+
+      String avatar = DataURLHelper.convertAvatarToUrlData(user.getAvatarFileName(), getSettings().getString("big.avatar.size", "40x"));
+
+      getHttpServletResponse().addHeader("avatar", avatar);
+    } catch (Exception e) {
+      throw new WebApplicationException(Response.Status.INTERNAL_SERVER_ERROR);
+    }
+  }
 
   @Override
   protected String getResourceBasePath() {

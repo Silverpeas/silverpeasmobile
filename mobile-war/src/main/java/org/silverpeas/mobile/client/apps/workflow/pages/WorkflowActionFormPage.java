@@ -120,7 +120,8 @@ public class WorkflowActionFormPage extends PageContent implements WorkflowPages
     for (WorkflowFieldDTO f : data.getFields()) {
       if (f.isMandatory()) {
         if (f.getType().equalsIgnoreCase("file")) {
-          if (f.getObjectValue() == null) {
+          if ((f.getValueId() == null || f.getValueId().isEmpty()) &&
+              !FormsHelper.hasFile(f.getObjectValue())) {
             errors.add(f.getLabel());
           }
         } else if(FormsHelper.isStoreValueId(f)) {
@@ -148,7 +149,6 @@ public class WorkflowActionFormPage extends PageContent implements WorkflowPages
 
       Snackbar.show(message, Snackbar.DELAY, Snackbar.INFO);
     } else {
-      Notification.activityStart();
       WorkflowProcessFormEvent ev = new WorkflowProcessFormEvent();
       ev.setProcessId(data.getId());
       ev.setData(data.getFields());

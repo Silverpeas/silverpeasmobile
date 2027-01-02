@@ -33,15 +33,18 @@ import org.silverpeas.mobile.shared.dto.FormFieldDTO;
  */
 public class FormsHelper {
 
-  public static native JavaScriptObject populateFormData(JavaScriptObject formData, String name, Element value) /*-{
-    if (value == null) {
-      formData.append(name, null);
-    } else {
-      formData.append(name, value.files[0]);
-      formData.append(name+'$$id', '');
-      formData.append(name+'Operation', 'ADD');
+  public static native boolean hasFile(Element input) /*-{
+    return !!(input && input.files && input.files.length);
+  }-*/;
+
+  public static native void appendFile(JavaScriptObject data, String name, Element input,
+      boolean onlineForm) /*-{
+    if (!input || !input.files || !input.files.length) return;
+    data.append(name, input.files[0]);
+    if (onlineForm) {
+      data.append(name+'$$id', '');
+      data.append(name+'Operation', 'ADD');
     }
-    return formData;
   }-*/;
 
   public static native JavaScriptObject populateFormData(JavaScriptObject formData, String name, String value) /*-{

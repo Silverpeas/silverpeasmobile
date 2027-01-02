@@ -1,0 +1,36 @@
+dialog.ft-layer[open] {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  padding: 0; margin: 0; border: 0; background: transparent; color: var(--main-font-color);
+  overflow: hidden; overscroll-behavior: contain;
+}
+.ft-layer::backdrop { background: transparent; }
+body:has(.ft-layer[open]) {overflow:hidden}
+.ft-layer [hidden] {display:none!important}
+.ft-panel,.ft-success {
+  position: fixed; left: 0; right: 0; border-radius: 0; box-sizing: border-box;
+  background: white; color: var(--main-font-color); text-align: left; font-size: 1rem;
+  padding: .25rem 1rem .85rem; border-top: 1px solid #ccc; box-shadow: 0 -3px 7px #0001;
+  max-height: 80%; overflow: auto; line-height: 1.35;
+}
+.ft-heading,.ft-success,.ft-info,.ft-actions,.ft-symbol,.ft-layer button {display:flex;align-items:center}
+.ft-heading,.ft-success {gap:.6rem;min-height:46px}
+.ft-panel svg,.ft-success svg {fill:currentColor;width:1.5rem;height:1.5rem;flex-shrink:0}
+.ft-symbol,.ft-cancel {color:black}
+.ft-name {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-layer button {
+  appearance:none; border:none; background:none; border-radius:0; color:black;
+  margin:0; padding:0 .55rem; font:inherit; font-size:.86rem; font-weight:600;
+  min-height:44px; min-width:44px; justify-content:center; text-transform:uppercase;
+}
+.ft-layer .ft-cancel {margin-right:-.7rem}
+.ft-track {background:#dedede;height:.375rem;margin:.1rem 0 .55rem}
+.ft-bar {background:var(--main-color);height:100%;width:0}
+.ft-info {justify-content:space-between;font-size:.94rem;gap:.45rem}
+.ft-detail {overflow-wrap:anywhere}
+.ft-percent {white-space:nowrap}
+.ft-success {background:var(--main-color);color:#112006;font-weight:600;z-index:100005;padding:.85rem 1rem;border:none}
+.ft-error .ft-symbol {color:#b3261e}
+.ft-error .ft-info {padding-left:2.1rem}
+.ft-actions {justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
+.ft-error .ft-actions {margin-top:.65rem}
+.ft-actions button + button {background:var(--main-color);color:#112006}

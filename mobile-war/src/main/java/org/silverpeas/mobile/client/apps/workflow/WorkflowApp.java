@@ -24,9 +24,9 @@
 
 package org.silverpeas.mobile.client.apps.workflow;
 
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.http.client.RequestException;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.AbstractNavigationEvent;
 import org.silverpeas.mobile.client.apps.navigation.events.app.external.NavigationAppInstanceChangedEvent;
@@ -43,7 +43,6 @@ import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.FormsHelper;
 import org.silverpeas.mobile.client.common.ServicesLocator;
 import org.silverpeas.mobile.client.common.app.App;
-import org.silverpeas.mobile.client.common.event.ErrorEvent;
 import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineBackground;
@@ -260,7 +259,7 @@ public class WorkflowApp extends App implements NavigationEventHandler, Workflow
     JavaScriptObject formData = FormsHelper.createFormData();
     for (WorkflowFieldDTO f : event.getData()) {
       if (f.getType().equalsIgnoreCase("file")) {
-        formData = FormsHelper.populateFormData(formData, f.getName(), f.getObjectValue());
+        FormsHelper.appendFile(formData, f.getName(), f.getObjectValue(), false);
       } else if (f.getType().equalsIgnoreCase("user") ||
           f.getType().equalsIgnoreCase("multipleUser") || f.getType().equalsIgnoreCase("group")) {
         formData = FormsHelper.populateFormData(formData, f.getName(), f.getValueId());
@@ -268,10 +267,13 @@ public class WorkflowApp extends App implements NavigationEventHandler, Workflow
         formData = FormsHelper.populateFormData(formData, f.getName(), f.getValue());
       }
     }
-    String url = UrlUtils.getUploadLocation();
-    url += "FormAction";
-    processAction(this, url, formData, SpMobil.getUserToken(), getApplicationInstance().getId(),
-        currentAction, currentRole, currentState, event.getProcessId());
+    FormsHelper.populateFormData(formData, "instanceId", getApplicationInstance().getId());
+    FormsHelper.populateFormData(formData, "currentAction", currentAction);
+    FormsHelper.populateFormData(formData, "currentRole", currentRole);
+    FormsHelper.populateFormData(formData, "currentState", currentState);
+    FormsHelper.populateFormData(formData, "processId", event.getProcessId());
+    FileTransferManager.form(UrlUtils.getUploadLocation() + "FormAction", formData,
+        SpMobil.getUserToken(), null, false, this::actionProcessed);
   }
 
   @Override
@@ -283,31 +285,4 @@ public class WorkflowApp extends App implements NavigationEventHandler, Workflow
   public void actionProcessed() {
     EventBus.getInstance().fireEvent(new WorkflowActionProcessedEvent());
   }
-
-  public void actionNotProcessed(int error) {
-    EventBus.getInstance().fireEvent(new ErrorEvent(new RequestException("Error " + error)));
-  }
-
-  private static native void processAction(WorkflowApp app, String url, JavaScriptObject fd,
-      String token, String instanceId, String currentAction, final String currentRole,
-      String currentState, String processId) /*-{
-    var xhr = new XMLHttpRequest();
-    xhr.open("POST", url, false);
-    xhr.setRequestHeader("X-Silverpeas-Session", token);
-    xhr.onreadystatechange = function() {
-      if (xhr.readyState == 4 && xhr.status == 200) {
-        // Every thing ok, file uploaded
-        app.@org.silverpeas.mobile.client.apps.workflow.WorkflowApp::actionProcessed()();
-      } else {
-        app.@org.silverpeas.mobile.client.apps.workflow.WorkflowApp::actionNotProcessed(I)(
-            xhr.status);
-      }
-    };
-    fd.append("instanceId", instanceId);
-    fd.append("currentAction", currentAction);
-    fd.append("currentRole", currentRole);
-    fd.append("currentState", currentState);
-    fd.append("processId", processId);
-    xhr.send(fd);
-  }-*/;
 }

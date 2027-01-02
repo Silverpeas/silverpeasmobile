@@ -43,9 +43,6 @@ import org.silverpeas.components.gallery.service.GalleryService;
 import org.silverpeas.core.admin.user.model.User;
 import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.util.file.FileItem;
-import org.silverpeas.core.util.file.FileUploadSizeLimitException;
-import org.silverpeas.core.util.file.FileUploadUtil;
-import org.silverpeas.kernel.SilverpeasRuntimeException;
 import org.silverpeas.mobile.server.common.LocalDiskFileItem;
 import org.silverpeas.mobile.server.helpers.MediaHelper;
 
@@ -55,7 +52,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-public class MediaServlet extends AbstractSilverpeasMobileServlet {
+public class MediaServlet extends UploadServlet {
 
   @Inject
   private GalleryService galleryService;
@@ -98,39 +95,26 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
     }
   }
 
-  protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+  @Override
+  protected void store(HttpServletRequest request, HttpServletResponse response,
+      List<FileItem> items, File directory) throws Exception {
     String componentId = "";
     String albumId = "";
-    String tempDir = MediaHelper.getTemporaryUploadMediaPath();
-
-    List<FileItem> items;
-    try {
-      items = FileUploadUtil.parseRequest(request);
-    } catch(FileUploadSizeLimitException e) {
-      response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-      return;
-    } catch (SilverpeasRuntimeException e) {
-      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-      return;
-    }
-
-    // Process the uploaded items
     for (FileItem item : items) {
       if (item.isFormField()) {
         if (item.getFieldName().equals("componentId")) componentId = item.getContent();
         if (item.getFieldName().equals("albumId")) albumId = item.getContent();
-
-      } else {
-        String fileName = item.getFileName();
-        File file = new File(tempDir + File.separator + fileName);
-        try {
-          item.saveTo(file);
-          if (scanAntivirus(response, file)) return;
-          createMedia(request, response, componentId, albumId, file);
-        } catch (Exception e) {
-          e.printStackTrace();
-        }
       }
+    }
+    var files = items.stream().filter(item -> !item.isFormField()).toList();
+    if (files.isEmpty() || componentId.isBlank()) {
+      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
+    for (FileItem item : files) {
+      File file = stage(directory, item);
+      createMedia(request, response, componentId, albumId, file);
+      if (response.isCommitted()) return;
     }
   }
 
@@ -158,7 +142,7 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
     } else if (type.contains("video")) {
       parameters.clear();
       parameters.add(new LocalDiskFileItem(
-          MediaHelper.optimizeVideoForWeb(file, request.getSession().getId()), type));
+          MediaHelper.optimizeVideoForWeb(file), type));
       delegate = new MediaDataCreateDelegate(MediaType.Video, "fr", albumId, parameters);
     } else if (type.contains("octet-stream")) {
       if (file.getName().endsWith(".mp3")) {
@@ -166,7 +150,7 @@ public class MediaServlet extends AbstractSilverpeasMobileServlet {
       } else if(file.getName().endsWith(".mp4")) {
         parameters.clear();
         parameters.add(new LocalDiskFileItem(
-            MediaHelper.optimizeVideoForWeb(file, request.getSession().getId()), type));
+            MediaHelper.optimizeVideoForWeb(file), type));
         delegate = new MediaDataCreateDelegate(MediaType.Video, "fr", albumId, parameters);
       }
     }

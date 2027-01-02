@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.server.services;
 
+import jakarta.inject.Inject;
+import org.silverpeas.mobile.server.helpers.UploadPolicy;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -76,6 +78,8 @@ import static java.util.Collections.emptyList;
 @Authorized
 @Path(ServiceFormsOnline.PATH + "/{appId}")
 public class ServiceFormsOnline extends AbstractRestWebService {
+  @Inject
+  private UploadPolicy uploadPolicy;
 
   static final String PATH = "mobile/formsOnline";
 
@@ -367,12 +371,13 @@ public class ServiceFormsOnline extends AbstractRestWebService {
   @Path("saveForm/{formId}")
   public Boolean saveForm(@PathParam("formId") String formId) {
     String instanceId = getComponentId();
-    List<FileItem> items = this.getHttpRequest().getFileItems();
+    List<FileItem> items = uploadPolicy.checkedItems(getHttpRequest());
     FormPK pk = new FormPK(formId, instanceId);
     try {
       FormsOnlineService.get().saveRequest(pk, getUser().getId(), items, false);
     } catch (Exception e) {
       SilverLogger.getLogger(this).error(e);
+      throw new jakarta.ws.rs.InternalServerErrorException(e);
     }
     return Boolean.TRUE;
   }

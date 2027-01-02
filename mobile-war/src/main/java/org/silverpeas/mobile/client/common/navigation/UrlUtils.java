@@ -44,9 +44,7 @@ public class UrlUtils {
   }
 
   public static String getUploadLocation() {
-    String url = Window.Location.getProtocol() + "//" + Window.Location.getHost();
-    url += "/silverpeas/services/spmobile/";
-    return url;
+    return ApplicationContext.path() + "/services/spmobile/";
   }
 
   public static String getAttachedFileLocation() {

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.common.navigation;
 
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.History;
@@ -84,7 +85,7 @@ public class PageHistory implements ValueChangeHandler<String> {
   }
 
   public PageContent back() {
-    if (!pages.isEmpty() && getCurrent() != null && !getCurrent().canLeave()) return null;
+    if (!pages.isEmpty() && getCurrent() != null && (FileTransferManager.busy() || !getCurrent().canLeave())) return null;
     String url = Window.Location.getHref();
     String query = Window.Location.getQueryString();
     if (url.contains("?") && pages.size() == 2) {
@@ -139,7 +140,7 @@ public class PageHistory implements ValueChangeHandler<String> {
   }
 
   private void back(String token) {
-    if (!pages.isEmpty() && getCurrent() != null && !getCurrent().canLeave()) {
+    if (!pages.isEmpty() && getCurrent() != null && (FileTransferManager.busy() || !getCurrent().canLeave())) {
       browserGoto(String.valueOf(getCurrent().hashCode()));
       return;
     }

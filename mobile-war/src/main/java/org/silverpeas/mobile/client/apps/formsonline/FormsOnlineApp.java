@@ -24,10 +24,11 @@
 
 package org.silverpeas.mobile.client.apps.formsonline;
 
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.http.client.RequestException;
 import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.apps.formsonline.events.app.*;
 import org.silverpeas.mobile.client.apps.formsonline.events.pages.*;
 import org.silverpeas.mobile.client.apps.formsonline.pages.*;
@@ -39,11 +40,9 @@ import org.silverpeas.mobile.client.apps.navigation.events.app.external.Navigati
 import org.silverpeas.mobile.client.common.*;
 import org.silverpeas.mobile.client.common.app.App;
 import org.silverpeas.mobile.client.common.event.ErrorEvent;
-import org.silverpeas.mobile.client.common.network.NetworkHelper;
 import org.silverpeas.mobile.client.common.network.rest.RestMethod;
 import org.silverpeas.mobile.client.common.network.rest.RestMethodCallbackOnlineOnly;
 import org.silverpeas.mobile.client.components.userselection.events.pages.AllowedUsersAndGroupsLoadedEvent;
-import org.silverpeas.mobile.client.resources.ApplicationMessages;
 import org.silverpeas.mobile.shared.dto.BaseDTO;
 import org.silverpeas.mobile.shared.dto.FormFieldDTO;
 import org.silverpeas.mobile.shared.dto.formsonline.FormDTO;
@@ -59,7 +58,6 @@ public class FormsOnlineApp extends App implements FormsOnlineAppEventHandler, N
     private FormsOnlineMessages msg;
     private FormDTO currentForm;
 
-    private static ApplicationMessages msgApp = GWT.create(ApplicationMessages.class);
 
     public FormsOnlineApp() {
         super();
@@ -162,49 +160,18 @@ public class FormsOnlineApp extends App implements FormsOnlineAppEventHandler, N
         JavaScriptObject formData = FormsHelper.createFormData();
         for (FormFieldDTO f : formSaveEvent.getData()) {
             if (f.getType().equalsIgnoreCase("file")) {
-                formData = FormsHelper.populateFormData(formData, f.getName(), f.getObjectValue());
+                FormsHelper.appendFile(formData, f.getName(), f.getObjectValue(), true);
             } else if (FormsHelper.isStoreValueId(f)) {
                 formData = FormsHelper.populateFormData(formData, f.getName(), f.getValueId());
             } else {
                 formData = FormsHelper.populateFormData(formData, f.getName(), f.getValue());
             }
         }
-        if (!NetworkHelper.isOnline()) {
-            Notification.activityStop();
-            Notification.alert(msgApp.needToBeOnline());
-            return;
-        }
-        saveForm(this, formData, SpMobil.getUserToken(),
-                AuthentificationManager.getInstance().getHeader(AuthentificationManager.XSTKN),
-                getApplicationInstance().getId(), currentForm.getId());
-    }
-
-    private static native void saveForm(FormsOnlineApp app, JavaScriptObject fd, String token, String stkn, String instanceId, String formId) /*-{
-        var url = "/silverpeas/services/mobile/formsOnline/" + instanceId + "/saveForm/" + formId;
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", url, false);
-        xhr.setRequestHeader("X-Silverpeas-Session", token);
-        xhr.setRequestHeader("Authorization", "Bearer " + token);
-        xhr.setRequestHeader("X-STKN", stkn);
-
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState == 4 && xhr.status == 200) {
-                // Every thing ok, file uploaded
-                app.@org.silverpeas.mobile.client.apps.formsonline.FormsOnlineApp::formSaved()();
-            } else {
-                app.@org.silverpeas.mobile.client.apps.formsonline.FormsOnlineApp::formNotSaved(I)(xhr.status);
-            }
-        };
-
-        xhr.send(fd);
-    }-*/;
-
-    public void formSaved() {
-        EventBus.getInstance().fireEvent(new FormSavedEvent());
-    }
-
-    public void formNotSaved(int error) {
-        EventBus.getInstance().fireEvent(new ErrorEvent(new RequestException("Error " + error)));
+        String url = ApplicationContext.path() + "/services/mobile/formsOnline/" +
+            getApplicationInstance().getId() + "/saveForm/" + currentForm.getId();
+        FileTransferManager.form(url, formData, SpMobil.getUserToken(),
+            AuthentificationManager.getInstance().getHeader(AuthentificationManager.XSTKN), true,
+            () -> EventBus.getInstance().fireEvent(new FormSavedEvent()));
     }
 
     @Override

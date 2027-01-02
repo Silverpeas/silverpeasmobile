@@ -35,16 +35,11 @@ import org.silverpeas.core.contribution.publication.model.PublicationDetail;
 import org.silverpeas.core.contribution.publication.model.PublicationPK;
 import org.silverpeas.core.node.model.NodePK;
 import org.silverpeas.core.util.file.FileItem;
-import org.silverpeas.core.util.file.FileRepositoryManager;
-import org.silverpeas.core.util.file.FileUploadSizeLimitException;
-import org.silverpeas.core.util.file.FileUploadUtil;
-import org.silverpeas.kernel.SilverpeasRuntimeException;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.List;
 
-public class FileServlet extends AbstractSilverpeasMobileServlet {
+public class FileServlet extends UploadServlet {
 
   @Inject
   private KmeliaService kmeliaService;
@@ -54,48 +49,30 @@ public class FileServlet extends AbstractSilverpeasMobileServlet {
     super.init(config);
   }
 
-  protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
+  @Override
+  protected void store(HttpServletRequest request, HttpServletResponse response,
+      List<FileItem> items, File directory) throws Exception {
     String componentId = "";
     String publicationId = "";
     String folderId = "";
-    //FileUploadUtil.parseRequest(request);
-    String tempDir = FileRepositoryManager.getTemporaryPath();
-
-    // Parse the request
-    List<FileItem> items;
-    try {
-      items = FileUploadUtil.parseRequest(request);
-    } catch (FileUploadSizeLimitException e) {
-      response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-      return;
-    } catch (SilverpeasRuntimeException e) {
-      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-      return;
-    }
-
-    // Process the uploaded items
     for (FileItem item : items) {
       if (item.isFormField()) {
         if (item.getFieldName().equals("componentId")) componentId = item.getContent();
         if (item.getFieldName().equals("folderId")) folderId = item.getContent();
         if (item.getFieldName().equals("publicationId")) publicationId = item.getContent();
-
+      }
+    }
+    var files = items.stream().filter(item -> !item.isFormField()).toList();
+    if (files.isEmpty() || componentId.isBlank()) {
+      response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+      return;
+    }
+    for (FileItem item : files) {
+      File file = stage(directory, item);
+      if (folderId.isEmpty()) {
+        addFileToPublication(request, file.getName(), componentId, publicationId, file);
       } else {
-        String fileName = item.getFileName();
-        File file = new File(tempDir + File.separator + fileName);
-        try {
-          item.saveTo(file);
-          if (scanAntivirus(response, file)) return;
-          if (folderId.isEmpty()) {
-            addFileToPublication(request, fileName, componentId, publicationId, file);
-          } else {
-            createPublication(request, fileName, componentId, folderId, file);
-          }
-        } catch (Exception e) {
-          log("Failed to store mobile attachment", e);
-          response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
-          return;
-        }
+        createPublication(request, file.getName(), componentId, folderId, file);
       }
     }
   }

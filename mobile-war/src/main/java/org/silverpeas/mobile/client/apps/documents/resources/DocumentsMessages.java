@@ -66,7 +66,6 @@ public interface DocumentsMessages extends Messages {
 
   String importFile();
   String maxUploadError();
-  String uploadFailed();
 
   String fileNotSupportedError();
 

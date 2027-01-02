@@ -89,7 +89,6 @@ public final class AvatarCropPage extends PageContent {
       return;
     }
     busy = true;
-    Notification.activityStartImmediately();
     AuthentificationManager auth = AuthentificationManager.getInstance();
     send(getElement(), ApplicationContext.path() + "/services/mobile/avatar",
         auth.getHeader(AuthentificationManager.XSTKN),
@@ -97,9 +96,8 @@ public final class AvatarCropPage extends PageContent {
   }
 
   private void finished(int code) {
-    if (busy) Notification.activityStop();
     busy = false;
-    if (!isVisible()) return;
+    if (!isVisible() || code == 0) return;
     if (code == 204) {
       back();
       if (saved != null) saved.run();
@@ -114,7 +112,6 @@ public final class AvatarCropPage extends PageContent {
 
   @Override public void stop() {
     dispose(getElement());
-    if (busy) Notification.activityStop();
     busy = false;
     super.stop();
   }
@@ -208,13 +205,9 @@ public final class AvatarCropPage extends PageContent {
         if (!blob) { finish(500); return; }
         var body = new $wnd.FormData();
         body.append('upload_file0', blob, 'avatar.jpg');
-        request = new $wnd.XMLHttpRequest();
-        request.open('POST', endpoint, true);
-        request.setRequestHeader('X-Silverpeas-Session', session);
-        request.setRequestHeader('Authorization', 'Bearer ' + userToken);
-        request.setRequestHeader('X-STKN', token);
-        request.onloadend = $entry(function() { finish(request.status); });
-        request.send(body);
+        request = $wnd.spTransfer.send({url:endpoint, data:body, session:session,
+          stkn:token, bearer:userToken, expected:204, success:"avatar",
+          done:$entry(function(ok) { finish(ok ? 204 : 0); })});
       }, 'image/jpeg', quality);
     };
     image.onload = $entry(function() {

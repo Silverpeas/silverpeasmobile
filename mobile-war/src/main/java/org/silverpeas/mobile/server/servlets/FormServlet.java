@@ -42,8 +42,6 @@ import org.silverpeas.core.contribution.content.form.record.GenericDataRecord;
 import org.silverpeas.core.util.Charsets;
 import org.silverpeas.core.util.DateUtil;
 import org.silverpeas.core.util.file.FileItem;
-import org.silverpeas.core.util.file.FileUploadSizeLimitException;
-import org.silverpeas.core.util.file.FileUploadUtil;
 import org.silverpeas.core.workflow.api.ProcessInstanceManager;
 import org.silverpeas.core.workflow.api.TaskManager;
 import org.silverpeas.core.workflow.api.Workflow;
@@ -55,17 +53,15 @@ import org.silverpeas.core.workflow.api.model.ProcessModel;
 import org.silverpeas.core.workflow.api.task.Task;
 import org.silverpeas.core.workflow.api.user.User;
 import org.silverpeas.core.workflow.engine.user.UserImpl;
-import org.silverpeas.mobile.server.helpers.MediaHelper;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
-public class FormServlet extends AbstractSilverpeasMobileServlet {
+public class FormServlet extends UploadServlet {
 
   @Inject
   private Administration admin;
@@ -87,52 +83,38 @@ public class FormServlet extends AbstractSilverpeasMobileServlet {
     super.init(config);
   }
 
-  protected void doPost(HttpServletRequest request, HttpServletResponse response)
-      throws ServletException, IOException {
+  @Override
+  protected void store(HttpServletRequest request, HttpServletResponse response,
+      List<FileItem> items, File directory) throws Exception {
+    String instanceId = null;
+    String currentAction = null;
+    String currentRole = null;
+    String currentState = null;
+    String processId = null;
+    HashMap<String, Object> fields = new HashMap<>();
 
-    try {
-      String instanceId = null;
-      String currentAction = null;
-      String currentRole = null;
-      String currentState = null;
-      String processId = null;
-      HashMap<String, Object> fields = new HashMap<>();
-      String tempDir = MediaHelper.getTemporaryUploadMediaPath();
-
-      // Parse the request
-      List<FileItem> items = FileUploadUtil.parseRequest(request);
-
-      // Process the uploaded items
-      for (FileItem item : items) {
-        if (item.isFormField()) {
-          if (item.getFieldName().equals("instanceId")) {
-            instanceId = item.getContent(Charsets.UTF_8);
-          } else if (item.getFieldName().equals("currentAction")) {
-            currentAction = item.getContent(Charsets.UTF_8);
-          } else if (item.getFieldName().equals("currentRole")) {
-            currentRole = item.getContent(Charsets.UTF_8);
-          } else if (item.getFieldName().equals("currentState")) {
-            currentState = item.getContent(Charsets.UTF_8);
-          } else if (item.getFieldName().equals("processId")) {
-            processId = item.getContent(Charsets.UTF_8);
-          } else {
-            fields.put(item.getFieldName(), item.getContent(Charsets.UTF_8));
-          }
+    for (FileItem item : items) {
+      if (item.isFormField()) {
+        if (item.getFieldName().equals("instanceId")) {
+          instanceId = item.getContent(Charsets.UTF_8);
+        } else if (item.getFieldName().equals("currentAction")) {
+          currentAction = item.getContent(Charsets.UTF_8);
+        } else if (item.getFieldName().equals("currentRole")) {
+          currentRole = item.getContent(Charsets.UTF_8);
+        } else if (item.getFieldName().equals("currentState")) {
+          currentState = item.getContent(Charsets.UTF_8);
+        } else if (item.getFieldName().equals("processId")) {
+          processId = item.getContent(Charsets.UTF_8);
         } else {
-          String fileName = item.getFileName();
-          File file = new File(tempDir + File.separator + fileName);
-          item.saveTo(file);
-          fields.put(item.getFieldName(), file);
+          fields.put(item.getFieldName(), item.getContent(Charsets.UTF_8));
         }
+      } else {
+        File file = stage(directory, item);
+        fields.put(item.getFieldName(), file);
       }
-      processAction(request, response, fields, instanceId, currentAction, currentRole, currentState,
-          processId);
-    } catch (FileUploadSizeLimitException e) {
-      response.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-    } catch (Exception e) {
-      e.printStackTrace();
-      response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
     }
+    processAction(request, response, fields, instanceId, currentAction, currentRole, currentState,
+        processId);
   }
 
   private void processAction(HttpServletRequest request, HttpServletResponse response, Map<String, Object> data,

@@ -24,9 +24,9 @@
 
 package org.silverpeas.mobile.client.apps.documents.pages.widgets;
 
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
-import org.silverpeas.mobile.client.components.Snackbar;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -40,7 +40,6 @@ import com.google.gwt.user.client.ui.Widget;
 import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadGedItemsEvent;
 import org.silverpeas.mobile.client.apps.documents.events.app.DocumentsLoadPublicationEvent;
-import org.silverpeas.mobile.client.apps.documents.resources.DocumentsDefaults;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.Notification;
@@ -87,10 +86,9 @@ public class AddFileButton extends ActionItem {
 
     @UiHandler("file")
     void upload(ChangeEvent event) {
-      DocumentsDefaults defaults = GWT.create(DocumentsDefaults.class);
-      String url = UrlUtils.getUploadLocation();
-      url +=  "FileAction";
-      upload(this, file.getElement(), instanceIdValue, locationIdValue, locationIsPublication, url, SpMobil.getUserToken(), defaults.uploadTimeoutMs());
+      FileTransferManager.files(file.getElement(), UrlUtils.getUploadLocation() + "FileAction",
+          instanceIdValue, locationIsPublication ? "publicationId" : "folderId", locationIdValue,
+          locationIsPublication ? "added" : "created", this::fileUploadedSuccessfully);
     }
 
     void scan(JavaScriptObject settings, String language) {
@@ -99,10 +97,7 @@ public class AddFileButton extends ActionItem {
         return;
       }
       openScanner(settings, language, instanceIdValue, locationIdValue, locationIsPublication,
-          UrlUtils.getUploadLocation() + "FileAction", SpMobil.getUserToken(), () -> {
-            fileUploadedSuccessfully();
-            Snackbar.show(locationIsPublication ? msg.scanSaved() : msg.scanCreated(), Snackbar.DELAY, Snackbar.INFO);
-          });
+          UrlUtils.getUploadLocation() + "FileAction", SpMobil.getUserToken(), this::fileUploadedSuccessfully);
     }
 
     private static native void openScanner(JavaScriptObject settings, String language,
@@ -125,21 +120,6 @@ public class AddFileButton extends ActionItem {
         }
     }
 
-    public void fileNotUploaded(int codeError) {
-      GWT.log("error " + codeError);
-      if (codeError == 413) {
-        Notification.alert(msg.maxUploadError());
-      } else if (codeError == 415) {
-        Notification.alert(msg.fileNotSupportedError());
-      } else if (codeError == 403) {
-          Notification.alert(msg.fileNotVerifiedError());
-      } else if (codeError == 400) {
-          Notification.alert(msg.fileInfectedError());
-      } else {
-          Notification.alert(msg.uploadFailed());
-      }
-    }
-
     @UiHandler("link")
     void upload(ClickEvent event) {
         if (NetworkHelper.isOnline()) {
@@ -148,36 +128,6 @@ public class AddFileButton extends ActionItem {
             Notification.alert(globalMsg.needToBeOnline());
         }
     }
-
-    private static native void upload(AddFileButton button, Element input, String componentId, String locationId, boolean locationIsPublication, String url, String token, int timeout) /*-{
-      if (!input.files || !input.files.length) return;
-      var finish = $entry(function(status) {
-        input.value = "";
-        @org.silverpeas.mobile.client.common.Notification::activityStop()();
-        if (status === 200) {
-          button.@org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton::fileUploadedSuccessfully()();
-        } else {
-          button.@org.silverpeas.mobile.client.apps.documents.pages.widgets.AddFileButton::fileNotUploaded(I)(status);
-        }
-      });
-      @org.silverpeas.mobile.client.common.Notification::activityStartImmediately()();
-      try {
-        var xhr = new XMLHttpRequest();
-        var fd = new FormData();
-        fd.append("componentId", componentId);
-        fd.append(locationIsPublication ? "publicationId" : "folderId", locationId);
-        for (var i = 0; i < input.files.length; i++) {
-          fd.append("upload_file" + i, input.files[i]);
-        }
-        xhr.open("POST", url, true);
-        xhr.timeout = timeout;
-        xhr.setRequestHeader("X-Silverpeas-Session", token);
-        xhr.onloadend = function() { finish(xhr.status); };
-        xhr.send(fd);
-      } catch (error) {
-        finish(0);
-      }
-    }-*/;
 
     private static native void clickOnInputFile(Element elem) /*-{
         elem.click();

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.apps.media.pages.widgets;
 
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
@@ -35,7 +36,6 @@ import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.ui.Anchor;
 import com.google.gwt.user.client.ui.FileUpload;
 import com.google.gwt.user.client.ui.Widget;
-import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.media.events.app.MediasLoadMediaItemsEvent;
 import org.silverpeas.mobile.client.apps.media.resources.MediaMessages;
 import org.silverpeas.mobile.client.common.EventBus;
@@ -82,28 +82,13 @@ public class AddMediaButton extends ActionItem {
 
     @UiHandler("file")
     void upload(ChangeEvent event) {
-        Notification.activityStartImmediately();
-        String url = ApplicationContext.path() + "/services/spmobile/MediaAction";
-        upload(this, file.getElement(), instanceIdValue, albumIdValue, url, SpMobil.getUserToken());
+      FileTransferManager.files(file.getElement(), ApplicationContext.path() + "/services/spmobile/MediaAction",
+          instanceIdValue, "albumId", albumIdValue, "media", this::mediaUploadedSuccessfully);
     }
 
     public void mediaUploadedSuccessfully() {
         if (getCallback() != null) getCallback().execute();
         EventBus.getInstance().fireEvent(new MediasLoadMediaItemsEvent(instanceIdValue, albumIdValue));
-    }
-
-    public void mediaNotUploaded(int codeError) {
-        GWT.log("error " + codeError);
-        if (codeError == 413) {
-            Notification.alert(msg.maxUploadError());
-        } else if (codeError == 415) {
-            Notification.alert(msg.mediaNotSupportedError());
-        } else if (codeError == 403) {
-            Notification.alert(msg.fileNotVerifiedError());
-        } else if (codeError == 400) {
-            Notification.alert(msg.fileInfectedError());
-        }
-        Notification.activityStop();
     }
 
     @UiHandler("link")
@@ -114,27 +99,6 @@ public class AddMediaButton extends ActionItem {
             Notification.alert(globalMsg.needToBeOnline());
         }
     }
-
-    private static native void upload(AddMediaButton button, Element input, String componentId, String albumId, String url, String token) /*-{
-        var xhr = new XMLHttpRequest();
-        var fd = new FormData();
-        xhr.open("POST", url, false);
-        xhr.setRequestHeader("X-Silverpeas-Session", token);
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState == 4 && xhr.status == 200) {
-                // Every thing ok, file uploaded
-                button.@org.silverpeas.mobile.client.apps.media.pages.widgets.AddMediaButton::mediaUploadedSuccessfully()();
-            } else {
-                button.@org.silverpeas.mobile.client.apps.media.pages.widgets.AddMediaButton::mediaNotUploaded(I)(xhr.status);
-            }
-        };
-        fd.append("componentId", componentId);
-        fd.append("albumId", albumId);
-        for (var i = 0; i < input.files.length; i++) {
-            fd.append("upload_file" + i, input.files[i]);
-        }
-        xhr.send(fd);
-    }-*/;
 
     private static native void clickOnInputFile(Element elem) /*-{
         elem.click();

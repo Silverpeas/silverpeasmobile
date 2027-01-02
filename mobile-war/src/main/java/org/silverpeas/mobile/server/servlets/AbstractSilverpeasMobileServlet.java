@@ -31,13 +31,8 @@ import org.silverpeas.core.admin.user.model.UserDetail;
 import org.silverpeas.core.web.mvc.controller.MainSessionController;
 import org.silverpeas.kernel.bundle.ResourceLocator;
 import org.silverpeas.kernel.bundle.SettingBundle;
-import org.silverpeas.kernel.logging.SilverLogger;
-import org.silverpeas.mobile.server.helpers.AntivirusHelper;
-import org.silverpeas.mobile.server.helpers.AntivirusResult;
 import org.silverpeas.mobile.server.services.AbstractRestWebService;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 
 public abstract class AbstractSilverpeasMobileServlet extends HttpServlet {
@@ -59,21 +54,5 @@ public abstract class AbstractSilverpeasMobileServlet extends HttpServlet {
 
     protected static SettingBundle getSettings() {
         return ResourceLocator.getSettingBundle("org.silverpeas.mobile.mobileSettings");
-    }
-
-    protected boolean scanAntivirus(HttpServletResponse response, File file) throws IOException {
-        AntivirusResult r = AntivirusHelper.scan(new FileInputStream(file));
-        if (!r.isSafe()) {
-            if (r.isError() && !getSettings().getBoolean("antivirus.allow.fileunverified", true)) {
-                SilverLogger.getLogger(this).warn("Impossible to verify if the file is virus-free :" + file.getName());
-                response.sendError(HttpServletResponse.SC_FORBIDDEN, "");
-                return true;
-            } else {
-                SilverLogger.getLogger(this).error("File " + file.getName() + " infected with : " + r.getVirusName());
-                response.sendError(HttpServletResponse.SC_BAD_REQUEST, "");
-                return true;
-            }
-        }
-        return false;
     }
 }
