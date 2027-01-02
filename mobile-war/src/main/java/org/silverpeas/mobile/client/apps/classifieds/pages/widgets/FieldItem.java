@@ -53,7 +53,7 @@ public class FieldItem extends Composite {
       link.setText(data.getValue());
       AttachmentsManager
           .generateLink(data.getId(), data.getInstanceId(), SpMobil.getUser().getLanguage(),
-              data.getValue(), link);
+              data.getFileName() == null ? data.getValue() : data.getFileName(), data.getFileSize(), link);
       this.value.add(link);
     } else {
       if (data.getDisplayerName().equals("url")) {

@@ -27,5 +27,6 @@
 	<g:HTMLPanel tag="li" ui:field="container">
     <g:InlineHTML ui:field="label"></g:InlineHTML>
     <g:InlineHTML ui:field="value"></g:InlineHTML>
+    <g:Anchor ui:field="file" visible="false"/>
 	</g:HTMLPanel>
 </ui:UiBinder> 

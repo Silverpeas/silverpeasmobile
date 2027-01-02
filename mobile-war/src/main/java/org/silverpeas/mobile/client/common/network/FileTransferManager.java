@@ -28,10 +28,26 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.user.client.Command;
 import org.silverpeas.mobile.client.SpMobil;
+import com.google.gwt.user.client.ui.Anchor;
+import org.silverpeas.mobile.client.common.mobil.MobilUtils;
 
-/** GWT bridge to the multipart transport shared with the PDF scanner and avatar editor. */
+/** GWT bridge to the shared upload and download transport. */
 public final class FileTransferManager {
   private FileTransferManager() {}
+
+  public static void download(Anchor link, String url, String name, long size, boolean cache) {
+    link.setHref(url);
+    bind(link.getElement(), name, size, cache);
+  }
+
+  public static void bind(Element link, String name, long size, boolean cache) {
+    bindLink(link, name, (double) size, cache, MobilUtils.isIOS());
+  }
+
+  private static native void bindLink(Element link, String name, double size, boolean cache,
+      boolean ios) /*-{
+    $wnd.spTransfer.bind(link, {name:name, size:size, cache:cache, ios:ios});
+  }-*/;
 
   public static void files(Element input, String url, String component, String field,
       String location, String success, Command refresh) {

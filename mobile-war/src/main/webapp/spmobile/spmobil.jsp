@@ -252,7 +252,7 @@
   <script src="biometric-lock.js"></script>
   <script src="refresh-guard.js"></script>
   <script src="app-update.js" data-version="<%=mobileVersion%>"></script>
-  <script src="offline.js"></script>
+  <script src="offline.js?v=<%=mobileVersion%>"></script>
   <script src="ticket-share.js"></script>
   <script src="spmobile-viewer.js"></script>
   <script src="app-qr.js"></script>

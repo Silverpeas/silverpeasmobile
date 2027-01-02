@@ -24,15 +24,13 @@
 
 package org.silverpeas.mobile.client.components.attachments;
 
-import com.google.gwt.core.client.JavaScriptException;
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
+import org.silverpeas.mobile.shared.dto.FormFieldDTO;
+import org.silverpeas.mobile.client.SpMobil;
+import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import com.google.gwt.http.client.URL;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.ClickHandler;
-import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Anchor;
-import org.silverpeas.mobile.client.common.Notification;
 import org.silverpeas.mobile.client.pages.error.ErrorPage;
-import org.silverpeas.mobile.client.common.mobil.MobilUtils;
 import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.components.IframePage;
 
@@ -42,7 +40,7 @@ import org.silverpeas.mobile.client.components.IframePage;
 public class AttachmentsManager {
 
   public static String viewerUrl(String id, String lang) {
-    return "/silverpeas/services/media/viewer/embed/pdf?documentId=" + URL.encodeQueryString(id)
+    return ApplicationContext.path() + "/services/media/viewer/embed/pdf?documentId=" + URL.encodeQueryString(id)
         + "&documentType=attachment&language=" + URL.encodeQueryString(lang == null ? "" : lang)
         + "&embedPlayer=true";
   }
@@ -54,36 +52,23 @@ public class AttachmentsManager {
     page.show();
   }
 
-  public static void generateLink(String id, String instanceId, String lang, String title, Anchor link) {
-    try {
-      String url = UrlUtils.getAttachedFileLocation();
-      url += "componentId/";
-      url += instanceId;
-      url += "/attachmentId/";
-      url += id;
-      url += "/lang/";
-      url += lang;
-      url += "/name/";
-      url += title;
-
-      link.setHref(url);
-      link.addClickHandler(event -> ErrorPage.interaction("downloadAttachment", id));
-      if (MobilUtils.isIOS()) {
-        //link.setTarget("_blank");
-        link.addClickHandler(new ClickHandler() {
-          @Override
-          public void onClick(final ClickEvent clickEvent) {
-            String u =((Anchor)clickEvent.getSource()).getHref();
-            Window.open(u,"_blank","fullscreen=yes");
-          }
-        });
-      } else {
-        link.setTarget("_self");
-        link.getElement().setAttribute("download", title);
-      }
-    } catch (JavaScriptException e) {
-      Notification.alert(e.getMessage());
-    }
+  public static String url(String id, String instanceId, String lang, String name) {
+    if (lang == null || lang.isEmpty()) lang = SpMobil.getUser().getLanguage();
+    return UrlUtils.getAttachedFileLocation() + "componentId/" + URL.encodePathSegment(instanceId)
+        + "/attachmentId/" + URL.encodePathSegment(id) + "/lang/" + URL.encodePathSegment(lang)
+        + "/name/" + URL.encodePathSegment(name);
   }
 
+  public static void formLink(FormFieldDTO data, Anchor link) {
+    String name = data.getValue();
+    if (data.getValueId() == null || data.getInstanceId() == null || name == null) return;
+    String href = url(data.getValueId(), data.getInstanceId(), SpMobil.getUser().getLanguage(), name);
+    FileTransferManager.download(link, href, name, data.getFileSize(), false);
+  }
+
+  public static void generateLink(String id, String instanceId, String lang, String title, long size, Anchor link) {
+    if (id == null || instanceId == null || title == null) return;
+    FileTransferManager.download(link, url(id, instanceId, lang, title), title, size, false);
+    link.addClickHandler(event -> ErrorPage.interaction("downloadAttachment", id));
+  }
 }

@@ -24,6 +24,8 @@
 
 package org.silverpeas.mobile.client.apps.formsonline.pages;
 
+import org.silverpeas.mobile.client.components.attachments.AttachmentsManager;
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.ScriptInjector;
 import com.google.gwt.dom.client.Style;
@@ -154,19 +156,31 @@ public class FormOnlineViewPage extends PageContent implements FormsOnlinePagesE
             && ResourcesManager.getParam("form.htmllayer.display").equalsIgnoreCase("true")) {
       hasHtmlLayer = true;
       String html = data.getHtmlLayer().getHtml();
+      java.util.Map<String, FormFieldDTO> downloads = new java.util.HashMap<>();
       for (FormFieldDTO f : data.getData()) {
         if (f.getValue() == null || f.getValue().equalsIgnoreCase("null")) f.setValue("");
         if (f.getType().equalsIgnoreCase("file") && !f.getValue().isEmpty()) {
-            html = html.replaceFirst("<%=" + f.getName() + "%>",
-                    "<a class='downloadable' href='/silverpeas/attached_file/componentId/" +
-                            getApp().getApplicationInstance().getId() + "/attachmentId/" +
-                            f.getValueId() + "/lang/" + SpMobil.getUser().getLanguage() + "/name/" + f.getValue() +
-                            "' target='_self' download='" + f.getValue() + "'>" + f.getValue() + "</a>");
+            html = html.replace("<%=" + f.getName() + "%>",
+                "<a class='downloadable' data-sp-file='" + downloads.size() + "'></a>");
+            downloads.put(String.valueOf(downloads.size()), f);
         } else {
           html = html.replaceFirst("<%=" + f.getName() + "%>", f.getValue());
         }
       }
       layer.setHTML(html);
+      com.google.gwt.dom.client.NodeList<com.google.gwt.dom.client.Element> links =
+          layer.getElement().getElementsByTagName("a");
+      for (int i = 0; i < links.getLength(); i++) {
+        com.google.gwt.dom.client.Element element = links.getItem(i);
+        FormFieldDTO field = downloads.get(element.getAttribute("data-sp-file"));
+        if (field == null) continue;
+        element.setInnerText(field.getValue());
+        if (field.getValueId() != null) {
+          element.setAttribute("href", AttachmentsManager.url(field.getValueId(),
+              getApp().getApplicationInstance().getId(), SpMobil.getUser().getLanguage(), field.getValue()));
+          FileTransferManager.bind(element, field.getValue(), field.getFileSize(), false);
+        }
+      }
     } else {
       hasHtmlLayer = false;
       for (FormFieldDTO f : data.getData()) {

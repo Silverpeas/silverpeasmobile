@@ -196,3 +196,20 @@ test('attachment prefetch keeps only complete files for the active account',asyn
   await flush();
   assert.equal(stores.size,0);
 });
+
+test('reuse the received blob, isolate accounts and evict a refused download',async()=>{
+  const {api,page}=setup();
+  const url='https://example.org/custom/attached_file/componentId/kmelia1/attachmentId/1/lang/fr/name/test.pdf';
+  const account=api.current();
+  page.fetch=()=>assert.fail('download must not be fetched twice');
+  const file=new Blob(['complete'],{type:'application/pdf'});
+  await api.saveFile(account,url,file);
+  assert.equal(await (await api.readFile(account,url)).text(),'complete');
+  await api.forgetFile(account,url);
+  assert.equal(await api.readFile(account,url),null);
+  await api.saveFile(account,url,file);
+  api.select('0','2');
+  await api.saveFile(account,url,file);
+  assert.equal(await api.readFile(account,url),null);
+  assert.equal(await api.readFile(api.current(),url),null);
+});

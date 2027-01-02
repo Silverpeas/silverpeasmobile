@@ -70,6 +70,7 @@ public class FormsHelper {
     for (FieldTemplate ft : form.getFieldTemplates()) {
       String label = ft.getLabel(currentUser.getUserPreferences().getLanguage());
       String value = data.getField(ft.getFieldName()).getStringValue();
+      SimpleDocument attachment = null;
       String id = "";
       String type = ft.getTypeName();
       String name = ft.getFieldName();
@@ -99,15 +100,20 @@ public class FormsHelper {
         value = DateUtil.getInputDate(value, currentUser.getUserPreferences().getLanguage());
       } else if(type.equalsIgnoreCase("file")) {
         if (value != null) {
-          SimpleDocument doc = AttachmentServiceProvider
+          attachment = AttachmentServiceProvider
               .getAttachmentService().searchDocumentById(new SimpleDocumentPK(value),
                   currentUser.getUserPreferences().getLanguage());
-          value = doc.getTitle();
-          if (value == null) value = doc.getFilename();
-          id = doc.getId();
+          if (attachment == null) continue;
+          value = attachment.getTitle();
+          if (value == null) value = attachment.getFilename();
+          id = attachment.getId();
         }
       }
       FormFieldDTO dto = new FormFieldDTO();
+      if (attachment != null) {
+        dto.setFileName(attachment.getFilename());
+        dto.setFileSize(attachment.getSize());
+      }
       dto.setLabel(label);
       dto.setValue(value);
       dto.setName(name);

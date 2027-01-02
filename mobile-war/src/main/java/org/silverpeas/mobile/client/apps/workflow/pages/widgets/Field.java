@@ -69,7 +69,7 @@ public class Field extends Composite {
       label.getElement().getStyle().setDisplay(Style.Display.INLINE);
       AttachmentsManager
           .generateLink(data.getId(), data.getInstanceId(), SpMobil.getUser().getLanguage(),
-              data.getValue(), link);
+              data.getFileName() == null ? data.getValue() : data.getFileName(), data.getFileSize(), link);
     } else {
       label.setHTML(data.getLabel() + " : " + value);
     }

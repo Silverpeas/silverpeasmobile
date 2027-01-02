@@ -39,10 +39,6 @@ final class GalleryOptions {
     return new GalleryOptions(ResourcesManager::getParam, Defaults.INSTANCE);
   }
 
-  static int downloadDelay() {
-    return positive(ResourcesManager.getParam("gallery.download.delay"), Defaults.INSTANCE.downloadDelay());
-  }
-
   GalleryOptions(Function<String, String> read, GallerySettings defaults) {
     String mode = read.apply("gallery.fullscreen.mode");
     fullscreenMode = parseMode(mode, defaults.fullscreenMode());

@@ -328,7 +328,11 @@ public class ServiceFormsOnline extends AbstractRestWebService {
     if (field.getTypeName().equalsIgnoreCase("file") && fieldDTO.getValue() != null) {
         fieldDTO.setValueId(fieldDTO.getValue());
         SimpleDocument doc = AttachmentServiceProvider.getAttachmentService().searchDocumentById(new SimpleDocumentPK(fieldDTO.getValueId(), componentId), null);
-        fieldDTO.setValue(doc.getFilename());
+        if (doc != null) {
+          fieldDTO.setInstanceId(componentId);
+          fieldDTO.setValue(doc.getFilename());
+          fieldDTO.setFileSize(doc.getSize());
+        }
       }
 
 

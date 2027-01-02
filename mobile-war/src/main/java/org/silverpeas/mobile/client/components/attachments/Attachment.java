@@ -34,16 +34,13 @@ import com.google.gwt.user.client.Command;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
-import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.ui.*;
 import org.silverpeas.mobile.client.apps.documents.pages.SharingPage;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.apps.notifications.NotificationsApp;
 import org.silverpeas.mobile.client.common.Notification;
-import org.silverpeas.mobile.client.common.mobil.MobilUtils;
-import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.common.network.NetworkHelper;
-import org.silverpeas.mobile.client.common.storage.CacheStorageHelper;
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import org.silverpeas.mobile.shared.dto.documents.SimpleDocumentDTO;
 import org.silverpeas.mobile.shared.dto.notifications.NotificationDTO;
 
@@ -148,20 +145,6 @@ public class Attachment extends Composite {
 
     // link generation
     try {
-      String url = UrlUtils.getAttachedFileLocation();
-      if (data.isDownloadable()) {
-        url += "componentId/";
-        url += data.getInstanceId();
-        url += "/attachmentId/";
-        url += data.getId();
-        url += "/lang/";
-        url += data.getLang();
-        url += "/name/";
-        url += URL.encodePathSegment(data.getFileName());
-      } else {
-        url = "#";
-      }
-      download.setHref(url);
       configureDownload(download);
       link.addClickHandler(event -> {
         event.preventDefault();
@@ -253,19 +236,7 @@ public class Attachment extends Composite {
 
   public void configureDownload(Anchor anchor) {
     if (!data.isDownloadable()) return;
-    if (anchor != download) anchor.setHref(download.getHref());
-    if (MobilUtils.isIOS()) {
-      anchor.setTarget("_blank");
-      anchor.getElement().setAttribute("rel", "noopener");
-    } else {
-      anchor.getElement().setAttribute("download", data.getFileName());
-    }
-    anchor.addClickHandler(event -> {
-      if (CacheStorageHelper.download(anchor.getHref(), data.getFileName())) {
-        event.preventDefault();
-      } else if (NetworkHelper.isOnline()) {
-        CacheStorageHelper.store(anchor.getHref());
-      }
-    });
+    String url = AttachmentsManager.url(data.getId(), data.getInstanceId(), data.getLang(), data.getFileName());
+    FileTransferManager.download(anchor, url, data.getFileName(), data.getSize(), true);
   }
 }

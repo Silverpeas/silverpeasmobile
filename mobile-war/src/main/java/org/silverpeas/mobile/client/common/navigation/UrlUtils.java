@@ -48,6 +48,6 @@ public class UrlUtils {
   }
 
   public static String getAttachedFileLocation() {
-    return "/silverpeas/attached_file/";
+    return ApplicationContext.path() + "/attached_file/";
   }
 }

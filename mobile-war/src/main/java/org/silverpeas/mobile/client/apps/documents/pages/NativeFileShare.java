@@ -39,14 +39,16 @@ public final class NativeFileShare {
   private final String name, type;
   private final boolean allowed;
   private final String url;
+  private final double size;
   private boolean pending;
 
   NativeFileShare(FilePage page, SimpleDocumentDTO file, String url) {
-    this(page, file.getFileName(), file.getContentType(), url, file.isDownloadable());
+    this(page, file.getFileName(), file.getContentType(), url, file.isDownloadable(), file.getSize());
   }
 
   public NativeFileShare(org.silverpeas.mobile.client.components.base.PageContent page,
-      String name, String type, String url, boolean allowed) {
+      String name, String type, String url, boolean allowed, long size) {
+    this.size = size;
     this.page = page;
     this.name = name;
     this.type = type;
@@ -67,12 +69,12 @@ public final class NativeFileShare {
   public void start() {
     if (pending || !page.isVisible() || !allowed) return;
     pending = true;
-    fetchFile(url, name, type);
+    fetchFile(url, name, type, size);
   }
 
   private void ready(JavaScriptObject copy) {
     pending = false;
-    if (page.isVisible()) share(copy, true);
+    if (copy != null && page.isVisible()) share(copy, true);
   }
 
   private void failed() {
@@ -89,25 +91,11 @@ public final class NativeFileShare {
         }, null);
   }
 
-  private native void fetchFile(String url, String name, String type) /*-{
+  private native void fetchFile(String url, String name, String type, double size) /*-{
     var self = this;
-    $wnd.fetch(url, {mode: "same-origin", credentials: "same-origin", redirect: "error", cache: "no-store"})
-      .then(function(response) {
-        // Reject login pages and error responses even if returned with a successful status.
-        if (response.status !== 200 || !/^attachment\b/i.test(response.headers.get("Content-Disposition") || "")) {
-          throw new Error("Missing attachment");
-        }
-        return response.blob();
-      }).then($entry(function(blob) {
-        var copy = new $wnd.File([blob], name, {type: type || blob.type});
-        if (!$wnd.navigator.canShare({files: [copy]})) {
-          self.@org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare::failed()();
-          return;
-        }
-        self.@org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare::ready(Lcom/google/gwt/core/client/JavaScriptObject;)(copy);
-      }))["catch"]($entry(function() {
-        self.@org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare::failed()();
-      }));
+    $wnd.spTransfer.share({url:url, name:name, size:size, type:type}, $entry(function(copy) {
+      self.@org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare::ready(Lcom/google/gwt/core/client/JavaScriptObject;)(copy);
+    }));
   }-*/;
 
   private native void share(JavaScriptObject copy, boolean retry) /*-{

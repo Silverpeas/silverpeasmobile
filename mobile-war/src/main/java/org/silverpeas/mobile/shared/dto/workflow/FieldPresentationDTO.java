@@ -35,6 +35,13 @@ public class FieldPresentationDTO {
     private String type;
     private String displayerName;
     private String instanceId;
+    private long fileSize;
+    private String fileName;
+
+    public long getFileSize() { return fileSize; }
+    public void setFileSize(long size) { fileSize = size; }
+    public String getFileName() { return fileName; }
+    public void setFileName(String name) { fileName = name; }
     private String id;
 
     public FieldPresentationDTO() {
@@ -127,6 +134,10 @@ public class FieldPresentationDTO {
         dto.setValue(json.get("value") != null ? json.get("value").toString() : null);
         dto.setType(json.get("type") != null ? json.get("type").toString() : null);
         dto.setDisplayerName(json.get("displayerName") != null ? json.get("displayerName").toString() : null);
+        if (json.get("fileSize") != null) {
+            dto.setFileSize(Long.parseLong(json.get("fileSize").toString()));
+        }
+        dto.setFileName(json.get("fileName") == null ? null : json.get("fileName").toString());
         dto.setInstanceId(json.get("instanceId") != null ? json.get("instanceId").toString() : null);
         return dto;
     }

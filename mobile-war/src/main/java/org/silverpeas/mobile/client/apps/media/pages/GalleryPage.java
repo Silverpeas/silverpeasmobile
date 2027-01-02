@@ -36,6 +36,7 @@ import org.silverpeas.mobile.client.apps.documents.pages.NativeFileShare;
 import org.silverpeas.mobile.client.apps.documents.resources.DocumentsMessages;
 import org.silverpeas.mobile.client.apps.favorites.pages.widgets.AddToFavoritesButton;
 import org.silverpeas.mobile.client.apps.notifications.pages.widgets.NotifyButton;
+import org.silverpeas.mobile.client.common.network.FileTransferManager;
 import org.silverpeas.mobile.client.common.Html5Utils;
 import org.silverpeas.mobile.client.common.navigation.ApplicationContext;
 import org.silverpeas.mobile.client.common.navigation.LinksManager;
@@ -75,24 +76,10 @@ abstract class GalleryPage extends PageContent {
     String url = ApplicationContext.path() + "/services/spmobile/MediaAction?action=view&id="
         + media.getId() + "&instanceId=" + media.getInstance();
     Action download = new Action("gallery-download", files.downloadFile(), null);
-    download.link.setHref(url);
-    download.link.getElement().setAttribute("download", media.getName());
-    if (!(media instanceof PhotoDTO)) {
-      download.link.addClickHandler(event -> {
-        if (clicked) {
-          event.preventDefault();
-          return;
-        }
-        clicked = true;
-        com.google.gwt.core.client.Scheduler.get().scheduleFixedDelay(() -> {
-          clicked = false;
-          return false;
-        }, GalleryOptions.downloadDelay());
-      });
-    }
+    FileTransferManager.download(download.link, url, media.getName(), media.getSize(), false);
     menu(download);
     if (NativeFileShare.supports(media.getName(), media.getMimeType())) {
-      NativeFileShare share = new NativeFileShare(this, media.getName(), media.getMimeType(), url, media.getDownload());
+      NativeFileShare share = new NativeFileShare(this, media.getName(), media.getMimeType(), url, media.getDownload(), media.getSize());
       menu(new Action("gallery-share", files.shareFileCopy(), share::start));
     }
   }

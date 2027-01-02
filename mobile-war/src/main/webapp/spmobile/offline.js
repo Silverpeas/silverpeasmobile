@@ -170,23 +170,23 @@
     } catch (_) { /* Best effort prefetch. */ }
   }
 
-  async function download(url, filename) {
-    const name = current();
-    try {
-      const response = name && await caches.match(url,{cacheName:name});
-      if (response) {
-        const blob = await response.blob();
-        if (name !== current()) return;
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = filename;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-        showDate(response);
-        return;
-      }
-    } catch (_) {}
-    show(text('Fichier indisponible hors connexion.', 'File unavailable offline.'));
+  async function readFile(account, url) {
+    if (!account || account !== current()) return null;
+    const response = await caches.match(url,{cacheName:account});
+    if (response?.status !== 200 || !response.headers.has('X-SP-Saved')) return null;
+    const blob = await response.blob();
+    return account === current() ? blob : null;
+  }
+
+  async function saveFile(account, url, blob) {
+    const target = new URL(url, location.href);
+    if (!account || account !== current() || target.origin !== location.origin ||
+        !target.pathname.includes('/attached_file/') || /text\/html/i.test(blob.type)) return;
+    await save(account, target.href, new Response(blob));
+  }
+
+  async function forgetFile(account, url) {
+    if (account && account === current()) await (await caches.open(account)).delete(url);
   }
 
   // Navigating away cancels the last failed read. Never queue a submission.
@@ -231,5 +231,5 @@
     } catch (_) { unavailable(); }
   }
 
-  window.spOffline = {select, clear, request, store, download, offerRetry, recoverModule};
+  window.spOffline = {select, clear, request, store, current, saveFile, readFile, forgetFile, offerRetry, recoverModule};
 })();

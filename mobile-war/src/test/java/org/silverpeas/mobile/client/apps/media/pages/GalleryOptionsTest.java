@@ -38,7 +38,6 @@ class GalleryOptionsTest {
     public int swipeDistance() { return 48; }
     public String fullscreenMode() { return "auto"; }
     public int slideDuration() { return 250; }
-    public int downloadDelay() { return 400; }
   };
 
   @Test

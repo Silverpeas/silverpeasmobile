@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.components.forms;
 
+import org.silverpeas.mobile.client.components.attachments.AttachmentsManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -38,6 +39,7 @@ public class FieldViewable extends Composite {
 
   private static FieldUiBinder uiBinder = GWT.create(FieldUiBinder.class);
 
+  @UiField com.google.gwt.user.client.ui.Anchor file;
   @UiField InlineHTML label, value;
 
   protected ApplicationMessages msg = null;
@@ -53,7 +55,16 @@ public class FieldViewable extends Composite {
   public void setData(FormFieldDTO data) {
     this.data = data;
     label.setText(data.getLabel() + " : ");
-    value.setText(data.getValue());
+    boolean attachment = "file".equalsIgnoreCase(data.getType()) &&
+        data.getInstanceId() != null && data.getValueId() != null;
+    file.setVisible(attachment);
+    value.setVisible(!attachment);
+    if (attachment) {
+      file.setText(data.getValue());
+      AttachmentsManager.formLink(data, file);
+    } else {
+      value.setText(data.getValue());
+    }
 
   }
 }

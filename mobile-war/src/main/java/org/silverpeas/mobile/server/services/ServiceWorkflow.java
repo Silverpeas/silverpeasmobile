@@ -283,6 +283,7 @@ public class ServiceWorkflow extends AbstractRestWebService {
       for (FieldTemplate ft : form.getFieldTemplates()) {
         String label = ft.getLabel(getUser().getUserPreferences().getLanguage());
         String value = data.getField(ft.getFieldName()).getStringValue();
+        SimpleDocument attachment = null;
         String id = "";
         String type = ft.getTypeName();
         String displayerName = ft.getDisplayerName();
@@ -313,15 +314,21 @@ public class ServiceWorkflow extends AbstractRestWebService {
           value =
               DateUtil.getInputDate(value, getUser().getUserPreferences().getLanguage());
         } else if (type.equalsIgnoreCase("file") && value != null) {
-            SimpleDocument doc = AttachmentServiceProvider.getAttachmentService()
+            attachment = AttachmentServiceProvider.getAttachmentService()
                 .searchDocumentById(new SimpleDocumentPK(value),
                     getUser().getUserPreferences().getLanguage());
-            value = doc.getTitle();
-            id = doc.getId();
+            if (attachment == null) continue;
+            value = attachment.getTitle() == null ? attachment.getFilename() : attachment.getTitle();
+            id = attachment.getId();
           }
 
         if (value != null) {
-          fields.add(new FieldPresentationDTO(label, value, id, type, displayerName));
+          FieldPresentationDTO field = new FieldPresentationDTO(label, value, id, type, displayerName);
+          if (attachment != null) {
+            field.setFileName(attachment.getFilename());
+            field.setFileSize(attachment.getSize());
+          }
+          fields.add(field);
         }
       }
       dto.setTitle(form.getTitle());
@@ -428,7 +435,9 @@ public class ServiceWorkflow extends AbstractRestWebService {
                 SimpleDocument doc = AttachmentServiceProvider.getAttachmentService()
                         .searchDocumentById(new SimpleDocumentPK(f.getValue()),
                                 getUser().getUserPreferences().getLanguage());
-                fdto.setValue(doc.getTitle());
+                fdto.setInstanceId(getComponentId());
+                fdto.setFileSize(doc.getSize());
+                fdto.setValue(doc.getFilename());
                 fdto.setValueId(doc.getId());
               } else {
                 fdto.setValue(f.getValue());

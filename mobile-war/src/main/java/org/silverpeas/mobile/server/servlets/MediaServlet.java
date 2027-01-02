@@ -76,6 +76,7 @@ public class MediaServlet extends UploadServlet {
       return;
     }
     try (InputStream input = file.getFile(MediaResolution.ORIGINAL).inputStream()) {
+      if (file.getFileSize() > 0) response.setContentLengthLong(file.getFileSize());
       response.setContentType(file.getFileMimeType().getMimeType());
       String name = java.net.URLEncoder.encode(file.getFileName(), java.nio.charset.StandardCharsets.UTF_8)
           .replace("+", "%20");

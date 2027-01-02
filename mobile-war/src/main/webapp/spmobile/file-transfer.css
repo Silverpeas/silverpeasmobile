@@ -34,3 +34,9 @@ body:has(.ft-layer[open]) {overflow:hidden}
 .ft-actions {justify-content:flex-end;gap:.4rem;flex-wrap:wrap}
 .ft-error .ft-actions {margin-top:.65rem}
 .ft-actions button + button {background:var(--main-color);color:#112006}
+.ft-success.ft-neutral {background:#454545;color:white}
+.ft-unavailable .ft-symbol {color:var(--main-font-color)}
+.ft-track {overflow:hidden}
+.ft-bar.ft-moving {width:31%;margin-left:34%;animation:ft-slide 1.65s ease-in-out infinite alternate}
+@keyframes ft-slide {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce) {.ft-bar.ft-moving {animation:none}}

@@ -24,6 +24,7 @@
 
 package org.silverpeas.mobile.client.components.forms;
 
+import org.silverpeas.mobile.client.components.attachments.AttachmentsManager;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -35,11 +36,9 @@ import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.uibinder.client.UiHandler;
 import com.google.gwt.user.client.ui.*;
-import org.silverpeas.mobile.client.SpMobil;
 import org.silverpeas.mobile.client.apps.formsonline.events.app.FormOnlineLoadUserFieldEvent;
 import org.silverpeas.mobile.client.common.EventBus;
 import org.silverpeas.mobile.client.common.app.View;
-import org.silverpeas.mobile.client.common.navigation.UrlUtils;
 import org.silverpeas.mobile.client.components.userselection.UserSelectionPage;
 import org.silverpeas.mobile.client.components.userselection.events.components.AbstractUserSelectionComponentEvent;
 import org.silverpeas.mobile.client.components.userselection.events.components.UserSelectionComponentEventHandler;
@@ -227,12 +226,7 @@ public class FieldEditable extends Composite implements ChangeHandler, ValueChan
             if (data.getValue() != null && !data.getValue().isEmpty()) {
                 file.setText(data.getValue());
                 label.getElement().getStyle().setDisplay(Style.Display.INLINE);
-                String url = UrlUtils.getServicesLocation();
-                url += "Attachment";
-                url = url + "?id=" + data.getValueId() + "&lang=" + SpMobil.getUser().getLanguage();
-                file.setHref(url);
-                file.setTarget("_self");
-                file.getElement().setAttribute("download", data.getValue());
+                AttachmentsManager.formLink(data, file);
                 file.setVisible(true);
                 deleteFile.setVisible(true);
             }

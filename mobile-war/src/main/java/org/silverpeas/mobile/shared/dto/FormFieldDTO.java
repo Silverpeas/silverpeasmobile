@@ -47,6 +47,16 @@ public class FormFieldDTO {
   private String type;
   private Map<String, String> values;
   private String instanceId;
+  private long fileSize;
+  private String fileName;
+
+  public String getFileName() { return fileName; }
+
+  public void setFileName(String name) { fileName = name; }
+
+  public long getFileSize() { return fileSize; }
+
+  public void setFileSize(long size) { fileSize = size; }
   private transient Element objectValue = null;
   private String id;
 
@@ -168,6 +178,10 @@ public class FormFieldDTO {
     dto.setValueId(json.get("valueId") != null ? json.get("valueId").toString() : null);
     dto.setType(json.get("type") != null ? json.get("type").toString() : null);
     dto.setDisplayerName(json.get("displayerName") != null ? json.get("displayerName").toString() : null);
+    dto.setFileName(json.get("fileName") == null ? null : json.get("fileName").toString());
+    if (json.get("fileSize") != null) {
+      dto.setFileSize(Long.parseLong(json.get("fileSize").toString()));
+    }
     dto.setInstanceId(json.get("instanceId") != null ? json.get("instanceId").toString() : null);
 
     Object readOnlyObj = json.get("readOnly");
